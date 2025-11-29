@@ -11,7 +11,8 @@
     "test": "node ace test",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "typecheck": "tsc --noEmit"
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p inertia/tsconfig.json"
   },
   "imports": {
     "#controllers/*": "./app/controllers/*.js",
@@ -85,5 +86,8 @@
   "overrides": {
     "edge-lexer": "6.0.4",
     "edge-parser": "9.1.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
