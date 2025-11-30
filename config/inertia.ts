@@ -11,7 +11,23 @@ const inertiaConfig = defineConfig({
    * Data that should be shared with all rendered pages
    */
   sharedData: {
-    // user: (ctx) => ctx.inertia.always(() => ctx.auth.user),
+    user: (ctx) =>
+      ctx.inertia.always(() => {
+        const user = ctx.auth?.user
+        if (!user) return null
+        return {
+          id: user.id,
+          fullName: user.fullName,
+          email: user.email,
+          role: user.role,
+          emailVerified: user.isVerified,
+        }
+      }),
+    flash: (ctx) =>
+      ctx.inertia.always(() => ({
+        success: (ctx.session?.flashMessages.get('success') as string | undefined) ?? null,
+        error: (ctx.session?.flashMessages.get('error') as string | undefined) ?? null,
+      })),
   },
 
   /**

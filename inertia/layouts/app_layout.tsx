@@ -1,0 +1,72 @@
+import { Head, Link, router, usePage } from '@inertiajs/react'
+import type { ReactNode } from 'react'
+import type { PageProps } from '~/types'
+import { Alert } from '~/components/ui'
+
+function NavLink(props: { href: string; children: ReactNode }) {
+  const { url } = usePage()
+  const active =
+    url === props.href || url.startsWith(props.href + '/') || url.startsWith(props.href + '?')
+  return (
+    <Link
+      href={props.href}
+      className={active ? 'font-medium text-brand-700' : 'text-slate-700 hover:text-brand-700'}
+    >
+      {props.children}
+    </Link>
+  )
+}
+
+export default function AppLayout(props: { title?: string; children: ReactNode; wide?: boolean }) {
+  const { user, flash } = usePage<PageProps>().props
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      {props.title ? <Head title={props.title} /> : null}
+      <header className="border-b border-slate-200 bg-white">
+        <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm">
+          <Link href="/" className="mr-4 text-base font-semibold text-slate-900">
+            job-portal
+          </Link>
+          <NavLink href="/jobs">Jobs</NavLink>
+          <div className="ml-auto flex items-center gap-4">
+            {user ? (
+              <>
+                <span className="text-slate-500">{user.fullName}</span>
+                <button
+                  type="button"
+                  className="text-slate-700 hover:text-brand-700"
+                  onClick={() => router.post('/logout')}
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <NavLink href="/login">Sign in</NavLink>
+                <Link
+                  href="/register"
+                  className="rounded-md bg-brand-600 px-3 py-1.5 font-medium text-white hover:bg-brand-700"
+                >
+                  Create account
+                </Link>
+              </>
+            )}
+          </div>
+        </nav>
+      </header>
+      <main
+        className={(props.wide ? 'max-w-6xl' : 'max-w-4xl') + ' mx-auto w-full flex-1 px-4 py-8'}
+      >
+        <div className="mb-6 space-y-3 empty:hidden">
+          {flash.success ? <Alert kind="success">{flash.success}</Alert> : null}
+          {flash.error ? <Alert kind="error">{flash.error}</Alert> : null}
+        </div>
+        {props.children}
+      </main>
+      <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
+        job-portal
+      </footer>
+    </div>
+  )
+}
