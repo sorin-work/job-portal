@@ -1,0 +1,126 @@
+import { test } from '@japa/runner'
+import testUtils from '@adonisjs/core/services/test_utils'
+import User from '#models/user'
+import { createUser } from '#tests/helpers'
+
+test.group('Registration', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('shows the form', async ({ client }) => {
+    const response = await client.get('/register').withInertia()
+    response.assertStatus(200)
+    response.assertInertiaComponent('auth/register')
+  })
+
+  test('creates a candidate and signs them in', async ({ client, assert }) => {
+    const response = await client
+      .post('/register')
+      .form({
+        fullName: 'Ada Example',
+        email: 'Ada@Example.com',
+        password: 'long-enough-password',
+        passwordConfirmation: 'long-enough-password',
+        accountType: 'candidate',
+      })
+      .withCsrfToken()
+      .redirects(0)
+
+    response.assertStatus(302)
+    const user = await User.findByOrFail('email', 'ada@example.com')
+    assert.equal(user.role, 'candidate')
+    assert.isNull(user.emailVerifiedAt)
+  })
+
+  test('refuses a taken email and a short password', async ({ client }) => {
+    await createUser({ email: 'taken@example.com' })
+    const response = await client
+      .post('/register')
+      .header('referer', '/register')
+      .form({
+        fullName: 'Someone',
+        email: 'taken@example.com',
+        password: 'short',
+        passwordConfirmation: 'short',
+        accountType: 'candidate',
+      })
+      .withCsrfToken()
+      .redirects(0)
+
+    response.assertStatus(302)
+    response.assertFlashMessage('errors', {
+      email: ['The email has already been taken'],
+      password: ['The password field must have at least 10 characters'],
+    })
+  })
+
+  test('cannot register as an admin', async ({ client, assert }) => {
+    await client
+      .post('/register')
+      .form({
+        fullName: 'Sneaky',
+        email: 'sneaky@example.com',
+        password: 'long-enough-password',
+        passwordConfirmation: 'long-enough-password',
+        accountType: 'admin',
+      })
+      .withCsrfToken()
+      .redirects(0)
+
+    assert.isNull(await User.findBy('email', 'sneaky@example.com'))
+  })
+
+  test('a post without the csrf token is refused', async ({ client, assert }) => {
+    await client
+      .post('/register')
+      .form({
+        fullName: 'No Token',
+        email: 'nt@example.com',
+        password: 'long-enough-password',
+        passwordConfirmation: 'long-enough-password',
+        accountType: 'candidate',
+      })
+      .redirects(0)
+
+    assert.isNull(await User.findBy('email', 'nt@example.com'))
+  })
+})
+
+test.group('Sign in', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('signs in with the right password', async ({ client }) => {
+    await createUser({ email: 'ben@example.com', password: 'correct-horse' })
+    const response = await client
+      .post('/login')
+      .form({ email: 'BEN@example.com', password: 'correct-horse' })
+      .withCsrfToken()
+      .redirects(0)
+
+    response.assertStatus(302)
+    response.assertHeader('location', '/')
+  })
+
+  test('says nothing about which part was wrong', async ({ client }) => {
+    await createUser({ email: 'ben@example.com', password: 'correct-horse' })
+    const response = await client
+      .post('/login')
+      .header('referer', '/login')
+      .form({ email: 'ben@example.com', password: 'wrong' })
+      .withCsrfToken()
+      .redirects(0)
+
+    response.assertStatus(302)
+    response.assertHeader('location', '/login')
+  })
+
+  test('does not follow an absolute next url', async ({ client }) => {
+    await createUser({ email: 'ben@example.com', password: 'correct-horse' })
+    const response = await client
+      .post('/login')
+      .form({ email: 'ben@example.com', password: 'correct-horse', next: '//evil.example' })
+      .withCsrfToken()
+      .redirects(0)
+
+    response.assertHeader('location', '/')
+  })
+})
