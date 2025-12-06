@@ -1,0 +1,15 @@
+@component('components/email_layout')
+  <p>Hello {{ user.fullName }},</p>
+  <p>Please confirm your email address so you can apply for jobs or publish adverts.</p>
+  <p>
+    <a
+      href="{{ url }}"
+      style="display:inline-block;background:#1f5fbf;color:#ffffff;padding:10px 16px;border-radius:6px;text-decoration:none;"
+    >
+      Confirm my email
+    </a>
+  </p>
+  <p style="font-size:13px;color:#475569;">
+    The link works for 24 hours. If you did not create an account, ignore this email.
+  </p>
+@end
