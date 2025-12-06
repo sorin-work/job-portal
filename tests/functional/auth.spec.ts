@@ -1,10 +1,17 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import User from '#models/user'
+import mail from '@adonisjs/mail/services/main'
 import { createUser } from '#tests/helpers'
+import VerifyEmailNotification from '#mails/verify_email_notification'
+import { emailVerificationUrl } from '#services/links'
 
 test.group('Registration', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
+  group.each.setup(() => {
+    mail.fake()
+    return () => mail.restore()
+  })
 
   test('shows the form', async ({ client }) => {
     const response = await client.get('/register').withInertia()
@@ -122,5 +129,49 @@ test.group('Sign in', (group) => {
       .redirects(0)
 
     response.assertHeader('location', '/')
+  })
+})
+
+test.group('Email verification', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+  group.each.teardown(() => mail.restore())
+
+  test('sign-up sends a confirmation link that verifies the address', async ({
+    client,
+    assert,
+  }) => {
+    const { mails } = mail.fake()
+    await client
+      .post('/register')
+      .form({
+        fullName: 'Cleo Example',
+        email: 'cleo@example.com',
+        password: 'long-enough-password',
+        passwordConfirmation: 'long-enough-password',
+        accountType: 'candidate',
+      })
+      .withCsrfToken()
+      .redirects(0)
+
+    const user = await User.findByOrFail('email', 'cleo@example.com')
+    mails.assertQueued(VerifyEmailNotification)
+
+    const url = new URL(emailVerificationUrl(user))
+    const response = await client.get(url.pathname + url.search).redirects(0)
+    response.assertStatus(302)
+    await user.refresh()
+    assert.isNotNull(user.emailVerifiedAt)
+  })
+
+  test('a link with a changed address or a broken signature does nothing', async ({
+    client,
+    assert,
+  }) => {
+    const user = await createUser({ verified: false })
+    const url = new URL(emailVerificationUrl(user))
+    url.searchParams.set('email', 'other@example.com')
+    await client.get(url.pathname + url.search).redirects(0)
+    await user.refresh()
+    assert.isNull(user.emailVerifiedAt)
   })
 })

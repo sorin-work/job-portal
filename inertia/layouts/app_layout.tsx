@@ -59,6 +59,14 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
         className={(props.wide ? 'max-w-6xl' : 'max-w-4xl') + ' mx-auto w-full flex-1 px-4 py-8'}
       >
         <div className="mb-6 space-y-3 empty:hidden">
+          {user && !user.emailVerified ? (
+            <Alert kind="info">
+              Please confirm your email address.{' '}
+              <Link href="/verify-email" className="font-medium underline">
+                Resend the link
+              </Link>
+            </Alert>
+          ) : null}
           {flash.success ? <Alert kind="success">{flash.success}</Alert> : null}
           {flash.error ? <Alert kind="error">{flash.error}</Alert> : null}
         </div>

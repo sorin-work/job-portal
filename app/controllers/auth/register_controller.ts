@@ -1,6 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import User from '#models/user'
+import mail from '@adonisjs/mail/services/main'
 import { registerValidator } from '#validators/auth'
+import VerifyEmailNotification from '#mails/verify_email_notification'
 
 export default class RegisterController {
   async show({ inertia, request }: HttpContext) {
@@ -18,8 +20,12 @@ export default class RegisterController {
       role: data.accountType,
     })
 
+    await mail.sendLater(new VerifyEmailNotification(user))
     await auth.use('web').login(user)
-    session.flash('success', 'Your account is ready.')
+    session.flash(
+      'success',
+      `Your account is ready. We sent a link to ${user.email} to confirm the address.`
+    )
     return response.redirect('/')
   }
 }
