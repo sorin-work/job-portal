@@ -25,3 +25,16 @@ export const loginValidator = vine.compile(
     password: vine.string().maxLength(128),
   })
 )
+
+export const forgotPasswordValidator = vine.compile(
+  vine.object({
+    email: vine.string().trim().email().normalizeEmail({ all_lowercase: true }),
+  })
+)
+
+export const resetPasswordValidator = vine.compile(
+  vine.object({
+    token: vine.string().maxLength(100),
+    password: password.clone().confirmed({ confirmationField: 'passwordConfirmation' }),
+  })
+)

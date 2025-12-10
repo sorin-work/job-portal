@@ -44,6 +44,11 @@ export default function Login() {
             <Button disabled={form.processing} className="w-full">
               Sign in
             </Button>
+            <p className="text-center text-sm">
+              <Link href="/forgot-password" className="text-brand-700 hover:underline">
+                Forgot your password?
+              </Link>
+            </p>
           </form>
         </Card>
         <p className="mt-4 text-center text-sm text-slate-600">

@@ -9,6 +9,7 @@ import { middleware } from '#start/kernel'
 
 const RegisterController = () => import('#controllers/auth/register_controller')
 const SessionController = () => import('#controllers/auth/session_controller')
+const PasswordResetController = () => import('#controllers/auth/password_reset_controller')
 const EmailVerificationController = () => import('#controllers/auth/email_verification_controller')
 
 router.on('/').renderInertia('home')
@@ -19,6 +20,10 @@ router
     router.post('/register', [RegisterController, 'store'])
     router.get('/login', [SessionController, 'create']).as('login')
     router.post('/login', [SessionController, 'store'])
+    router.get('/forgot-password', [PasswordResetController, 'create']).as('forgot_password')
+    router.post('/forgot-password', [PasswordResetController, 'store'])
+    router.get('/reset-password/:token', [PasswordResetController, 'edit']).as('reset_password')
+    router.post('/reset-password', [PasswordResetController, 'update'])
   })
   .use(middleware.guest())
 
