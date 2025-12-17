@@ -2,3 +2,4 @@ build
 node_modules
 public/assets
 package-lock.json
+resources/views/emails/*_text.edge
