@@ -175,3 +175,54 @@ test.group('Email verification', (group) => {
     assert.isNull(user.emailVerifiedAt)
   })
 })
+
+test.group('Employer sign-up', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+  group.each.setup(() => {
+    mail.fake()
+    return () => mail.restore()
+  })
+
+  test('creates the company with the employer as its owner', async ({ client, assert }) => {
+    const response = await client
+      .post('/register')
+      .form({
+        fullName: 'Eve Employer',
+        email: 'eve@acme.test',
+        password: 'long-enough-password',
+        passwordConfirmation: 'long-enough-password',
+        accountType: 'employer',
+        companyName: 'Acme Tools',
+      })
+      .withCsrfToken()
+      .redirects(0)
+
+    response.assertHeader('location', '/employer')
+    const user = await User.findByOrFail('email', 'eve@acme.test')
+    await user.load('membership', (q) => q.preload('company'))
+    assert.equal(user.membership.role, 'owner')
+    assert.equal(user.membership.company.slug, 'acme-tools')
+  })
+
+  test('needs a company name', async ({ client, assert }) => {
+    await client
+      .post('/register')
+      .form({
+        fullName: 'Eve Employer',
+        email: 'eve@acme.test',
+        password: 'long-enough-password',
+        passwordConfirmation: 'long-enough-password',
+        accountType: 'employer',
+      })
+      .withCsrfToken()
+      .redirects(0)
+
+    assert.isNull(await User.findBy('email', 'eve@acme.test'))
+  })
+
+  test('candidates cannot open the employer area', async ({ client }) => {
+    const candidate = await createUser({ role: 'candidate' })
+    const response = await client.get('/employer').loginAs(candidate)
+    response.assertStatus(403)
+  })
+})

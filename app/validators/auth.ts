@@ -16,6 +16,13 @@ export const registerValidator = vine.compile(
       }),
     password: password.clone().confirmed({ confirmationField: 'passwordConfirmation' }),
     accountType: vine.enum(['candidate', 'employer'] as const),
+    companyName: vine
+      .string()
+      .trim()
+      .minLength(2)
+      .maxLength(120)
+      .optional()
+      .requiredWhen('accountType', '=', 'employer'),
   })
 )
 

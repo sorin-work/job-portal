@@ -12,6 +12,7 @@ export default function Register(props: { accountType: AccountType }) {
     email: '',
     password: '',
     passwordConfirmation: '',
+    companyName: '',
   })
 
   function submit(event: FormEvent) {
@@ -60,6 +61,22 @@ export default function Register(props: { accountType: AccountType }) {
                 required
               />
             </Field>
+            {form.data.accountType === 'employer' ? (
+              <Field
+                label="Company name"
+                name="companyName"
+                error={form.errors.companyName}
+                hint="You can invite colleagues once the account exists."
+              >
+                <TextInput
+                  name="companyName"
+                  autoComplete="organization"
+                  value={form.data.companyName}
+                  onChange={(e) => form.setData('companyName', e.target.value)}
+                  required
+                />
+              </Field>
+            ) : null}
             <Field label="Email" name="email" error={form.errors.email}>
               <TextInput
                 name="email"

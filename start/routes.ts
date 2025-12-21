@@ -11,6 +11,7 @@ const RegisterController = () => import('#controllers/auth/register_controller')
 const SessionController = () => import('#controllers/auth/session_controller')
 const PasswordResetController = () => import('#controllers/auth/password_reset_controller')
 const EmailVerificationController = () => import('#controllers/auth/email_verification_controller')
+const EmployerDashboardController = () => import('#controllers/employer/dashboard_controller')
 
 router.on('/').renderInertia('home')
 
@@ -40,3 +41,10 @@ router
     router.post('/verify-email/resend', [EmailVerificationController, 'resend'])
   })
   .use(middleware.auth())
+
+router
+  .group(() => {
+    router.get('/', [EmployerDashboardController, 'show']).as('employer.dashboard')
+  })
+  .prefix('/employer')
+  .use([middleware.auth(), middleware.employer()])
