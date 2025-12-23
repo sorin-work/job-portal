@@ -29,6 +29,12 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
             job-portal
           </Link>
           <NavLink href="/jobs">Jobs</NavLink>
+          {user?.role === 'employer' ? (
+            <>
+              <NavLink href="/employer">Dashboard</NavLink>
+              <NavLink href="/employer/company">Company</NavLink>
+            </>
+          ) : null}
           <div className="ml-auto flex items-center gap-4">
             {user ? (
               <>
