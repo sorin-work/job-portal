@@ -13,7 +13,9 @@ const PasswordResetController = () => import('#controllers/auth/password_reset_c
 const EmailVerificationController = () => import('#controllers/auth/email_verification_controller')
 const EmployerDashboardController = () => import('#controllers/employer/dashboard_controller')
 const CompanyController = () => import('#controllers/employer/company_controller')
+const InvitationsController = () => import('#controllers/employer/invitations_controller')
 const MembersController = () => import('#controllers/employer/members_controller')
+const InvitationAcceptanceController = () => import('#controllers/invitation_acceptance_controller')
 
 router.on('/').renderInertia('home')
 
@@ -49,7 +51,12 @@ router
     router.get('/', [EmployerDashboardController, 'show']).as('employer.dashboard')
     router.get('/company', [CompanyController, 'show']).as('employer.company')
     router.put('/company', [CompanyController, 'update'])
+    router.post('/company/invitations', [InvitationsController, 'store'])
+    router.delete('/company/invitations/:id', [InvitationsController, 'destroy'])
     router.delete('/company/members/:id', [MembersController, 'destroy'])
   })
   .prefix('/employer')
   .use([middleware.auth(), middleware.employer()])
+
+router.get('/invitations/:token', [InvitationAcceptanceController, 'show']).as('invitations.show')
+router.post('/invitations/:token', [InvitationAcceptanceController, 'store'])

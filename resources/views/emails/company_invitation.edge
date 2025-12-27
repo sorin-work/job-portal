@@ -1,0 +1,18 @@
+@component('components/email_layout')
+  <p>Hello,</p>
+  <p>
+    {{ inviter.fullName }}
+    invited you to join
+    <strong>{{ company.name }}</strong>
+    on job-portal, to post adverts and review applicants together.
+  </p>
+  <p>
+    <a
+      href="{{ url }}"
+      style="display:inline-block;background:#1f5fbf;color:#ffffff;padding:10px 16px;border-radius:6px;text-decoration:none;"
+    >
+      Accept the invitation
+    </a>
+  </p>
+  <p style="font-size:13px;color:#475569;">The invitation is valid for 7 days.</p>
+@end
