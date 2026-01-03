@@ -1,0 +1,146 @@
+import { Link, router } from '@inertiajs/react'
+import AppLayout from '~/layouts/app_layout'
+import { Button, Card, cx } from '~/components/ui'
+import StatusBadge from '~/components/status_badge'
+import { REMOTE_POLICIES, type RemotePolicy } from '@domain/job_options'
+
+type Row = {
+  id: number
+  title: string
+  status: string
+  location: string | null
+  remotePolicy: RemotePolicy
+  publishedAt: string | null
+  expiresAt: string | null
+  updatedAt: string
+  path: string
+  actions: string[]
+}
+
+const tabs = [
+  { key: null, label: 'All' },
+  { key: 'draft', label: 'Drafts' },
+  { key: 'published', label: 'Published' },
+  { key: 'closed', label: 'Closed' },
+  { key: 'expired', label: 'Expired' },
+]
+
+function date(value: string | null) {
+  return value ? new Date(value).toLocaleDateString() : ''
+}
+
+export default function EmployerJobs(props: {
+  jobs: Row[]
+  status: string | null
+  counts: Record<string, number>
+}) {
+  const total = Object.values(props.counts).reduce((a, b) => a + b, 0)
+
+  return (
+    <AppLayout title="Your adverts" wide>
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Your adverts</h1>
+        <Link
+          href="/employer/jobs/new"
+          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+        >
+          New advert
+        </Link>
+      </div>
+
+      <nav className="mb-4 flex gap-4 border-b border-slate-200 text-sm">
+        {tabs.map((tab) => (
+          <Link
+            key={tab.label}
+            href={tab.key ? `/employer/jobs?status=${tab.key}` : '/employer/jobs'}
+            className={cx(
+              '-mb-px border-b-2 px-1 pb-2',
+              props.status === tab.key
+                ? 'border-brand-600 font-medium text-brand-700'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+            )}
+          >
+            {tab.label} ({tab.key ? (props.counts[tab.key] ?? 0) : total})
+          </Link>
+        ))}
+      </nav>
+
+      {props.jobs.length === 0 ? (
+        <Card>
+          <p className="text-sm text-slate-600">No adverts here yet.</p>
+        </Card>
+      ) : (
+        <Card className="p-0">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase">
+              <tr>
+                <th className="px-4 py-3">Advert</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Runs until</th>
+                <th className="px-4 py-3"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {props.jobs.map((job) => (
+                <tr key={job.id}>
+                  <td className="px-4 py-3">
+                    <Link
+                      href={`/employer/jobs/${job.id}/edit`}
+                      className="font-medium hover:underline"
+                    >
+                      {job.title}
+                    </Link>
+                    <span className="block text-slate-500">
+                      {[job.location, REMOTE_POLICIES[job.remotePolicy]]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <StatusBadge status={job.status} />
+                  </td>
+                  <td className="px-4 py-3 text-slate-600">
+                    {job.status === 'published' ? date(job.expiresAt) : ''}
+                  </td>
+                  <td className="space-x-3 px-4 py-3 text-right whitespace-nowrap">
+                    {job.actions.includes('publish') ? (
+                      <Button
+                        type="button"
+                        variant="link"
+                        onClick={() => router.post(`/employer/jobs/${job.id}/publish`)}
+                      >
+                        Publish
+                      </Button>
+                    ) : null}
+                    {job.actions.includes('close') ? (
+                      <Button
+                        type="button"
+                        variant="link"
+                        onClick={() => {
+                          if (confirm('Close this advert? It stops taking applications.')) {
+                            router.post(`/employer/jobs/${job.id}/close`)
+                          }
+                        }}
+                      >
+                        Close
+                      </Button>
+                    ) : null}
+                    {job.actions.includes('reopen') ? (
+                      <Button
+                        type="button"
+                        variant="link"
+                        onClick={() => router.post(`/employer/jobs/${job.id}/reopen`)}
+                      >
+                        Put back up
+                      </Button>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+    </AppLayout>
+  )
+}

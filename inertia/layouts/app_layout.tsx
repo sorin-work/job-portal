@@ -3,10 +3,12 @@ import type { ReactNode } from 'react'
 import type { PageProps } from '~/types'
 import { Alert } from '~/components/ui'
 
-function NavLink(props: { href: string; children: ReactNode }) {
+function NavLink(props: { href: string; children: ReactNode; exact?: boolean }) {
   const { url } = usePage()
-  const active =
-    url === props.href || url.startsWith(props.href + '/') || url.startsWith(props.href + '?')
+  const path = url.split('?')[0]
+  const active = props.exact
+    ? path === props.href
+    : path === props.href || path.startsWith(props.href + '/')
   return (
     <Link
       href={props.href}
@@ -31,7 +33,10 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
           <NavLink href="/jobs">Jobs</NavLink>
           {user?.role === 'employer' ? (
             <>
-              <NavLink href="/employer">Dashboard</NavLink>
+              <NavLink href="/employer" exact>
+                Dashboard
+              </NavLink>
+              <NavLink href="/employer/jobs">Adverts</NavLink>
               <NavLink href="/employer/company">Company</NavLink>
             </>
           ) : null}

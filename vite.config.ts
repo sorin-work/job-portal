@@ -16,6 +16,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '~/': `${getDirname(import.meta.url)}/inertia/`,
+      '@domain/': `${getDirname(import.meta.url)}/app/domain/`,
     },
   },
 })
