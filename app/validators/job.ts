@@ -1,0 +1,36 @@
+import vine from '@vinejs/vine'
+import {
+  ADVERT_DAYS,
+  CURRENCIES,
+  EMPLOYMENT_TYPES,
+  REMOTE_POLICIES,
+  SALARY_PERIODS,
+  SENIORITIES,
+  keysOf,
+} from '#domain/job_options'
+
+const salary = vine.number().withoutDecimals().min(0).max(10_000_000).optional()
+
+export const jobValidator = vine.compile(
+  vine.object({
+    title: vine.string().trim().minLength(3).maxLength(140),
+    description: vine.string().trim().minLength(30).maxLength(20_000),
+    location: vine.string().trim().maxLength(120).optional(),
+    remotePolicy: vine.enum(keysOf(REMOTE_POLICIES)),
+    employmentType: vine.enum(keysOf(EMPLOYMENT_TYPES)),
+    seniority: vine.enum(keysOf(SENIORITIES)),
+    salaryMin: salary,
+    salaryMax: salary.clone(),
+    salaryCurrency: vine
+      .enum(CURRENCIES)
+      .optional()
+      .requiredIfAnyExists(['salaryMin', 'salaryMax']),
+    salaryPeriod: vine.enum(keysOf(SALARY_PERIODS)).optional(),
+    advertDays: vine
+      .number()
+      .withoutDecimals()
+      .range([ADVERT_DAYS.min, ADVERT_DAYS.max])
+      .optional(),
+    tags: vine.array(vine.string().trim().minLength(1).maxLength(40)).maxLength(8).optional(),
+  })
+)

@@ -12,6 +12,7 @@ const SessionController = () => import('#controllers/auth/session_controller')
 const PasswordResetController = () => import('#controllers/auth/password_reset_controller')
 const EmailVerificationController = () => import('#controllers/auth/email_verification_controller')
 const EmployerDashboardController = () => import('#controllers/employer/dashboard_controller')
+const EmployerJobsController = () => import('#controllers/employer/jobs_controller')
 const CompanyController = () => import('#controllers/employer/company_controller')
 const InvitationsController = () => import('#controllers/employer/invitations_controller')
 const MembersController = () => import('#controllers/employer/members_controller')
@@ -49,6 +50,22 @@ router
 router
   .group(() => {
     router.get('/', [EmployerDashboardController, 'show']).as('employer.dashboard')
+    router.get('/jobs', [EmployerJobsController, 'index']).as('employer.jobs')
+    router.get('/jobs/new', [EmployerJobsController, 'create'])
+    router.post('/jobs', [EmployerJobsController, 'store'])
+    router
+      .get('/jobs/:id/edit', [EmployerJobsController, 'edit'])
+      .where('id', router.matchers.number())
+    router
+      .put('/jobs/:id', [EmployerJobsController, 'update'])
+      .where('id', router.matchers.number())
+    router
+      .post('/jobs/:id/:action', [EmployerJobsController, 'transition'])
+      .where('id', router.matchers.number())
+      .where('action', /^(publish|close|reopen)$/)
+    router
+      .delete('/jobs/:id', [EmployerJobsController, 'destroy'])
+      .where('id', router.matchers.number())
     router.get('/company', [CompanyController, 'show']).as('employer.company')
     router.put('/company', [CompanyController, 'update'])
     router.post('/company/invitations', [InvitationsController, 'store'])
