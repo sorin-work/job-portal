@@ -1,0 +1,108 @@
+import { DateTime } from 'luxon'
+import { BaseModel, belongsTo, column, manyToMany } from '@adonisjs/lucid/orm'
+import type { BelongsTo, ManyToMany } from '@adonisjs/lucid/types/relations'
+import Company from '#models/company'
+import User from '#models/user'
+import Tag from '#models/tag'
+import type {
+  EmploymentType,
+  JobStatus,
+  RemotePolicy,
+  SalaryPeriod,
+  Seniority,
+} from '#domain/job_options'
+import { formatSalary } from '#domain/salary'
+
+export default class Job extends BaseModel {
+  @column({ isPrimary: true })
+  declare id: number
+
+  @column()
+  declare companyId: number
+
+  @column()
+  declare createdById: number | null
+
+  @column()
+  declare title: string
+
+  @column()
+  declare slug: string
+
+  @column()
+  declare description: string
+
+  @column({ serializeAs: null })
+  declare descriptionHtml: string
+
+  @column()
+  declare location: string | null
+
+  @column()
+  declare remotePolicy: RemotePolicy
+
+  @column()
+  declare employmentType: EmploymentType
+
+  @column()
+  declare seniority: Seniority
+
+  @column()
+  declare salaryMin: number | null
+
+  @column()
+  declare salaryMax: number | null
+
+  @column()
+  declare salaryCurrency: string | null
+
+  @column()
+  declare salaryPeriod: SalaryPeriod | null
+
+  @column()
+  declare status: JobStatus
+
+  @column()
+  declare advertDays: number
+
+  @column.dateTime()
+  declare publishedAt: DateTime | null
+
+  @column.dateTime()
+  declare expiresAt: DateTime | null
+
+  @column.dateTime()
+  declare closedAt: DateTime | null
+
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+
+  @belongsTo(() => Company)
+  declare company: BelongsTo<typeof Company>
+
+  @belongsTo(() => User, { foreignKey: 'createdById' })
+  declare createdBy: BelongsTo<typeof User>
+
+  @manyToMany(() => Tag, { pivotTable: 'job_tags' })
+  declare tags: ManyToMany<typeof Tag>
+
+  /**
+   * The public address: "/jobs/42-senior-go-developer". The id makes it
+   * unique, the words are for people and search engines.
+   */
+  get path() {
+    return `/jobs/${this.id}-${this.slug}`
+  }
+
+  get salaryText() {
+    return formatSalary({
+      min: this.salaryMin,
+      max: this.salaryMax,
+      currency: this.salaryCurrency,
+      period: this.salaryPeriod,
+    })
+  }
+}
