@@ -13,3 +13,27 @@ html,
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
 }
+
+/* Rendered job descriptions (sanitised HTML from Markdown). */
+.prose-job h2 {
+  @apply mt-6 text-xl font-semibold;
+}
+.prose-job h3,
+.prose-job h4 {
+  @apply mt-4 text-lg font-semibold;
+}
+.prose-job ul {
+  @apply list-disc pl-6;
+}
+.prose-job ol {
+  @apply list-decimal pl-6;
+}
+.prose-job a {
+  @apply text-brand-700 underline;
+}
+.prose-job blockquote {
+  @apply border-l-4 border-slate-200 pl-4 text-slate-600;
+}
+.prose-job code {
+  @apply rounded bg-slate-100 px-1 text-sm;
+}
