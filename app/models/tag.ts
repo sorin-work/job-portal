@@ -25,7 +25,8 @@ export default class Tag extends BaseModel {
     const bySlug = new Map<string, string>()
     for (const name of names) {
       const clean = name.trim().replace(/\s+/g, ' ').slice(0, 40)
-      if (clean) bySlug.set(slugify(clean, 40), clean)
+      const slug = slugify(clean, 40)
+      if (clean && !bySlug.has(slug)) bySlug.set(slug, clean)
     }
     const tags: Tag[] = []
     for (const [slug, name] of bySlug) {
