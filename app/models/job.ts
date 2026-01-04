@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon'
-import { BaseModel, belongsTo, column, manyToMany } from '@adonisjs/lucid/orm'
+import { BaseModel, belongsTo, column, manyToMany, scope } from '@adonisjs/lucid/orm'
 import type { BelongsTo, ManyToMany } from '@adonisjs/lucid/types/relations'
 import Company from '#models/company'
 import User from '#models/user'
@@ -88,6 +88,26 @@ export default class Job extends BaseModel {
 
   @manyToMany(() => Tag, { pivotTable: 'job_tags' })
   declare tags: ManyToMany<typeof Tag>
+
+  /**
+   * What anyone may see in search: published, not past its end date, and
+   * from a company that is not suspended.
+   */
+  static listed = scope((query) => {
+    query
+      .where('jobs.status', 'published')
+      .where('jobs.expires_at', '>', DateTime.now().toSQL()!)
+      .whereExists((sub) => {
+        sub
+          .from('companies')
+          .whereColumn('companies.id', 'jobs.company_id')
+          .whereNull('companies.suspended_at')
+      })
+  })
+
+  get isOpen() {
+    return this.status === 'published' && this.expiresAt !== null && this.expiresAt > DateTime.now()
+  }
 
   /**
    * The public address: "/jobs/42-senior-go-developer". The id makes it

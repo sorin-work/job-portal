@@ -18,7 +18,11 @@ const InvitationsController = () => import('#controllers/employer/invitations_co
 const MembersController = () => import('#controllers/employer/members_controller')
 const InvitationAcceptanceController = () => import('#controllers/invitation_acceptance_controller')
 
-router.on('/').renderInertia('home')
+const JobsController = () => import('#controllers/jobs_controller')
+
+router.on('/').redirectToPath('/jobs')
+router.get('/jobs', [JobsController, 'index']).as('jobs.index')
+router.get('/jobs/:ref', [JobsController, 'show']).as('jobs.show')
 
 router
   .group(() => {
