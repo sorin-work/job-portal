@@ -4,7 +4,7 @@ import { defineConfig, stores } from '@adonisjs/session'
 
 const sessionConfig = defineConfig({
   enabled: true,
-  cookieName: 'adonis-session',
+  cookieName: 'job-portal-session',
 
   /**
    * When set to true, the session id cookie will be deleted
@@ -16,7 +16,7 @@ const sessionConfig = defineConfig({
    * Define how long to keep the session data alive without
    * any activity.
    */
-  age: '2h',
+  age: '8h',
 
   /**
    * Configuration for session cookie and the
@@ -25,7 +25,8 @@ const sessionConfig = defineConfig({
   cookie: {
     path: '/',
     httpOnly: true,
-    secure: app.inProduction,
+    // Turn off only for plain http, such as the local docker setup.
+    secure: env.get('COOKIE_SECURE', app.inProduction),
     sameSite: 'lax',
   },
 

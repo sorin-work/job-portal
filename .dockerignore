@@ -1,0 +1,9 @@
+node_modules
+build
+public/assets
+storage
+tmp
+.env
+.git
+.github
+backups

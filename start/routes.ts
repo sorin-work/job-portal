@@ -19,6 +19,9 @@ const MembersController = () => import('#controllers/employer/members_controller
 const InvitationAcceptanceController = () => import('#controllers/invitation_acceptance_controller')
 
 const JobsController = () => import('#controllers/jobs_controller')
+const HealthController = () => import('#controllers/health_controller')
+
+router.get('/healthz', [HealthController, 'show'])
 
 router.on('/').redirectToPath('/jobs')
 router.get('/jobs', [JobsController, 'index']).as('jobs.index')
