@@ -59,6 +59,9 @@ export default class Job extends BaseModel {
   @column()
   declare salaryPeriod: SalaryPeriod | null
 
+  @column({ serializeAs: null })
+  declare tagsText: string
+
   @column()
   declare status: JobStatus
 

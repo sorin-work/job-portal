@@ -95,6 +95,8 @@ export default class JobsController {
       )
       const tags = await Tag.findOrCreateMany(data.tags ?? [], trx)
       await created.related('tags').sync(tags.map((tag) => tag.id))
+      created.tagsText = tags.map((tag) => tag.name).join(' ')
+      await created.save()
       return created
     })
 
@@ -122,9 +124,9 @@ export default class JobsController {
 
     await db.transaction(async (trx) => {
       job.useTransaction(trx)
-      job.merge(this.attributes(data))
-      await job.save()
       const tags = await Tag.findOrCreateMany(data.tags ?? [], trx)
+      job.merge({ ...this.attributes(data), tagsText: tags.map((tag) => tag.name).join(' ') })
+      await job.save()
       await job.related('tags').sync(tags.map((tag) => tag.id))
     })
 
