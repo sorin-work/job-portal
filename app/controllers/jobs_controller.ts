@@ -2,8 +2,9 @@ import type { HttpContext } from '@adonisjs/core/http'
 import Job from '#models/job'
 import CompanyMember from '#models/company_member'
 import { parseJobRef } from '#domain/job_ref'
-
-const PER_PAGE = 20
+import { parseJobSearch } from '#domain/job_search'
+import { searchJobs } from '#services/job_search_service'
+import Tag from '#models/tag'
 
 export function serializeJobCard(job: Job) {
   return {
@@ -23,16 +24,13 @@ export function serializeJobCard(job: Job) {
 
 export default class JobsController {
   async index({ inertia, request }: HttpContext) {
-    const page = Math.max(1, Number(request.input('page', 1)) || 1)
-    const result = await Job.query()
-      .withScopes((scopes) => scopes.listed())
-      .preload('company')
-      .preload('tags')
-      .orderBy('published_at', 'desc')
-      .orderBy('id', 'desc')
-      .paginate(page, PER_PAGE)
+    const search = parseJobSearch(request.qs())
+    const result = await searchJobs(search)
+    const tag = search.tag ? await Tag.findBy('slug', search.tag) : null
 
     return inertia.render('jobs/index', {
+      search,
+      tagName: tag?.name ?? null,
       jobs: result.all().map(serializeJobCard),
       meta: {
         total: result.total,
