@@ -7,6 +7,7 @@ import {
   type RemotePolicy,
   type Seniority,
 } from '@domain/job_options'
+import { slugify } from '@domain/slug'
 
 export type JobCardData = {
   id: number
@@ -64,8 +65,13 @@ export default function JobCard(props: { job: JobCardData }) {
       {job.tags.length > 0 ? (
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {job.tags.map((tag) => (
-            <li key={tag} className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
-              {tag}
+            <li key={tag}>
+              <Link
+                href={`/jobs?tag=${slugify(tag, 40)}`}
+                className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-200"
+              >
+                {tag}
+              </Link>
             </li>
           ))}
         </ul>
