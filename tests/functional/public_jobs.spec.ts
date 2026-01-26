@@ -81,3 +81,29 @@ test.group('Job page', (group) => {
     assert.include(props.job.descriptionHtml, '<strong>team</strong>')
   })
 })
+
+test.group('Company page', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('shows the profile and only open adverts', async ({ client, assert }) => {
+    const { company } = await createCompany({ name: 'Northwind' })
+    await createJob(company, { title: 'Open one' })
+    await createJob(company, { title: 'Closed one', status: 'closed' })
+
+    const response = await client.get('/companies/northwind').withInertia()
+    response.assertInertiaComponent('companies/show')
+    const props = response.inertiaProps as { jobs: Array<{ title: string }> }
+    assert.deepEqual(
+      props.jobs.map((job) => job.title),
+      ['Open one']
+    )
+  })
+
+  test('a suspended company has no page', async ({ client }) => {
+    const { company } = await createCompany({ name: 'Gone Ltd' })
+    company.suspendedAt = DateTime.now()
+    await company.save()
+    const response = await client.get('/companies/gone-ltd')
+    response.assertStatus(404)
+  })
+})
