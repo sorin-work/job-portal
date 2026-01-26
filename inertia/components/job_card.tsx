@@ -54,7 +54,12 @@ export default function JobCard(props: { job: JobCardData }) {
               {job.title}
             </Link>
           </h2>
-          <p className="text-sm text-slate-700">{job.company.name}</p>
+          <Link
+            href={`/companies/${job.company.slug}`}
+            className="text-sm text-slate-700 hover:underline"
+          >
+            {job.company.name}
+          </Link>
         </div>
         <span className="text-xs whitespace-nowrap text-slate-500">
           {postedAgo(job.publishedAt)}

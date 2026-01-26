@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Card } from '~/components/ui'
 import { jobFacts, postedAgo, type JobCardData } from '~/components/job_card'
@@ -32,7 +33,12 @@ export default function JobShow({ job }: Props) {
       <div className="grid gap-6 md:grid-cols-3">
         <div className="md:col-span-2">
           <h1 className="text-3xl font-semibold">{job.title}</h1>
-          <p className="mt-1 text-slate-700">{job.company.name}</p>
+          <Link
+            href={`/companies/${job.company.slug}`}
+            className="mt-1 inline-block text-slate-700 hover:underline"
+          >
+            {job.company.name}
+          </Link>
           <p className="mt-2 text-sm text-slate-600">{jobFacts(job).join(' · ')}</p>
           {job.salary ? <p className="mt-1 font-medium">{job.salary}</p> : null}
 
@@ -62,7 +68,11 @@ export default function JobShow({ job }: Props) {
             ) : null}
           </Card>
           <Card>
-            <h2 className="font-semibold">{job.company.name}</h2>
+            <h2 className="font-semibold">
+              <Link href={`/companies/${job.company.slug}`} className="hover:underline">
+                {job.company.name}
+              </Link>
+            </h2>
             {job.company.location ? (
               <p className="text-sm text-slate-600">{job.company.location}</p>
             ) : null}

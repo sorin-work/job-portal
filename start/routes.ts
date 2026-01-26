@@ -19,6 +19,7 @@ const MembersController = () => import('#controllers/employer/members_controller
 const InvitationAcceptanceController = () => import('#controllers/invitation_acceptance_controller')
 
 const JobsController = () => import('#controllers/jobs_controller')
+const CompaniesController = () => import('#controllers/companies_controller')
 const HealthController = () => import('#controllers/health_controller')
 
 router.get('/healthz', [HealthController, 'show'])
@@ -26,6 +27,7 @@ router.get('/healthz', [HealthController, 'show'])
 router.on('/').redirectToPath('/jobs')
 router.get('/jobs', [JobsController, 'index']).as('jobs.index')
 router.get('/jobs/:ref', [JobsController, 'show']).as('jobs.show')
+router.get('/companies/:slug', [CompaniesController, 'show']).as('companies.show')
 
 router
   .group(() => {
