@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import Company from '#models/company'
 import Job from '#models/job'
 import { serializeJobCard } from '#controllers/jobs_controller'
+import { companyMeta } from '#services/page_meta'
 
 export default class CompaniesController {
   async show({ inertia, params, response }: HttpContext) {
@@ -18,15 +19,19 @@ export default class CompaniesController {
       .preload('tags')
       .orderBy('published_at', 'desc')
 
-    return inertia.render('companies/show', {
-      company: {
-        name: company.name,
-        slug: company.slug,
-        website: company.website,
-        location: company.location,
-        about: company.about,
+    return inertia.render(
+      'companies/show',
+      {
+        company: {
+          name: company.name,
+          slug: company.slug,
+          website: company.website,
+          location: company.location,
+          about: company.about,
+        },
+        jobs: jobs.map(serializeJobCard),
       },
-      jobs: jobs.map(serializeJobCard),
-    })
+      { meta: companyMeta(company, jobs.length) }
+    )
   }
 }

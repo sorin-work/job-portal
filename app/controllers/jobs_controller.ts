@@ -2,7 +2,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 import Job from '#models/job'
 import CompanyMember from '#models/company_member'
 import { parseJobRef } from '#domain/job_ref'
-import { parseJobSearch } from '#domain/job_search'
+import { hasFilters, parseJobSearch } from '#domain/job_search'
+import { jobListMeta, jobMeta } from '#services/page_meta'
 import { searchJobs } from '#services/job_search_service'
 import Tag from '#models/tag'
 
@@ -28,16 +29,20 @@ export default class JobsController {
     const result = await searchJobs(search)
     const tag = search.tag ? await Tag.findBy('slug', search.tag) : null
 
-    return inertia.render('jobs/index', {
-      search,
-      tagName: tag?.name ?? null,
-      jobs: result.all().map(serializeJobCard),
-      meta: {
-        total: result.total,
-        currentPage: result.currentPage,
-        lastPage: result.lastPage,
+    return inertia.render(
+      'jobs/index',
+      {
+        search,
+        tagName: tag?.name ?? null,
+        jobs: result.all().map(serializeJobCard),
+        meta: {
+          total: result.total,
+          currentPage: result.currentPage,
+          lastPage: result.lastPage,
+        },
       },
-    })
+      { meta: jobListMeta(hasFilters(search), search.page) }
+    )
   }
 
   async show({ inertia, params, response, auth }: HttpContext) {
@@ -62,21 +67,25 @@ export default class JobsController {
       return response.redirect().status(301).toPath(job.path)
     }
 
-    return inertia.render('jobs/show', {
-      job: {
-        ...serializeJobCard(job),
-        descriptionHtml: job.descriptionHtml,
-        status: job.status,
-        isOpen: job.isOpen,
-        expiresAt: job.expiresAt?.toISO() ?? null,
-        company: {
-          name: job.company.name,
-          slug: job.company.slug,
-          website: job.company.website,
-          about: job.company.about,
-          location: job.company.location,
+    return inertia.render(
+      'jobs/show',
+      {
+        job: {
+          ...serializeJobCard(job),
+          descriptionHtml: job.descriptionHtml,
+          status: job.status,
+          isOpen: job.isOpen,
+          expiresAt: job.expiresAt?.toISO() ?? null,
+          company: {
+            name: job.company.name,
+            slug: job.company.slug,
+            website: job.company.website,
+            about: job.company.about,
+            location: job.company.location,
+          },
         },
       },
-    })
+      { meta: jobMeta(job) }
+    )
   }
 }

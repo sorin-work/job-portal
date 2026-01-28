@@ -5,7 +5,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <title inertia>job-portal</title>
+  @if(meta)
+    <title inertia>{{ meta.title }} - job-portal</title>
+    <meta name="description" content="{{ meta.description }}">
+    @if(meta.canonical)
+      <link rel="canonical" href="{{ meta.canonical }}">
+      <meta property="og:url" content="{{ meta.canonical }}">
+    @end
+    @if(meta.robots)
+      <meta name="robots" content="{{ meta.robots }}">
+    @end
+    <meta property="og:title" content="{{ meta.title }}">
+    <meta property="og:description" content="{{ meta.description }}">
+    <meta property="og:type" content="{{ meta.type || 'website' }}">
+    <meta property="og:site_name" content="job-portal">
+    @if(meta.jsonLd)
+      <script type="application/ld+json">{{{ meta.jsonLd }}}</script>
+    @end
+  @else
+    <title inertia>job-portal</title>
+  @end
 
   @stack('dumper')
   @viteReactRefresh()
