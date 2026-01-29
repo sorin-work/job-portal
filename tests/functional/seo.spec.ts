@@ -52,3 +52,26 @@ test.group('Server-rendered meta tags', (group) => {
     assert.include(filtered.text(), 'content="noindex, follow"')
   })
 })
+
+test.group('Sitemap and robots.txt', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('the sitemap lists open adverts and their companies only', async ({ client, assert }) => {
+    const { company } = await createCompany({ name: 'Sitemap & Co' })
+    const open = await createJob(company, { title: 'Open' })
+    const draft = await createJob(company, { title: 'Draft', status: 'draft' })
+
+    const response = await client.get('/sitemap.xml')
+    response.assertHeader('content-type', 'application/xml; charset=utf-8')
+    const xml = response.text()
+    assert.include(xml, `http://localhost:3333${open.path}`)
+    assert.notInclude(xml, draft.path)
+    assert.include(xml, '/companies/sitemap-and-co')
+  })
+
+  test('robots.txt keeps crawlers out of private areas', async ({ client, assert }) => {
+    const response = await client.get('/robots.txt')
+    assert.include(response.text(), 'Disallow: /employer')
+    assert.include(response.text(), 'Sitemap: http://localhost:3333/sitemap.xml')
+  })
+})
