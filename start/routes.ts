@@ -21,13 +21,14 @@ const InvitationAcceptanceController = () => import('#controllers/invitation_acc
 const JobsController = () => import('#controllers/jobs_controller')
 const CompaniesController = () => import('#controllers/companies_controller')
 const SitemapController = () => import('#controllers/sitemap_controller')
+const HomeController = () => import('#controllers/home_controller')
 const HealthController = () => import('#controllers/health_controller')
 
 router.get('/healthz', [HealthController, 'show'])
 router.get('/sitemap.xml', [SitemapController, 'sitemap'])
 router.get('/robots.txt', [SitemapController, 'robots'])
 
-router.on('/').redirectToPath('/jobs')
+router.get('/', [HomeController, 'show']).as('home')
 router.get('/jobs', [JobsController, 'index']).as('jobs.index')
 router.get('/jobs/:ref', [JobsController, 'show']).as('jobs.show')
 router.get('/companies/:slug', [CompaniesController, 'show']).as('companies.show')

@@ -107,3 +107,18 @@ test.group('Company page', (group) => {
     response.assertStatus(404)
   })
 })
+
+test.group('Landing page', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('shows the latest open adverts and a count', async ({ client, assert }) => {
+    const { company } = await createCompany()
+    await createJob(company, { title: 'One' })
+    await createJob(company, { title: 'Two', status: 'draft' })
+    const response = await client.get('/').withInertia()
+    response.assertInertiaComponent('home')
+    const props = response.inertiaProps as { openJobs: number; latest: unknown[] }
+    assert.equal(props.openJobs, 1)
+    assert.lengthOf(props.latest, 1)
+  })
+})
