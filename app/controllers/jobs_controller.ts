@@ -2,26 +2,11 @@ import type { HttpContext } from '@adonisjs/core/http'
 import Job from '#models/job'
 import CompanyMember from '#models/company_member'
 import { parseJobRef } from '#domain/job_ref'
+import { serializeJobCard } from '#presenters/job_presenter'
 import { hasFilters, parseJobSearch } from '#domain/job_search'
 import { jobListMeta, jobMeta } from '#services/page_meta'
 import { searchJobs } from '#services/job_search_service'
 import Tag from '#models/tag'
-
-export function serializeJobCard(job: Job) {
-  return {
-    id: job.id,
-    title: job.title,
-    path: job.path,
-    company: { name: job.company.name, slug: job.company.slug },
-    location: job.location,
-    remotePolicy: job.remotePolicy,
-    employmentType: job.employmentType,
-    seniority: job.seniority,
-    salary: job.salaryText,
-    tags: job.tags?.map((tag) => tag.name) ?? [],
-    publishedAt: job.publishedAt?.toISO() ?? null,
-  }
-}
 
 export default class JobsController {
   async index({ inertia, request }: HttpContext) {

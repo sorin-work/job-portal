@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import Company from '#models/company'
 import Job from '#models/job'
-import { serializeJobCard } from '#controllers/jobs_controller'
+import { serializeJobCard } from '#presenters/job_presenter'
 import { companyMeta } from '#services/page_meta'
 
 export default class CompaniesController {
