@@ -4,6 +4,7 @@ import { compose } from '@adonisjs/core/helpers'
 import { BaseModel, beforeSave, column, hasOne } from '@adonisjs/lucid/orm'
 import type { HasOne } from '@adonisjs/lucid/types/relations'
 import CompanyMember from '#models/company_member'
+import CandidateProfile from '#models/candidate_profile'
 import { withAuthFinder } from '@adonisjs/auth/mixins/lucid'
 
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
@@ -40,6 +41,9 @@ export default class User extends compose(BaseModel, AuthFinder) {
 
   @hasOne(() => CompanyMember)
   declare membership: HasOne<typeof CompanyMember>
+
+  @hasOne(() => CandidateProfile)
+  declare profile: HasOne<typeof CandidateProfile>
 
   @beforeSave()
   static normaliseEmail(user: User) {
