@@ -48,6 +48,8 @@ services:
       SMTP_PORT: 1025
       MAIL_FROM: ${MAIL_FROM:-jobs@example.com}
       STORAGE_PATH: /app/storage
+      # Creates demo companies, adverts and accounts on first start.
+      SEED_DEMO: ${SEED_DEMO:-true}
     volumes:
       - uploads:/app/storage
     depends_on:
