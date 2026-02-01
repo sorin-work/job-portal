@@ -23,6 +23,7 @@ const CompaniesController = () => import('#controllers/companies_controller')
 const SitemapController = () => import('#controllers/sitemap_controller')
 const HomeController = () => import('#controllers/home_controller')
 const ProfileController = () => import('#controllers/candidate/profile_controller')
+const CvDownloadsController = () => import('#controllers/cv_downloads_controller')
 const HealthController = () => import('#controllers/health_controller')
 
 router.get('/healthz', [HealthController, 'show'])
@@ -96,5 +97,13 @@ router
   .group(() => {
     router.get('/profile', [ProfileController, 'show']).as('profile')
     router.put('/profile', [ProfileController, 'update'])
+    router.post('/profile/cv', [ProfileController, 'uploadCv'])
+    router.delete('/profile/cv', [ProfileController, 'deleteCv'])
   })
   .use([middleware.auth(), middleware.candidate()])
+
+router
+  .get('/files/cv/:kind/:id', [CvDownloadsController, 'show'])
+  .as('cv.download')
+  .where('kind', /^(profile|application)$/)
+  .where('id', router.matchers.number())
