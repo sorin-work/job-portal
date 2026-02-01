@@ -51,4 +51,5 @@ export const middleware = router.named({
   auth: () => import('#middleware/auth_middleware'),
   verified: () => import('#middleware/verified_middleware'),
   employer: () => import('#middleware/employer_middleware'),
+  candidate: () => import('#middleware/candidate_middleware'),
 })

@@ -22,6 +22,7 @@ const JobsController = () => import('#controllers/jobs_controller')
 const CompaniesController = () => import('#controllers/companies_controller')
 const SitemapController = () => import('#controllers/sitemap_controller')
 const HomeController = () => import('#controllers/home_controller')
+const ProfileController = () => import('#controllers/candidate/profile_controller')
 const HealthController = () => import('#controllers/health_controller')
 
 router.get('/healthz', [HealthController, 'show'])
@@ -90,3 +91,10 @@ router
 
 router.get('/invitations/:token', [InvitationAcceptanceController, 'show']).as('invitations.show')
 router.post('/invitations/:token', [InvitationAcceptanceController, 'store'])
+
+router
+  .group(() => {
+    router.get('/profile', [ProfileController, 'show']).as('profile')
+    router.put('/profile', [ProfileController, 'update'])
+  })
+  .use([middleware.auth(), middleware.candidate()])
