@@ -48,4 +48,11 @@ export default await Env.create(new URL('../', import.meta.url), {
   SMTP_USERNAME: Env.schema.string.optional(),
   SMTP_PASSWORD: Env.schema.string.optional(),
   MAIL_FROM: Env.schema.string.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Uploaded files (CVs), outside the public folder
+  |----------------------------------------------------------
+  */
+  STORAGE_PATH: Env.schema.string.optional(),
 })
