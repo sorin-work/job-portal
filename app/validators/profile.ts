@@ -14,3 +14,9 @@ export const profileValidator = vine.compile(
     summary: vine.string().trim().maxLength(5000).optional(),
   })
 )
+
+export const cvValidator = vine.compile(
+  vine.object({
+    cv: vine.file({ size: '5mb', extnames: ['pdf'] }),
+  })
+)

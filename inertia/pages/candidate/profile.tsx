@@ -1,10 +1,76 @@
-import { useForm } from '@inertiajs/react'
+import { router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Button, Card, Field, TextArea, TextInput } from '~/components/ui'
 
 type Props = {
   profile: { fullName: string; headline: string; location: string; phone: string; summary: string }
+  cv: { name: string; size: number; uploadedAt: string | null; url: string } | null
+}
+
+function CvCard(props: { cv: Props['cv'] }) {
+  const upload = useForm<{ cv: File | null }>({ cv: null })
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    upload.post('/profile/cv', {
+      forceFormData: true,
+      preserveScroll: true,
+      onSuccess: () => upload.reset(),
+    })
+  }
+
+  return (
+    <Card className="mt-6">
+      <h2 className="mb-2 text-lg font-semibold">CV</h2>
+      {props.cv ? (
+        <p className="mb-4 text-sm text-slate-700">
+          <a href={props.cv.url} className="text-brand-700 underline">
+            {props.cv.name}
+          </a>{' '}
+          ({Math.round(props.cv.size / 1024)} KB
+          {props.cv.uploadedAt
+            ? `, uploaded ${new Date(props.cv.uploadedAt).toLocaleDateString()}`
+            : ''}
+          )
+          <button
+            type="button"
+            className="ml-3 text-red-700 hover:underline"
+            onClick={() => {
+              if (confirm('Remove the CV from your profile?'))
+                router.delete('/profile/cv', { preserveScroll: true })
+            }}
+          >
+            Remove
+          </button>
+        </p>
+      ) : (
+        <p className="mb-4 text-sm text-slate-600">
+          No CV yet. You can also upload one when you apply.
+        </p>
+      )}
+      <form onSubmit={submit} className="space-y-3">
+        <Field
+          label={props.cv ? 'Replace with another file' : 'Upload a CV'}
+          name="cv"
+          error={upload.errors.cv}
+          hint="PDF only, up to 5 MB."
+        >
+          <input
+            id="cv"
+            name="cv"
+            type="file"
+            accept="application/pdf,.pdf"
+            className="block text-sm"
+            onChange={(e) => upload.setData('cv', e.target.files?.[0] ?? null)}
+          />
+        </Field>
+        <Button variant="secondary" disabled={!upload.data.cv || upload.processing}>
+          Upload
+        </Button>
+      </form>
+    </Card>
+  )
 }
 
 export default function ProfilePage(props: Props) {
@@ -78,6 +144,7 @@ export default function ProfilePage(props: Props) {
           <Button disabled={form.processing}>Save profile</Button>
         </form>
       </Card>
+      <CvCard cv={props.cv} />
     </AppLayout>
   )
 }

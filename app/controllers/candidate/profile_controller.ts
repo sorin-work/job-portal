@@ -1,6 +1,10 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import CandidateProfile from '#models/candidate_profile'
-import { profileValidator } from '#validators/profile'
+import { DateTime } from 'luxon'
+import { cvValidator, profileValidator } from '#validators/profile'
+import { CvRejected, deleteCv, storeCv } from '#services/cv_storage'
+import { cvUrl } from '#services/cv_links'
+import { cleanPdfName } from '#domain/pdf'
 
 export default class ProfileController {
   async show({ inertia, auth }: HttpContext) {
@@ -14,6 +18,14 @@ export default class ProfileController {
         phone: profile.phone ?? '',
         summary: profile.summary ?? '',
       },
+      cv: profile.cvPath
+        ? {
+            name: profile.cvName,
+            size: profile.cvSize,
+            uploadedAt: profile.cvUploadedAt?.toISO() ?? null,
+            url: cvUrl('profile', user.id),
+          }
+        : null,
     })
   }
 
@@ -33,6 +45,49 @@ export default class ProfileController {
     await profile.save()
 
     session.flash('success', 'Profile saved.')
+    return response.redirect().back()
+  }
+
+  async uploadCv({ request, response, auth, session }: HttpContext) {
+    const user = auth.getUserOrFail()
+    const { cv } = await request.validateUsing(cvValidator)
+
+    let stored
+    try {
+      stored = await storeCv(cv)
+    } catch (error) {
+      if (error instanceof CvRejected) {
+        session.flashErrors({ cv: error.message })
+        return response.redirect().back()
+      }
+      throw error
+    }
+
+    const profile = await CandidateProfile.forUser(user)
+    const previous = profile.cvPath
+    profile.merge({
+      cvPath: stored.key,
+      cvName: cleanPdfName(cv.clientName),
+      cvSize: stored.size,
+      cvUploadedAt: DateTime.now(),
+    })
+    await profile.save()
+    await deleteCv(previous)
+
+    session.flash('success', 'CV uploaded.')
+    return response.redirect().back()
+  }
+
+  async deleteCv({ response, auth, session }: HttpContext) {
+    const user = auth.getUserOrFail()
+    const profile = await CandidateProfile.find(user.id)
+    if (profile?.cvPath) {
+      const key = profile.cvPath
+      profile.merge({ cvPath: null, cvName: null, cvSize: null, cvUploadedAt: null })
+      await profile.save()
+      await deleteCv(key)
+    }
+    session.flash('success', 'CV removed from your profile. Applications you sent keep their copy.')
     return response.redirect().back()
   }
 }
