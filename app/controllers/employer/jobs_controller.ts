@@ -3,6 +3,8 @@ import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import Job from '#models/job'
 import Tag from '#models/tag'
+import ScreeningQuestion from '#models/screening_question'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { jobValidator } from '#validators/job'
 import { renderMarkdown } from '#domain/markdown'
 import { slugify } from '#domain/slug'
@@ -40,6 +42,12 @@ function serializeForForm(job: Job) {
     salaryPeriod: job.salaryPeriod ?? 'year',
     advertDays: job.advertDays,
     tags: job.tags.map((tag) => tag.name),
+    questions: job.questions.map((q) => ({
+      id: q.id,
+      prompt: q.prompt,
+      kind: q.kind,
+      required: q.required,
+    })),
     path: job.path,
     actions: actionsFor(job.status),
   }
@@ -97,6 +105,7 @@ export default class JobsController {
       await created.related('tags').sync(tags.map((tag) => tag.id))
       created.tagsText = tags.map((tag) => tag.name).join(' ')
       await created.save()
+      await this.saveQuestions(created, data.questions ?? [], trx)
       return created
     })
 
@@ -107,6 +116,7 @@ export default class JobsController {
   async edit({ inertia, params, company }: HttpContext) {
     const job = await this.findJob(company.id, params.id)
     await job.load('tags')
+    await job.load('questions')
     return inertia.render('employer/jobs/form', { job: serializeForForm(job) })
   }
 
@@ -128,6 +138,7 @@ export default class JobsController {
       job.merge({ ...this.attributes(data), tagsText: tags.map((tag) => tag.name).join(' ') })
       await job.save()
       await job.related('tags').sync(tags.map((tag) => tag.id))
+      await this.saveQuestions(job, data.questions ?? [], trx)
     })
 
     session.flash('success', 'Advert saved.')
@@ -179,6 +190,47 @@ export default class JobsController {
     await job.delete()
     session.flash('success', 'Draft deleted.')
     return response.redirect('/employer/jobs')
+  }
+
+  /**
+   * Replaces the questions with the submitted list. Questions keep their id
+   * when they come back with it, so answers already given stay attached.
+   * Removing a question removes its answers too.
+   */
+  private async saveQuestions(
+    job: Job,
+    questions: Array<{ id?: number; prompt: string; kind: 'text' | 'yes_no'; required: boolean }>,
+    trx: TransactionClientContract
+  ) {
+    const existing = await ScreeningQuestion.query({ client: trx }).where('job_id', job.id)
+    const byId = new Map(existing.map((q) => [q.id, q]))
+    const kept = new Set<number>()
+
+    for (const [position, item] of questions.entries()) {
+      const current = item.id ? byId.get(item.id) : undefined
+      if (current) {
+        current.useTransaction(trx)
+        current.merge({ prompt: item.prompt, kind: item.kind, required: item.required, position })
+        await current.save()
+        kept.add(current.id)
+      } else {
+        await ScreeningQuestion.create(
+          {
+            jobId: job.id,
+            prompt: item.prompt,
+            kind: item.kind,
+            required: item.required,
+            position,
+          },
+          { client: trx }
+        )
+      }
+    }
+
+    const removed = existing.filter((q) => !kept.has(q.id)).map((q) => q.id)
+    if (removed.length) {
+      await ScreeningQuestion.query({ client: trx }).whereIn('id', removed).delete()
+    }
   }
 
   /**

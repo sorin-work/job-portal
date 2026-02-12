@@ -32,5 +32,16 @@ export const jobValidator = vine.compile(
       .range([ADVERT_DAYS.min, ADVERT_DAYS.max])
       .optional(),
     tags: vine.array(vine.string().trim().minLength(1).maxLength(40)).maxLength(8).optional(),
+    questions: vine
+      .array(
+        vine.object({
+          id: vine.number().withoutDecimals().positive().optional(),
+          prompt: vine.string().trim().minLength(3).maxLength(300),
+          kind: vine.enum(['text', 'yes_no'] as const),
+          required: vine.boolean(),
+        })
+      )
+      .maxLength(10)
+      .optional(),
   })
 )

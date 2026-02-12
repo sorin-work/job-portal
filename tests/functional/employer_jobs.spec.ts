@@ -153,3 +153,66 @@ test.group('Employer adverts', (group) => {
     )
   })
 })
+
+test.group('Screening questions', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('are saved in order, edited in place and removed', async ({ client, assert }) => {
+    const { company, owner } = await createCompany()
+    await client
+      .post('/employer/jobs')
+      .json({
+        ...advert,
+        questions: [
+          { prompt: 'Do you have the right to work in Portugal?', kind: 'yes_no', required: true },
+          { prompt: 'Which project are you proudest of?', kind: 'text', required: false },
+        ],
+      })
+      .withCsrfToken()
+      .loginAs(owner)
+      .redirects(0)
+
+    const job = await Job.query().where('company_id', company.id).preload('questions').firstOrFail()
+    assert.deepEqual(
+      job.questions.map((q) => [q.position, q.kind]),
+      [
+        [0, 'yes_no'],
+        [1, 'text'],
+      ]
+    )
+    const [first] = job.questions
+
+    await client
+      .put(`/employer/jobs/${job.id}`)
+      .json({
+        ...advert,
+        questions: [
+          { id: first.id, prompt: 'Can you work in Portugal?', kind: 'yes_no', required: true },
+        ],
+      })
+      .withCsrfToken()
+      .loginAs(owner)
+      .redirects(0)
+
+    await job.load('questions')
+    assert.lengthOf(job.questions, 1)
+    assert.equal(job.questions[0].id, first.id)
+    assert.equal(job.questions[0].prompt, 'Can you work in Portugal?')
+  })
+
+  test('at most ten', async ({ client, assert }) => {
+    const { owner } = await createCompany()
+    const questions = Array.from({ length: 11 }, (_, i) => ({
+      prompt: `Question number ${i}`,
+      kind: 'text',
+      required: false,
+    }))
+    await client
+      .post('/employer/jobs')
+      .json({ ...advert, questions })
+      .withCsrfToken()
+      .loginAs(owner)
+      .redirects(0)
+    assert.lengthOf(await Job.all(), 0)
+  })
+})

@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
-import { BaseModel, belongsTo, column, manyToMany, scope } from '@adonisjs/lucid/orm'
-import type { BelongsTo, ManyToMany } from '@adonisjs/lucid/types/relations'
+import { BaseModel, belongsTo, column, hasMany, manyToMany, scope } from '@adonisjs/lucid/orm'
+import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
+import ScreeningQuestion from '#models/screening_question'
 import Company from '#models/company'
 import User from '#models/user'
 import Tag from '#models/tag'
@@ -91,6 +92,9 @@ export default class Job extends BaseModel {
 
   @manyToMany(() => Tag, { pivotTable: 'job_tags' })
   declare tags: ManyToMany<typeof Tag>
+
+  @hasMany(() => ScreeningQuestion, { onQuery: (query) => query.orderBy('position', 'asc') })
+  declare questions: HasMany<typeof ScreeningQuestion>
 
   /**
    * What anyone may see in search: published, not past its end date, and
