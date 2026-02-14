@@ -12,6 +12,91 @@ import {
   SENIORITIES,
 } from '@domain/job_options'
 
+type Question = { id?: number; prompt: string; kind: 'text' | 'yes_no'; required: boolean }
+
+function QuestionsEditor(props: {
+  value: Question[]
+  onChange: (value: Question[]) => void
+  errors: Record<string, string>
+}) {
+  const { value, onChange } = props
+  const set = (index: number, patch: Partial<Question>) =>
+    onChange(value.map((q, i) => (i === index ? { ...q, ...patch } : q)))
+  const move = (index: number, by: number) => {
+    const next = [...value]
+    const [item] = next.splice(index, 1)
+    next.splice(index + by, 0, item)
+    onChange(next)
+  }
+
+  return (
+    <div className="space-y-3">
+      {value.map((question, index) => (
+        <div key={question.id ?? `new-${index}`} className="rounded-md border border-slate-200 p-3">
+          <Field
+            label={`Question ${index + 1}`}
+            name={`questions.${index}.prompt`}
+            error={props.errors[`questions.${index}.prompt`]}
+          >
+            <TextInput
+              name={`questions.${index}.prompt`}
+              value={question.prompt}
+              onChange={(e) => set(index, { prompt: e.target.value })}
+            />
+          </Field>
+          <div className="mt-2 flex flex-wrap items-center gap-4 text-sm">
+            <Select
+              name={`questions.${index}.kind`}
+              className="w-40"
+              value={question.kind}
+              onChange={(e) => set(index, { kind: e.target.value as Question['kind'] })}
+            >
+              <option value="text">Written answer</option>
+              <option value="yes_no">Yes or no</option>
+            </Select>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={question.required}
+                onChange={(e) => set(index, { required: e.target.checked })}
+              />
+              Required
+            </label>
+            <span className="ml-auto space-x-3">
+              {index > 0 ? (
+                <Button type="button" variant="link" onClick={() => move(index, -1)}>
+                  Up
+                </Button>
+              ) : null}
+              {index < value.length - 1 ? (
+                <Button type="button" variant="link" onClick={() => move(index, 1)}>
+                  Down
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="link"
+                onClick={() => onChange(value.filter((_, i) => i !== index))}
+              >
+                Remove
+              </Button>
+            </span>
+          </div>
+        </div>
+      ))}
+      {value.length < 10 ? (
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => onChange([...value, { prompt: '', kind: 'text', required: true }])}
+        >
+          Add a question
+        </Button>
+      ) : null}
+    </div>
+  )
+}
+
 type JobForm = {
   id: number
   status: string
@@ -27,6 +112,7 @@ type JobForm = {
   salaryPeriod: string
   advertDays: number
   tags: string[]
+  questions: Question[]
   path: string
   actions: string[]
 }
@@ -54,6 +140,7 @@ export default function JobFormPage(props: { job: JobForm | null }) {
     salaryPeriod: job?.salaryPeriod ?? 'year',
     advertDays: (job?.advertDays ?? ADVERT_DAYS.default).toString(),
     tags: (job?.tags ?? []).join(', '),
+    questions: job?.questions ?? ([] as Question[]),
   })
 
   function submit(event: FormEvent) {
@@ -76,6 +163,7 @@ export default function JobFormPage(props: { job: JobForm | null }) {
           .split(',')
           .map((tag) => tag.trim())
           .filter(Boolean),
+        questions: data.questions,
       }
     })
     if (job) {
@@ -277,6 +365,19 @@ export default function JobFormPage(props: { job: JobForm | null }) {
               </Select>
             </Field>
           </div>
+        </Card>
+
+        <Card>
+          <h2 className="mb-1 text-sm font-semibold text-slate-700">Screening questions</h2>
+          <p className="mb-4 text-xs text-slate-500">
+            Up to 10 questions candidates answer when they apply. Removing a question also removes
+            the answers already given to it.
+          </p>
+          <QuestionsEditor
+            value={form.data.questions}
+            onChange={(questions) => form.setData('questions', questions)}
+            errors={form.errors as Record<string, string>}
+          />
         </Card>
 
         <Button disabled={form.processing}>{job ? 'Save changes' : 'Save draft'}</Button>
