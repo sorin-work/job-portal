@@ -19,7 +19,12 @@ export default class AuthMiddleware {
       guards?: (keyof Authenticators)[]
     } = {}
   ) {
-    await ctx.auth.authenticateUsing(options.guards, { loginRoute: this.redirectTo })
+    // Comes back to the page after signing in, for page loads only.
+    const back = ctx.request.method() === 'GET' ? ctx.request.url(true) : null
+    const loginRoute = back
+      ? `${this.redirectTo}?next=${encodeURIComponent(back)}`
+      : this.redirectTo
+    await ctx.auth.authenticateUsing(options.guards, { loginRoute })
     return next()
   }
 }

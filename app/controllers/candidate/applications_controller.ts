@@ -1,0 +1,172 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
+import Job from '#models/job'
+import Application from '#models/application'
+import ApplicationAnswer from '#models/application_answer'
+import CandidateProfile from '#models/candidate_profile'
+import { applicationValidator } from '#validators/application'
+import { parseJobRef } from '#domain/job_ref'
+import { checkAnswers } from '#domain/screening'
+import { cleanPdfName } from '#domain/pdf'
+import { CvRejected, copyCv, deleteCv, storeCv } from '#services/cv_storage'
+import { cvUrl } from '#services/cv_links'
+
+export default class ApplicationsController {
+  async index({ inertia, auth }: HttpContext) {
+    const applications = await Application.query()
+      .where('candidate_id', auth.user!.id)
+      .preload('job', (q) => q.preload('company'))
+      .orderBy('created_at', 'desc')
+
+    return inertia.render('candidate/applications', {
+      applications: applications.map((application) => ({
+        id: application.id,
+        status: application.status,
+        createdAt: application.createdAt.toISO(),
+        job: {
+          title: application.job.title,
+          path: application.job.path,
+          company: application.job.company.name,
+          isOpen: application.job.isOpen,
+        },
+      })),
+    })
+  }
+
+  async create({ inertia, params, auth, response, session }: HttpContext) {
+    const job = await this.openJob(params.ref)
+    if (!job) return response.notFound()
+
+    const existing = await Application.query()
+      .where('job_id', job.id)
+      .where('candidate_id', auth.user!.id)
+      .first()
+    if (existing) {
+      session.flash('success', 'You applied for this job already.')
+      return response.redirect('/applications')
+    }
+
+    const profile = await CandidateProfile.find(auth.user!.id)
+    return inertia.render('jobs/apply', {
+      job: {
+        id: job.id,
+        title: job.title,
+        path: job.path,
+        company: job.company.name,
+        questions: job.questions.map((q) => ({
+          id: q.id,
+          prompt: q.prompt,
+          kind: q.kind,
+          required: q.required,
+        })),
+      },
+      profileCv: profile?.cvPath
+        ? { name: profile.cvName, url: cvUrl('profile', auth.user!.id) }
+        : null,
+    })
+  }
+
+  async store({ request, params, auth, response, session }: HttpContext) {
+    const user = auth.getUserOrFail()
+    const job = await this.openJob(params.ref)
+    if (!job) {
+      session.flash('error', 'This advert does not take applications any more.')
+      return response.redirect('/jobs')
+    }
+
+    const data = await request.validateUsing(applicationValidator)
+    const { answers, errors } = checkAnswers(
+      job.questions.map((q) => ({
+        id: q.id,
+        prompt: q.prompt,
+        kind: q.kind,
+        required: q.required,
+      })),
+      request.input('answers')
+    )
+
+    const profile = await CandidateProfile.find(user.id)
+    const useProfileCv = !data.cv && data.useProfileCv !== false && !!profile?.cvPath
+    if (!data.cv && !useProfileCv) {
+      errors.cv = 'Attach your CV as a PDF.'
+    }
+    if (Object.keys(errors).length) {
+      session.flashErrors(errors)
+      return response.redirect().back()
+    }
+
+    const already = await Application.query()
+      .where('job_id', job.id)
+      .where('candidate_id', user.id)
+      .first()
+    if (already) {
+      session.flash('success', 'You applied for this job already.')
+      return response.redirect('/applications')
+    }
+
+    let cv: { key: string; name: string }
+    try {
+      if (data.cv) {
+        const stored = await storeCv(data.cv)
+        cv = { key: stored.key, name: cleanPdfName(data.cv.clientName) }
+      } else {
+        cv = { key: await copyCv(profile!.cvPath!), name: profile!.cvName ?? 'cv.pdf' }
+      }
+    } catch (error) {
+      if (error instanceof CvRejected) {
+        session.flashErrors({ cv: error.message })
+        return response.redirect().back()
+      }
+      throw error
+    }
+
+    try {
+      await db.transaction(async (trx) => {
+        const application = await Application.create(
+          {
+            jobId: job.id,
+            candidateId: user.id,
+            candidateName: user.fullName,
+            candidateEmail: user.email,
+            candidatePhone: profile?.phone ?? null,
+            candidateHeadline: profile?.headline ?? null,
+            coverLetter: data.coverLetter ?? null,
+            cvPath: cv.key,
+            cvName: cv.name,
+            status: 'new',
+          },
+          { client: trx }
+        )
+        for (const answer of answers) {
+          await ApplicationAnswer.create(
+            { applicationId: application.id, ...answer },
+            { client: trx }
+          )
+        }
+      })
+    } catch (error) {
+      await deleteCv(cv.key)
+      // A second request that raced this one hits the unique index.
+      if ((error as { code?: string }).code === '23505') {
+        session.flash('success', 'You applied for this job already.')
+        return response.redirect('/applications')
+      }
+      throw error
+    }
+
+    session.flash('success', `Your application to ${job.company.name} is sent.`)
+    return response.redirect('/applications')
+  }
+
+  private async openJob(ref: string) {
+    const parsed = parseJobRef(ref)
+    if (!parsed) return null
+    const job = await Job.query()
+      .withScopes((scopes) => scopes.listed())
+      .where('jobs.id', parsed.id)
+      .preload('company')
+      .preload('questions')
+      .first()
+    return job
+  }
+}

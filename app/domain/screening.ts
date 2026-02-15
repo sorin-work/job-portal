@@ -9,7 +9,8 @@ export const ANSWER_MAX_LENGTH = 2000
 
 /**
  * Checks the answers sent with an application against the advert's
- * questions. Answers to unknown questions are ignored; a yes/no question
+ * questions. The form sends them as answers[q<id>]: with plain numbers as
+ * keys, the query string parser turns them into an array and drops the gaps. Answers to unknown questions are ignored; a yes/no question
  * takes "yes" or "no" only. Returns the answers to store and the errors,
  * keyed like the form fields ("answers.12").
  */
@@ -20,7 +21,7 @@ export function checkAnswers(questions: QuestionSpec[], raw: unknown) {
 
   for (const question of questions) {
     const key = `answers.${question.id}`
-    const value = given[String(question.id)]
+    const value = given[`q${question.id}`]
     const text = typeof value === 'string' ? value.trim() : ''
 
     if (!text) {

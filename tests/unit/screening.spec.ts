@@ -8,7 +8,12 @@ const questions: QuestionSpec[] = [
 
 test.group('checkAnswers', () => {
   test('keeps trimmed answers to known questions', ({ assert }) => {
-    const result = checkAnswers(questions, { 1: 'yes', 2: '  one month ', 99: 'ignored' })
+    const result = checkAnswers(questions, {
+      q1: 'yes',
+      q2: '  one month ',
+      q99: 'ignored',
+      1: 'no',
+    })
     assert.deepEqual(result.errors, {})
     assert.deepEqual(result.answers, [
       { questionId: 1, answer: 'yes' },
@@ -20,18 +25,18 @@ test.group('checkAnswers', () => {
     assert.deepEqual(checkAnswers(questions, {}).errors, {
       'answers.1': 'Please answer this question.',
     })
-    assert.deepEqual(checkAnswers(questions, { 1: 'maybe' }).errors, {
+    assert.deepEqual(checkAnswers(questions, { q1: 'maybe' }).errors, {
       'answers.1': 'Choose yes or no.',
     })
   })
 
   test('limits the length', ({ assert }) => {
-    const result = checkAnswers(questions, { 1: 'no', 2: 'x'.repeat(2001) })
+    const result = checkAnswers(questions, { q1: 'no', q2: 'x'.repeat(2001) })
     assert.include(Object.keys(result.errors), 'answers.2')
   })
 
   test('survives garbage input', ({ assert }) => {
     assert.include(Object.keys(checkAnswers(questions, 'nonsense').errors), 'answers.1')
-    assert.include(Object.keys(checkAnswers(questions, { 1: ['yes'] }).errors), 'answers.1')
+    assert.include(Object.keys(checkAnswers(questions, { q1: ['yes'] }).errors), 'answers.1')
   })
 })

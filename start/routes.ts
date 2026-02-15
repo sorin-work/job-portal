@@ -24,6 +24,8 @@ const SitemapController = () => import('#controllers/sitemap_controller')
 const HomeController = () => import('#controllers/home_controller')
 const ProfileController = () => import('#controllers/candidate/profile_controller')
 const CvDownloadsController = () => import('#controllers/cv_downloads_controller')
+const CandidateApplicationsController = () =>
+  import('#controllers/candidate/applications_controller')
 const HealthController = () => import('#controllers/health_controller')
 
 router.get('/healthz', [HealthController, 'show'])
@@ -99,8 +101,16 @@ router
     router.put('/profile', [ProfileController, 'update'])
     router.post('/profile/cv', [ProfileController, 'uploadCv'])
     router.delete('/profile/cv', [ProfileController, 'deleteCv'])
+    router.get('/applications', [CandidateApplicationsController, 'index']).as('applications')
   })
   .use([middleware.auth(), middleware.candidate()])
+
+router
+  .group(() => {
+    router.get('/jobs/:ref/apply', [CandidateApplicationsController, 'create']).as('jobs.apply')
+    router.post('/jobs/:ref/apply', [CandidateApplicationsController, 'store'])
+  })
+  .use([middleware.auth(), middleware.verified(), middleware.candidate()])
 
 router
   .get('/files/cv/:kind/:id', [CvDownloadsController, 'show'])
