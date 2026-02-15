@@ -1,4 +1,5 @@
-import { Link } from '@inertiajs/react'
+import { Link, usePage } from '@inertiajs/react'
+import type { PageProps } from '~/types'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Card } from '~/components/ui'
 import { jobFacts, postedAgo, type JobCardData } from '~/components/job_card'
@@ -18,6 +19,7 @@ type Props = {
 }
 
 export default function JobShow({ job }: Props) {
+  const { user } = usePage<PageProps>().props
   return (
     <AppLayout title={`${job.title} at ${job.company.name}`}>
       {job.status === 'draft' ? (
@@ -60,6 +62,16 @@ export default function JobShow({ job }: Props) {
 
         <aside className="space-y-4">
           <Card>
+            {job.isOpen ? (
+              user?.role === 'employer' || user?.role === 'admin' ? null : (
+                <Link
+                  href={`${job.path}/apply`}
+                  className="mb-3 block rounded-md bg-brand-600 px-4 py-2 text-center text-sm font-medium text-white hover:bg-brand-700"
+                >
+                  Apply now
+                </Link>
+              )
+            ) : null}
             <p className="text-sm text-slate-600">Posted {postedAgo(job.publishedAt)}</p>
             {job.isOpen && job.expiresAt ? (
               <p className="text-sm text-slate-600">

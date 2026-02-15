@@ -1,0 +1,49 @@
+import { Link } from '@inertiajs/react'
+import AppLayout from '~/layouts/app_layout'
+import { Card } from '~/components/ui'
+import StatusBadge from '~/components/status_badge'
+
+type Row = {
+  id: number
+  status: string
+  createdAt: string
+  job: { title: string; path: string; company: string; isOpen: boolean }
+}
+
+export default function MyApplications(props: { applications: Row[] }) {
+  return (
+    <AppLayout title="Your applications">
+      <h1 className="mb-6 text-2xl font-semibold">Your applications</h1>
+      {props.applications.length === 0 ? (
+        <Card>
+          <p className="text-sm text-slate-600">
+            Nothing yet.{' '}
+            <Link href="/jobs" className="text-brand-700 underline">
+              Find a job
+            </Link>{' '}
+            to apply for.
+          </p>
+        </Card>
+      ) : (
+        <Card className="p-0">
+          <ul className="divide-y divide-slate-100">
+            {props.applications.map((application) => (
+              <li key={application.id} className="flex items-center justify-between px-5 py-4">
+                <div>
+                  <Link href={application.job.path} className="font-medium hover:underline">
+                    {application.job.title}
+                  </Link>
+                  <p className="text-sm text-slate-600">
+                    {application.job.company} · applied{' '}
+                    {new Date(application.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+                <StatusBadge status={application.status} />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </AppLayout>
+  )
+}

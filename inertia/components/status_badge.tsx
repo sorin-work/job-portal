@@ -5,6 +5,13 @@ const styles: Record<string, string> = {
   published: 'bg-green-100 text-green-800',
   closed: 'bg-amber-100 text-amber-800',
   expired: 'bg-slate-200 text-slate-600',
+  new: 'bg-brand-100 text-brand-800',
+  reviewing: 'bg-amber-100 text-amber-800',
+  interview: 'bg-purple-100 text-purple-800',
+  offer: 'bg-teal-100 text-teal-800',
+  hired: 'bg-green-100 text-green-800',
+  rejected: 'bg-red-100 text-red-800',
+  withdrawn: 'bg-slate-200 text-slate-600',
 }
 
 export default function StatusBadge(props: { status: string; label?: string }) {
