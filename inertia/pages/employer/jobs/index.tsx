@@ -85,7 +85,7 @@ export default function EmployerJobs(props: {
                 <tr key={job.id}>
                   <td className="px-4 py-3">
                     <Link
-                      href={`/employer/jobs/${job.id}/edit`}
+                      href={`/employer/jobs/${job.id}/applicants`}
                       className="font-medium hover:underline"
                     >
                       {job.title}

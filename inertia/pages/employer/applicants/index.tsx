@@ -1,0 +1,98 @@
+import { Link } from '@inertiajs/react'
+import AppLayout from '~/layouts/app_layout'
+import { Card, cx } from '~/components/ui'
+import StatusBadge from '~/components/status_badge'
+import { STAGE_LABELS, STAGES } from '@domain/pipeline'
+
+type Row = {
+  id: number
+  name: string
+  headline: string | null
+  status: keyof typeof STAGE_LABELS
+  createdAt: string
+}
+
+type Props = {
+  job: { id: number; title: string; status: string; path: string }
+  stage: string | null
+  counts: Record<string, number>
+  applications: Row[]
+}
+
+export default function Applicants(props: Props) {
+  const total = Object.values(props.counts).reduce((a, b) => a + b, 0)
+  const tabs: Array<[string | null, string]> = [
+    [null, 'All'],
+    ...STAGES.map((stage) => [stage, STAGE_LABELS[stage]] as [string, string]),
+    ['withdrawn', STAGE_LABELS.withdrawn],
+  ]
+  const base = `/employer/jobs/${props.job.id}/applicants`
+
+  return (
+    <AppLayout title={`Applicants: ${props.job.title}`} wide>
+      <Link href="/employer/jobs" className="text-sm text-brand-700 hover:underline">
+        Your adverts
+      </Link>
+      <h1 className="mb-1 text-2xl font-semibold">{props.job.title}</h1>
+      <p className="mb-6 text-sm text-slate-600">
+        <StatusBadge status={props.job.status} /> · {total} applicants ·{' '}
+        <Link
+          href={`/employer/jobs/${props.job.id}/edit`}
+          className="text-brand-700 hover:underline"
+        >
+          Edit the advert
+        </Link>
+      </p>
+
+      <nav className="mb-4 flex flex-wrap gap-4 border-b border-slate-200 text-sm">
+        {tabs.map(([key, label]) => (
+          <Link
+            key={label}
+            href={key ? `${base}?stage=${key}` : base}
+            className={cx(
+              '-mb-px border-b-2 px-1 pb-2',
+              props.stage === key
+                ? 'border-brand-600 font-medium text-brand-700'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+            )}
+          >
+            {label} ({key ? (props.counts[key] ?? 0) : total})
+          </Link>
+        ))}
+      </nav>
+
+      {props.applications.length === 0 ? (
+        <Card>
+          <p className="text-sm text-slate-600">No applicants here.</p>
+        </Card>
+      ) : (
+        <Card className="p-0">
+          <ul className="divide-y divide-slate-100">
+            {props.applications.map((application) => (
+              <li key={application.id}>
+                <Link
+                  href={`/employer/applications/${application.id}`}
+                  className="flex items-center justify-between px-5 py-3 hover:bg-slate-50"
+                >
+                  <span>
+                    <span className="font-medium">{application.name}</span>
+                    {application.headline ? (
+                      <span className="block text-sm text-slate-600">{application.headline}</span>
+                    ) : null}
+                  </span>
+                  <span className="flex items-center gap-4 text-sm text-slate-500">
+                    {new Date(application.createdAt).toLocaleDateString()}
+                    <StatusBadge
+                      status={application.status}
+                      label={STAGE_LABELS[application.status]}
+                    />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </AppLayout>
+  )
+}
