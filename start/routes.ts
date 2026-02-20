@@ -13,6 +13,7 @@ const PasswordResetController = () => import('#controllers/auth/password_reset_c
 const EmailVerificationController = () => import('#controllers/auth/email_verification_controller')
 const EmployerDashboardController = () => import('#controllers/employer/dashboard_controller')
 const EmployerJobsController = () => import('#controllers/employer/jobs_controller')
+const ApplicantsController = () => import('#controllers/employer/applicants_controller')
 const CompanyController = () => import('#controllers/employer/company_controller')
 const InvitationsController = () => import('#controllers/employer/invitations_controller')
 const MembersController = () => import('#controllers/employer/members_controller')
@@ -82,6 +83,12 @@ router
       .where('action', /^(publish|close|reopen)$/)
     router
       .delete('/jobs/:id', [EmployerJobsController, 'destroy'])
+      .where('id', router.matchers.number())
+    router
+      .get('/jobs/:id/applicants', [ApplicantsController, 'index'])
+      .where('id', router.matchers.number())
+    router
+      .get('/applications/:id', [ApplicantsController, 'show'])
       .where('id', router.matchers.number())
     router.get('/company', [CompanyController, 'show']).as('employer.company')
     router.put('/company', [CompanyController, 'update'])

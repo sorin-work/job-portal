@@ -1,5 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import CandidateProfile from '#models/candidate_profile'
+import Application from '#models/application'
+import CompanyMember from '#models/company_member'
 import { cvExists, readCv } from '#services/cv_storage'
 
 /**
@@ -30,6 +32,17 @@ export default class CvDownloadsController {
       if (id !== userId) return null
       const profile = await CandidateProfile.find(id)
       return profile?.cvPath ? { key: profile.cvPath, name: profile.cvName ?? 'cv.pdf' } : null
+    }
+    if (kind === 'application') {
+      const application = await Application.query().where('id', id).preload('job').first()
+      if (!application?.cvPath) return null
+      const isCandidate = application.candidateId === userId
+      const isMember = !!(await CompanyMember.query()
+        .where('user_id', userId)
+        .where('company_id', application.job.companyId)
+        .first())
+      if (!isCandidate && !isMember) return null
+      return { key: application.cvPath, name: application.cvName ?? 'cv.pdf' }
     }
     return null
   }
