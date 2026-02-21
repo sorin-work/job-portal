@@ -3,6 +3,7 @@ import User, { type UserRole } from '#models/user'
 import Company from '#models/company'
 import CompanyMember, { type MemberRole } from '#models/company_member'
 import Job from '#models/job'
+import Application from '#models/application'
 import { renderMarkdown } from '#domain/markdown'
 import { slugify } from '#domain/slug'
 
@@ -89,5 +90,21 @@ export async function createJob(
     advertDays: 30,
     publishedAt: overrides.publishedAt ?? (published ? DateTime.now().minus({ days: 1 }) : null),
     expiresAt: overrides.expiresAt ?? (published ? DateTime.now().plus({ days: 29 }) : null),
+  })
+}
+
+export async function createApplication(
+  job: Job,
+  candidate?: User,
+  status: Application['status'] = 'new'
+) {
+  const user = candidate ?? (await createUser())
+  return Application.create({
+    jobId: job.id,
+    candidateId: user.id,
+    candidateName: user.fullName,
+    candidateEmail: user.email,
+    coverLetter: 'Hello, I would like this job.',
+    status,
   })
 }
