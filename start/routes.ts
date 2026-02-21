@@ -90,6 +90,9 @@ router
     router
       .get('/applications/:id', [ApplicantsController, 'show'])
       .where('id', router.matchers.number())
+    router
+      .post('/applications/:id/status', [ApplicantsController, 'move'])
+      .where('id', router.matchers.number())
     router.get('/company', [CompanyController, 'show']).as('employer.company')
     router.put('/company', [CompanyController, 'update'])
     router.post('/company/invitations', [InvitationsController, 'store'])

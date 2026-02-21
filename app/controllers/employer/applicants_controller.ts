@@ -4,6 +4,8 @@ import Job from '#models/job'
 import Application from '#models/application'
 import { cvUrl } from '#services/cv_links'
 import { movesFrom, STAGES } from '#domain/pipeline'
+import { MoveRefused, moveApplication } from '#services/pipeline_service'
+import type { ApplicationStatus } from '#models/application'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -45,6 +47,7 @@ export default class ApplicantsController {
   async show({ inertia, params, company }: HttpContext) {
     const application = await findApplication(company.id, params.id)
     await application.load('answers', (q) => q.preload('question'))
+    await application.load('history', (q) => q.preload('changedBy'))
 
     return inertia.render('employer/applicants/show', {
       application: {
@@ -65,9 +68,35 @@ export default class ApplicantsController {
           .sort((a, b) => a.question.position - b.question.position)
           .map((answer) => ({ prompt: answer.question.prompt, answer: answer.answer })),
         moves: movesFrom(application.status),
+        history: application.history.map((change) => ({
+          id: change.id,
+          from: change.fromStatus,
+          to: change.toStatus,
+          by:
+            change.changedById === application.candidateId
+              ? 'Candidate'
+              : (change.changedBy?.fullName ?? 'Former member'),
+          at: change.createdAt.toISO(),
+        })),
       },
       job: { id: application.job.id, title: application.job.title },
     })
+  }
+
+  async move({ params, request, response, company, auth, session }: HttpContext) {
+    const application = await findApplication(company.id, params.id)
+    const to = String(request.input('status')) as ApplicationStatus
+    try {
+      await moveApplication(application, to, auth.user!, company)
+    } catch (error) {
+      if (error instanceof MoveRefused) {
+        session.flash('error', error.message)
+        return response.redirect().back()
+      }
+      throw error
+    }
+    session.flash('success', `${application.candidateName} moved to ${to}.`)
+    return response.redirect().back()
   }
 }
 

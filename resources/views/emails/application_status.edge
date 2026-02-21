@@ -1,0 +1,25 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  @if(status === 'interview')
+    <p>
+      {{ company }}
+      would like to talk to you about
+      <strong>{{ job }}</strong>. They will contact you to arrange a time.
+    </p>
+  @elseif(status === 'offer')
+    <p>Good news: {{ company }} wants to make you an offer for <strong>{{ job }}</strong>.</p>
+  @elseif(status === 'hired')
+    <p>Congratulations on your new job as <strong>{{ job }}</strong> at {{ company }}.</p>
+  @elseif(status === 'rejected')
+    <p>
+      Thank you for applying for
+      <strong>{{ job }}</strong>.
+      {{ company }}
+      has decided not to take your application further this time.
+    </p>
+  @else
+    <p>There is news on your application for <strong>{{ job }}</strong> at {{ company }}.</p>
+  @end
+
+  <p><a href="{{ url }}" style="color:#1f5fbf;">See your applications</a></p>
+@end
