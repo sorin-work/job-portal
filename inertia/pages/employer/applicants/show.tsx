@@ -1,6 +1,6 @@
-import { Link } from '@inertiajs/react'
+import { Link, router } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
-import { Alert, Card } from '~/components/ui'
+import { Alert, Button, Card } from '~/components/ui'
 import StatusBadge from '~/components/status_badge'
 import { STAGE_LABELS } from '@domain/pipeline'
 
@@ -20,6 +20,7 @@ export type ApplicationDetail = {
   cv: { name: string; url: string } | null
   answers: Array<{ prompt: string; answer: string }>
   moves: Status[]
+  history: Array<{ id: number; from: Status | null; to: Status; by: string; at: string }>
 }
 
 type Props = {
@@ -90,6 +91,37 @@ export default function ApplicantShow({ application, job }: Props) {
         </div>
 
         <aside className="space-y-6">
+          {application.moves.length > 0 ? (
+            <Card>
+              <h2 className="mb-3 font-semibold">Move to</h2>
+              <div className="flex flex-wrap gap-2">
+                {application.moves.map((stage) => (
+                  <Button
+                    key={stage}
+                    type="button"
+                    variant={stage === 'rejected' ? 'danger' : 'secondary'}
+                    onClick={() => {
+                      const question =
+                        stage === 'rejected'
+                          ? `Reject ${application.name}? They get an email.`
+                          : null
+                      if (question && !confirm(question)) return
+                      router.post(
+                        `/employer/applications/${application.id}/status`,
+                        { status: stage },
+                        { preserveScroll: true }
+                      )
+                    }}
+                  >
+                    {STAGE_LABELS[stage]}
+                  </Button>
+                ))}
+              </div>
+              <p className="mt-3 text-xs text-slate-500">
+                Interview, offer, hired and rejected send the candidate an email.
+              </p>
+            </Card>
+          ) : null}
           <Card>
             <dl className="space-y-2 text-sm">
               {application.headline ? (
@@ -129,6 +161,19 @@ export default function ApplicantShow({ application, job }: Props) {
                 </div>
               ) : null}
             </dl>
+          </Card>
+          <Card>
+            <h2 className="mb-3 font-semibold">History</h2>
+            <ol className="space-y-2 text-sm">
+              {application.history.map((change) => (
+                <li key={change.id}>
+                  <span className="font-medium">{STAGE_LABELS[change.to]}</span>
+                  <span className="block text-xs text-slate-500">
+                    {change.by}, {new Date(change.at).toLocaleString()}
+                  </span>
+                </li>
+              ))}
+            </ol>
           </Card>
         </aside>
       </div>
