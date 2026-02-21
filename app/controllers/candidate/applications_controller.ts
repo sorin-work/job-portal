@@ -3,6 +3,7 @@ import db from '@adonisjs/lucid/services/db'
 import Job from '#models/job'
 import Application from '#models/application'
 import ApplicationAnswer from '#models/application_answer'
+import ApplicationStatusChange from '#models/application_status_change'
 import CandidateProfile from '#models/candidate_profile'
 import { applicationValidator } from '#validators/application'
 import { parseJobRef } from '#domain/job_ref'
@@ -134,6 +135,15 @@ export default class ApplicationsController {
             cvPath: cv.key,
             cvName: cv.name,
             status: 'new',
+          },
+          { client: trx }
+        )
+        await ApplicationStatusChange.create(
+          {
+            applicationId: application.id,
+            fromStatus: null,
+            toStatus: 'new',
+            changedById: user.id,
           },
           { client: trx }
         )

@@ -4,6 +4,7 @@ import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Job from '#models/job'
 import User from '#models/user'
 import ApplicationAnswer from '#models/application_answer'
+import ApplicationStatusChange from '#models/application_status_change'
 
 export type ApplicationStatus =
   'new' | 'reviewing' | 'interview' | 'offer' | 'hired' | 'rejected' | 'withdrawn'
@@ -62,4 +63,9 @@ export default class Application extends BaseModel {
 
   @hasMany(() => ApplicationAnswer)
   declare answers: HasMany<typeof ApplicationAnswer>
+
+  @hasMany(() => ApplicationStatusChange, {
+    onQuery: (query) => query.orderBy('created_at', 'asc').orderBy('id', 'asc'),
+  })
+  declare history: HasMany<typeof ApplicationStatusChange>
 }
