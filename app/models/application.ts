@@ -5,6 +5,8 @@ import Job from '#models/job'
 import User from '#models/user'
 import ApplicationAnswer from '#models/application_answer'
 import ApplicationStatusChange from '#models/application_status_change'
+import ApplicationNote from '#models/application_note'
+import ApplicationRating from '#models/application_rating'
 
 export type ApplicationStatus =
   'new' | 'reviewing' | 'interview' | 'offer' | 'hired' | 'rejected' | 'withdrawn'
@@ -68,4 +70,10 @@ export default class Application extends BaseModel {
     onQuery: (query) => query.orderBy('created_at', 'asc').orderBy('id', 'asc'),
   })
   declare history: HasMany<typeof ApplicationStatusChange>
+
+  @hasMany(() => ApplicationNote, { onQuery: (query) => query.orderBy('created_at', 'desc') })
+  declare notes: HasMany<typeof ApplicationNote>
+
+  @hasMany(() => ApplicationRating)
+  declare ratings: HasMany<typeof ApplicationRating>
 }
