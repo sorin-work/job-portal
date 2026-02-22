@@ -24,6 +24,10 @@ test.group('pipeline moves', () => {
     assert.deepEqual(movesFrom('withdrawn'), [])
     assert.isFalse(canMove('new', 'withdrawn'))
   })
+
+  test('unknown stages are refused', ({ assert }) => {
+    assert.isFalse(canMove('new', 'archived' as never))
+  })
 })
 
 test.group('candidate emails', () => {

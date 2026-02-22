@@ -21,6 +21,7 @@ export const STAGE_LABELS: Record<ApplicationStatus, string> = {
  * Withdrawn belongs to the candidate and nobody moves it.
  */
 export function canMove(from: ApplicationStatus, to: ApplicationStatus): boolean {
+  if (!(STAGES as readonly string[]).includes(to)) return false
   if (from === to) return false
   if (to === 'withdrawn' || from === 'withdrawn') return false
   if (from === 'hired') return false
