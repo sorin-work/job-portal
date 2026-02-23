@@ -6,6 +6,7 @@ import { cvUrl } from '#services/cv_links'
 import { movesFrom, STAGES } from '#domain/pipeline'
 import { MoveRefused, moveApplication } from '#services/pipeline_service'
 import type { ApplicationStatus } from '#models/application'
+import { summariseRatings } from '#domain/ratings'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -21,7 +22,7 @@ export default class ApplicantsController {
     const stage = request.input('stage')
     const query = Application.query().where('job_id', job.id).orderBy('created_at', 'desc')
     if ([...STAGES, 'withdrawn'].includes(stage)) query.where('status', stage)
-    const applications = await query
+    const applications = await query.preload('ratings')
 
     const counts = await db
       .from('applications')
@@ -40,14 +41,17 @@ export default class ApplicantsController {
         headline: application.candidateHeadline,
         status: application.status,
         createdAt: application.createdAt.toISO(),
+        rating: summariseRatings(application.ratings.map((r) => r.score)).average,
       })),
     })
   }
 
-  async show({ inertia, params, company }: HttpContext) {
+  async show({ inertia, params, company, auth }: HttpContext) {
     const application = await findApplication(company.id, params.id)
     await application.load('answers', (q) => q.preload('question'))
     await application.load('history', (q) => q.preload('changedBy'))
+    await application.load('notes', (q) => q.preload('author'))
+    await application.load('ratings', (q) => q.preload('user'))
 
     return inertia.render('employer/applicants/show', {
       application: {
@@ -68,6 +72,18 @@ export default class ApplicantsController {
           .sort((a, b) => a.question.position - b.question.position)
           .map((answer) => ({ prompt: answer.question.prompt, answer: answer.answer })),
         moves: movesFrom(application.status),
+        notes: application.notes.map((note) => ({
+          id: note.id,
+          body: note.body,
+          author: note.author?.fullName ?? 'Former member',
+          mine: note.authorId === auth.user!.id,
+          at: note.createdAt.toISO(),
+        })),
+        rating: {
+          ...summariseRatings(application.ratings.map((r) => r.score)),
+          mine: application.ratings.find((r) => r.userId === auth.user!.id)?.score ?? null,
+          byMember: application.ratings.map((r) => ({ name: r.user.fullName, score: r.score })),
+        },
         history: application.history.map((change) => ({
           id: change.id,
           from: change.fromStatus,
