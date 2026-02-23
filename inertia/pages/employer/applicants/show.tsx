@@ -1,6 +1,7 @@
-import { Link, router } from '@inertiajs/react'
+import { Link, router, useForm } from '@inertiajs/react'
+import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
-import { Alert, Button, Card } from '~/components/ui'
+import { Alert, Button, Card, TextArea, cx } from '~/components/ui'
 import StatusBadge from '~/components/status_badge'
 import { STAGE_LABELS } from '@domain/pipeline'
 
@@ -21,6 +22,100 @@ export type ApplicationDetail = {
   answers: Array<{ prompt: string; answer: string }>
   moves: Status[]
   history: Array<{ id: number; from: Status | null; to: Status; by: string; at: string }>
+  notes: Array<{ id: number; body: string; author: string; mine: boolean; at: string }>
+  rating: {
+    average: number | null
+    count: number
+    split: boolean
+    mine: number | null
+    byMember: Array<{ name: string; score: number }>
+  }
+}
+
+function Stars(props: { applicationId: number; value: number | null }) {
+  return (
+    <div className="flex gap-1" role="group" aria-label="Your rating">
+      {[1, 2, 3, 4, 5].map((score) => (
+        <button
+          key={score}
+          type="button"
+          aria-label={`${score} of 5`}
+          aria-pressed={props.value === score}
+          className={cx(
+            'text-2xl leading-none',
+            props.value !== null && score <= props.value ? 'text-amber-500' : 'text-slate-300'
+          )}
+          onClick={() =>
+            router.post(
+              `/employer/applications/${props.applicationId}/rating`,
+              { score },
+              { preserveScroll: true }
+            )
+          }
+        >
+          ★
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Notes(props: { application: ApplicationDetail }) {
+  const form = useForm({ body: '' })
+  const { application } = props
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    form.post(`/employer/applications/${application.id}/notes`, {
+      preserveScroll: true,
+      onSuccess: () => form.reset(),
+    })
+  }
+
+  return (
+    <Card>
+      <h2 className="mb-1 font-semibold">Team notes</h2>
+      <p className="mb-3 text-xs text-slate-500">Only your company sees these.</p>
+      <form onSubmit={submit} className="space-y-2">
+        <TextArea
+          name="body"
+          rows={3}
+          placeholder="What did you think?"
+          value={form.data.body}
+          onChange={(e) => form.setData('body', e.target.value)}
+        />
+        {form.errors.body ? <p className="text-sm text-red-700">{form.errors.body}</p> : null}
+        <Button variant="secondary" disabled={form.processing || !form.data.body.trim()}>
+          Add note
+        </Button>
+      </form>
+      <ul className="mt-4 space-y-3">
+        {application.notes.map((note) => (
+          <li key={note.id} className="rounded-md bg-slate-50 p-3 text-sm">
+            <p className="whitespace-pre-line">{note.body}</p>
+            <p className="mt-1 text-xs text-slate-500">
+              {note.author}, {new Date(note.at).toLocaleString()}
+              {note.mine ? (
+                <button
+                  type="button"
+                  className="ml-2 text-red-700 hover:underline"
+                  onClick={() => {
+                    if (confirm('Delete this note?')) {
+                      router.delete(`/employer/applications/${application.id}/notes/${note.id}`, {
+                        preserveScroll: true,
+                      })
+                    }
+                  }}
+                >
+                  Delete
+                </button>
+              ) : null}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
 }
 
 type Props = {
@@ -88,9 +183,31 @@ export default function ApplicantShow({ application, job }: Props) {
               </dl>
             </Card>
           ) : null}
+          <Notes application={application} />
         </div>
 
         <aside className="space-y-6">
+          <Card>
+            <h2 className="mb-2 font-semibold">Rating</h2>
+            <Stars applicationId={application.id} value={application.rating.mine} />
+            <p className="mt-2 text-sm text-slate-600">
+              {application.rating.count === 0
+                ? 'Nobody has rated yet.'
+                : `Team average ${application.rating.average} from ${application.rating.count}`}
+            </p>
+            {application.rating.split ? (
+              <p className="mt-1 text-sm text-amber-700">The team disagrees; worth a chat.</p>
+            ) : null}
+            {application.rating.byMember.length > 1 ? (
+              <ul className="mt-2 text-xs text-slate-500">
+                {application.rating.byMember.map((r) => (
+                  <li key={r.name}>
+                    {r.name}: {r.score}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Card>
           {application.moves.length > 0 ? (
             <Card>
               <h2 className="mb-3 font-semibold">Move to</h2>

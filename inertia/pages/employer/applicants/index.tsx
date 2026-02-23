@@ -10,6 +10,7 @@ type Row = {
   headline: string | null
   status: keyof typeof STAGE_LABELS
   createdAt: string
+  rating: number | null
 }
 
 type Props = {
@@ -81,6 +82,11 @@ export default function Applicants(props: Props) {
                     ) : null}
                   </span>
                   <span className="flex items-center gap-4 text-sm text-slate-500">
+                    {application.rating !== null ? (
+                      <span className="text-amber-600" title="Team average">
+                        ★ {application.rating}
+                      </span>
+                    ) : null}
                     {new Date(application.createdAt).toLocaleDateString()}
                     <StatusBadge
                       status={application.status}
