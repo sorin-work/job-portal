@@ -11,6 +11,8 @@ import { checkAnswers } from '#domain/screening'
 import { cleanPdfName } from '#domain/pdf'
 import { CvRejected, copyCv, deleteCv, storeCv } from '#services/cv_storage'
 import { cvUrl } from '#services/cv_links'
+import { DateTime } from 'luxon'
+import { STAGE_LABELS } from '#domain/pipeline'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -32,6 +34,86 @@ export default class ApplicationsController {
         },
       })),
     })
+  }
+
+  /**
+   * What the candidate sees of their application: what they sent and the
+   * stage it is in, with dates. Notes and ratings stay with the company.
+   */
+  async show({ inertia, params, auth }: HttpContext) {
+    const application = await Application.query()
+      .where('id', Number(params.id) || 0)
+      .where('candidate_id', auth.user!.id)
+      .preload('job', (q) => q.preload('company'))
+      .preload('answers', (q) => q.preload('question'))
+      .preload('history')
+      .firstOrFail()
+
+    return inertia.render('candidate/application', {
+      application: {
+        id: application.id,
+        status: application.status,
+        statusLabel: STAGE_LABELS[application.status],
+        createdAt: application.createdAt.toISO(),
+        coverLetter: application.coverLetter,
+        cv: application.cvPath
+          ? { name: application.cvName ?? 'cv.pdf', url: cvUrl('application', application.id) }
+          : null,
+        answers: application.answers
+          .sort((a, b) => a.question.position - b.question.position)
+          .map((answer) => ({ prompt: answer.question.prompt, answer: answer.answer })),
+        history: application.history
+          // "Reviewing" is internal to the employer; candidates see the steps
+          // that concern them.
+          .filter((change) => change.toStatus !== 'reviewing')
+          .map((change) => ({
+            id: change.id,
+            label: STAGE_LABELS[change.toStatus],
+            at: change.createdAt.toISO(),
+          })),
+        canWithdraw: !['hired', 'rejected', 'withdrawn'].includes(application.status),
+        job: {
+          title: application.job.title,
+          path: application.job.path,
+          company: application.job.company.name,
+        },
+      },
+    })
+  }
+
+  async withdraw({ params, auth, response, session }: HttpContext) {
+    const application = await Application.query()
+      .where('id', Number(params.id) || 0)
+      .where('candidate_id', auth.user!.id)
+      .firstOrFail()
+
+    if (['hired', 'rejected', 'withdrawn'].includes(application.status)) {
+      session.flash('error', 'This application cannot be withdrawn any more.')
+      return response.redirect().back()
+    }
+
+    await db.transaction(async (trx) => {
+      const from = application.status
+      application.useTransaction(trx)
+      application.status = 'withdrawn'
+      application.withdrawnAt = DateTime.now()
+      await application.save()
+      await ApplicationStatusChange.create(
+        {
+          applicationId: application.id,
+          fromStatus: from,
+          toStatus: 'withdrawn',
+          changedById: auth.user!.id,
+        },
+        { client: trx }
+      )
+    })
+
+    session.flash(
+      'success',
+      'Your application is withdrawn. The employer can see that you withdrew.'
+    )
+    return response.redirect().back()
   }
 
   async create({ inertia, params, auth, response, session }: HttpContext) {

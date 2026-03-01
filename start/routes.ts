@@ -122,6 +122,12 @@ router
     router.post('/profile/cv', [ProfileController, 'uploadCv'])
     router.delete('/profile/cv', [ProfileController, 'deleteCv'])
     router.get('/applications', [CandidateApplicationsController, 'index']).as('applications')
+    router
+      .get('/applications/:id', [CandidateApplicationsController, 'show'])
+      .where('id', router.matchers.number())
+    router
+      .post('/applications/:id/withdraw', [CandidateApplicationsController, 'withdraw'])
+      .where('id', router.matchers.number())
   })
   .use([middleware.auth(), middleware.candidate()])
 
