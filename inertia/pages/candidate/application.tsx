@@ -1,0 +1,104 @@
+import { Link, router } from '@inertiajs/react'
+import AppLayout from '~/layouts/app_layout'
+import { Button, Card } from '~/components/ui'
+import StatusBadge from '~/components/status_badge'
+
+type Props = {
+  application: {
+    id: number
+    status: string
+    statusLabel: string
+    createdAt: string
+    coverLetter: string | null
+    cv: { name: string; url: string } | null
+    answers: Array<{ prompt: string; answer: string }>
+    history: Array<{ id: number; label: string; at: string }>
+    canWithdraw: boolean
+    job: { title: string; path: string; company: string }
+  }
+}
+
+export default function CandidateApplication({ application }: Props) {
+  return (
+    <AppLayout title={`Application: ${application.job.title}`}>
+      <Link href="/applications" className="text-sm text-brand-700 hover:underline">
+        Your applications
+      </Link>
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-semibold">
+          <Link href={application.job.path} className="hover:underline">
+            {application.job.title}
+          </Link>
+        </h1>
+        <StatusBadge status={application.status} label={application.statusLabel} />
+      </div>
+      <p className="-mt-4 mb-6 text-slate-600">{application.job.company}</p>
+
+      <div className="grid gap-6 md:grid-cols-3">
+        <div className="space-y-6 md:col-span-2">
+          <Card>
+            <h2 className="mb-2 font-semibold">What you sent</h2>
+            {application.cv ? (
+              <p className="mb-3 text-sm">
+                CV:{' '}
+                <a href={application.cv.url} className="text-brand-700 underline">
+                  {application.cv.name}
+                </a>
+              </p>
+            ) : null}
+            {application.coverLetter ? (
+              <p className="text-sm whitespace-pre-line text-slate-800">
+                {application.coverLetter}
+              </p>
+            ) : (
+              <p className="text-sm text-slate-500">No cover letter.</p>
+            )}
+            {application.answers.length > 0 ? (
+              <dl className="mt-4 space-y-2 text-sm">
+                {application.answers.map((answer) => (
+                  <div key={answer.prompt}>
+                    <dt className="font-medium text-slate-700">{answer.prompt}</dt>
+                    <dd className="whitespace-pre-line">{answer.answer}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+          </Card>
+        </div>
+        <aside className="space-y-6">
+          <Card>
+            <h2 className="mb-3 font-semibold">Progress</h2>
+            <ol className="space-y-2 text-sm">
+              {application.history.map((step) => (
+                <li key={step.id}>
+                  <span className="font-medium">{step.label}</span>
+                  <span className="block text-xs text-slate-500">
+                    {new Date(step.at).toLocaleString()}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+          {application.canWithdraw ? (
+            <Card>
+              <p className="mb-3 text-sm text-slate-600">
+                Changed your mind? Withdrawing tells the employer you are no longer interested.
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  if (confirm('Withdraw this application? This cannot be undone.')) {
+                    router.post(`/applications/${application.id}/withdraw`)
+                  }
+                }}
+              >
+                Withdraw application
+              </Button>
+            </Card>
+          ) : null}
+        </aside>
+      </div>
+    </AppLayout>
+  )
+}

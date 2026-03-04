@@ -30,7 +30,10 @@ export default function MyApplications(props: { applications: Row[] }) {
             {props.applications.map((application) => (
               <li key={application.id} className="flex items-center justify-between px-5 py-4">
                 <div>
-                  <Link href={application.job.path} className="font-medium hover:underline">
+                  <Link
+                    href={`/applications/${application.id}`}
+                    className="font-medium hover:underline"
+                  >
                     {application.job.title}
                   </Link>
                   <p className="text-sm text-slate-600">
