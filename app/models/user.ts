@@ -1,8 +1,9 @@
 import { DateTime } from 'luxon'
 import hash from '@adonisjs/core/services/hash'
 import { compose } from '@adonisjs/core/helpers'
-import { BaseModel, beforeSave, column, hasOne } from '@adonisjs/lucid/orm'
-import type { HasOne } from '@adonisjs/lucid/types/relations'
+import { BaseModel, beforeSave, column, hasOne, manyToMany } from '@adonisjs/lucid/orm'
+import type { HasOne, ManyToMany } from '@adonisjs/lucid/types/relations'
+import Job from '#models/job'
 import CompanyMember from '#models/company_member'
 import CandidateProfile from '#models/candidate_profile'
 import { withAuthFinder } from '@adonisjs/auth/mixins/lucid'
@@ -44,6 +45,12 @@ export default class User extends compose(BaseModel, AuthFinder) {
 
   @hasOne(() => CandidateProfile)
   declare profile: HasOne<typeof CandidateProfile>
+
+  @manyToMany(() => Job, {
+    pivotTable: 'saved_jobs',
+    pivotTimestamps: { createdAt: 'created_at', updatedAt: false },
+  })
+  declare savedJobs: ManyToMany<typeof Job>
 
   @beforeSave()
   static normaliseEmail(user: User) {
