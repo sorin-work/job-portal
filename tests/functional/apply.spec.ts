@@ -5,6 +5,8 @@ import Application from '#models/application'
 import ScreeningQuestion from '#models/screening_question'
 import CandidateProfile from '#models/candidate_profile'
 import { cvExists } from '#services/cv_storage'
+import mail from '@adonisjs/mail/services/main'
+import NewApplicationNotification from '#mails/new_application_notification'
 import { createCompany, createJob, createUser } from '#tests/helpers'
 
 const cvFile = app.makePath('tests/fixtures', 'cv.pdf')
@@ -31,6 +33,10 @@ async function setup() {
 
 test.group('Applying', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
+  group.each.setup(() => {
+    mail.fake()
+    return () => mail.restore()
+  })
 
   test('a candidate applies with a cv, a cover letter and answers', async ({ client, assert }) => {
     const { job, required } = await setup()
@@ -147,5 +153,32 @@ test.group('Applying', (group) => {
     const response = await client.get('/applications').withInertia().loginAs(mine)
     const props = response.inertiaProps as { applications: unknown[] }
     assert.lengthOf(props.applications, 0)
+  })
+})
+
+test.group('Applying: team email', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+  group.each.teardown(() => mail.restore())
+
+  test('the company team hears about a new application, without candidate details', async ({
+    client,
+    assert,
+  }) => {
+    const { mails } = mail.fake()
+    const { job, required, owner } = await setup()
+    const candidate = await createUser({ fullName: 'Secret Name' })
+    await client
+      .post(`${job.path}/apply`)
+      .field(`answers[q${required.id}]`, 'yes')
+      .file('cv', cvFile)
+      .withCsrfToken()
+      .loginAs(candidate)
+      .redirects(0)
+
+    mails.assertQueued(NewApplicationNotification, (sent) => {
+      const html = sent.message.toJSON().message.html as string
+      assert.notInclude(html, 'Secret Name')
+      return sent.message.hasTo(owner.email)
+    })
   })
 })

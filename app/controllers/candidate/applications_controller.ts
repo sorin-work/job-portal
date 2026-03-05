@@ -12,6 +12,9 @@ import { cleanPdfName } from '#domain/pdf'
 import { CvRejected, copyCv, deleteCv, storeCv } from '#services/cv_storage'
 import { cvUrl } from '#services/cv_links'
 import { DateTime } from 'luxon'
+import mail from '@adonisjs/mail/services/main'
+import User from '#models/user'
+import NewApplicationNotification from '#mails/new_application_notification'
 import { STAGE_LABELS } from '#domain/pipeline'
 
 export default class ApplicationsController {
@@ -203,6 +206,7 @@ export default class ApplicationsController {
       throw error
     }
 
+    let applicationId = 0
     try {
       await db.transaction(async (trx) => {
         const application = await Application.create(
@@ -229,6 +233,7 @@ export default class ApplicationsController {
           },
           { client: trx }
         )
+        applicationId = application.id
         for (const answer of answers) {
           await ApplicationAnswer.create(
             { applicationId: application.id, ...answer },
@@ -244,6 +249,21 @@ export default class ApplicationsController {
         return response.redirect('/applications')
       }
       throw error
+    }
+
+    const team = await User.query()
+      .whereIn('id', (q) =>
+        q.from('company_members').where('company_id', job.companyId).select('user_id')
+      )
+      .select('email')
+    if (team.length) {
+      await mail.sendLater(
+        new NewApplicationNotification(
+          team.map((member) => member.email),
+          job,
+          applicationId
+        )
+      )
     }
 
     session.flash('success', `Your application to ${job.company.name} is sent.`)
