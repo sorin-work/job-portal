@@ -7,6 +7,7 @@ import { hasFilters, parseJobSearch } from '#domain/job_search'
 import { jobListMeta, jobMeta } from '#services/page_meta'
 import { searchJobs } from '#services/job_search_service'
 import Tag from '#models/tag'
+import db from '@adonisjs/lucid/services/db'
 
 export default class JobsController {
   async index({ inertia, request }: HttpContext) {
@@ -52,6 +53,18 @@ export default class JobsController {
       return response.redirect().status(301).toPath(job.path)
     }
 
+    const viewer = auth.user?.isCandidate ? auth.user : null
+    const saved = viewer
+      ? !!(await db.from('saved_jobs').where({ user_id: viewer.id, job_id: job.id }).first())
+      : false
+    const application = viewer
+      ? await db
+          .from('applications')
+          .where({ candidate_id: viewer.id, job_id: job.id })
+          .select('id')
+          .first()
+      : null
+
     return inertia.render(
       'jobs/show',
       {
@@ -61,6 +74,8 @@ export default class JobsController {
           status: job.status,
           isOpen: job.isOpen,
           expiresAt: job.expiresAt?.toISO() ?? null,
+          saved,
+          applicationId: application?.id ?? null,
           company: {
             name: job.company.name,
             slug: job.company.slug,

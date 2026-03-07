@@ -28,6 +28,7 @@ const ProfileController = () => import('#controllers/candidate/profile_controlle
 const CvDownloadsController = () => import('#controllers/cv_downloads_controller')
 const CandidateApplicationsController = () =>
   import('#controllers/candidate/applications_controller')
+const SavedJobsController = () => import('#controllers/candidate/saved_jobs_controller')
 const HealthController = () => import('#controllers/health_controller')
 
 router.get('/healthz', [HealthController, 'show'])
@@ -121,6 +122,9 @@ router
     router.put('/profile', [ProfileController, 'update'])
     router.post('/profile/cv', [ProfileController, 'uploadCv'])
     router.delete('/profile/cv', [ProfileController, 'deleteCv'])
+    router.get('/saved', [SavedJobsController, 'index']).as('saved')
+    router.post('/jobs/:ref/save', [SavedJobsController, 'store'])
+    router.delete('/jobs/:ref/save', [SavedJobsController, 'destroy'])
     router.get('/applications', [CandidateApplicationsController, 'index']).as('applications')
     router
       .get('/applications/:id', [CandidateApplicationsController, 'show'])
