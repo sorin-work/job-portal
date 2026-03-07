@@ -34,6 +34,7 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
           {user?.role === 'candidate' ? (
             <>
               <NavLink href="/applications">Applications</NavLink>
+              <NavLink href="/saved">Saved</NavLink>
               <NavLink href="/profile">Profile</NavLink>
             </>
           ) : null}

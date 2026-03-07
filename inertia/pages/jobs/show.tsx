@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react'
+import { Link, router, usePage } from '@inertiajs/react'
 import type { PageProps } from '~/types'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Card } from '~/components/ui'
@@ -10,6 +10,8 @@ type Props = {
     status: string
     isOpen: boolean
     expiresAt: string | null
+    saved: boolean
+    applicationId: number | null
     company: JobCardData['company'] & {
       website: string | null
       about: string | null
@@ -62,7 +64,14 @@ export default function JobShow({ job }: Props) {
 
         <aside className="space-y-4">
           <Card>
-            {job.isOpen ? (
+            {job.applicationId ? (
+              <Link
+                href={`/applications/${job.applicationId}`}
+                className="mb-3 block rounded-md border border-green-300 bg-green-50 px-4 py-2 text-center text-sm font-medium text-green-900"
+              >
+                You applied. See your application
+              </Link>
+            ) : job.isOpen ? (
               user?.role === 'employer' || user?.role === 'admin' ? null : (
                 <Link
                   href={`${job.path}/apply`}
@@ -71,6 +80,20 @@ export default function JobShow({ job }: Props) {
                   Apply now
                 </Link>
               )
+            ) : null}
+            {user?.role === 'candidate' && job.isOpen ? (
+              <button
+                type="button"
+                className="mb-3 block w-full rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50"
+                aria-pressed={job.saved}
+                onClick={() =>
+                  job.saved
+                    ? router.delete(`${job.path}/save`, { preserveScroll: true })
+                    : router.post(`${job.path}/save`, {}, { preserveScroll: true })
+                }
+              >
+                {job.saved ? 'Saved' : 'Save for later'}
+              </button>
             ) : null}
             <p className="text-sm text-slate-600">Posted {postedAgo(job.publishedAt)}</p>
             {job.isOpen && job.expiresAt ? (
