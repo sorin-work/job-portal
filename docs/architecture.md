@@ -43,3 +43,24 @@ robots tag rendered into the HTML by the Edge layout, from the `meta` view
 prop the controllers pass to `inertia.render`. Open adverts also carry
 schema.org `JobPosting` data. `/sitemap.xml` lists open adverts and their
 companies. The React app itself is rendered in the browser.
+
+## Applications
+
+A candidate applies from `/jobs/<ref>/apply`. The application keeps a copy
+of what the employer receives: name, email, phone and headline as they
+were, the cover letter, the screening answers and its own copy of the CV
+file. Editing the profile later changes none of it.
+
+The stages and the moves between them are in `app/domain/pipeline.ts`.
+`moveApplication` in `app/services/pipeline_service.ts` locks the row,
+checks the move, writes the history entry and queues the candidate email for
+interviews, offers and decisions. Candidates see their own history without
+the internal "reviewing" step, and never see notes or ratings.
+
+## Files
+
+CVs are stored under `STORAGE_PATH` (`./storage` by default, a volume in
+Docker) with names the app makes up. The only way to read one is
+`/files/cv/<kind>/<id>`, which needs a signed link that is valid for ten
+minutes and a signed-in user who may see the file: the candidate, or a
+member of the company the application went to.
