@@ -13,6 +13,8 @@ import { ADVERT_DAYS, JOB_STATUSES, type JobStatus } from '#domain/job_options'
 
 function serializeForList(job: Job) {
   return {
+    applicants: Number(job.$extras.applicants ?? 0),
+    newApplicants: Number(job.$extras.new_applicants ?? 0),
     id: job.id,
     title: job.title,
     status: job.status,
@@ -56,7 +58,16 @@ function serializeForForm(job: Job) {
 export default class JobsController {
   async index({ inertia, company, request }: HttpContext) {
     const status = request.input('status') as JobStatus | undefined
-    const query = Job.query().where('company_id', company.id).orderBy('updated_at', 'desc')
+    const query = Job.query()
+      .where('company_id', company.id)
+      .select('jobs.*')
+      .select(
+        db.raw('(select count(*) from applications a where a.job_id = jobs.id) as applicants'),
+        db.raw(
+          "(select count(*) from applications a where a.job_id = jobs.id and a.status = 'new') as new_applicants"
+        )
+      )
+      .orderBy('updated_at', 'desc')
     if (status && JOB_STATUSES.includes(status)) {
       query.where('status', status)
     }

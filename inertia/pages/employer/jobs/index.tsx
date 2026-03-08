@@ -5,6 +5,8 @@ import StatusBadge from '~/components/status_badge'
 import { REMOTE_POLICIES, type RemotePolicy } from '@domain/job_options'
 
 type Row = {
+  applicants: number
+  newApplicants: number
   id: number
   title: string
   status: string
@@ -75,6 +77,7 @@ export default function EmployerJobs(props: {
             <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase">
               <tr>
                 <th className="px-4 py-3">Advert</th>
+                <th className="px-4 py-3">Applicants</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Runs until</th>
                 <th className="px-4 py-3"></th>
@@ -95,6 +98,14 @@ export default function EmployerJobs(props: {
                         .filter(Boolean)
                         .join(' · ')}
                     </span>
+                  </td>
+                  <td className="px-4 py-3 text-slate-700">
+                    {job.applicants}
+                    {job.newApplicants > 0 ? (
+                      <span className="ml-1 rounded bg-brand-100 px-1.5 text-xs text-brand-800">
+                        {job.newApplicants} new
+                      </span>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge status={job.status} />
