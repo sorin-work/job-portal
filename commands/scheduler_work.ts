@@ -1,0 +1,44 @@
+import { BaseCommand, flags } from '@adonisjs/core/ace'
+import type { CommandOptions } from '@adonisjs/core/types/ace'
+
+/**
+ * A small loop instead of cron: every few minutes it runs the periodic
+ * tasks. Each task is safe to run again, so a restart or two instances
+ * running at once cost a repeated query, not wrong data.
+ */
+export default class SchedulerWork extends BaseCommand {
+  static commandName = 'scheduler:work'
+  static description = 'Run the periodic tasks (expire adverts) in a loop'
+
+  static options: CommandOptions = {
+    startApp: true,
+    staysAlive: true,
+  }
+
+  @flags.number({ description: 'Minutes between runs', default: 15 })
+  declare every: number
+
+  #timer: NodeJS.Timeout | null = null
+  #stopping = false
+
+  async run() {
+    this.app.terminating(() => {
+      this.#stopping = true
+      if (this.#timer) clearTimeout(this.#timer)
+    })
+    this.logger.info(`scheduler started, running every ${this.every} minutes`)
+    await this.tick()
+  }
+
+  private async tick() {
+    if (this.#stopping) return
+    try {
+      const { expireJobs } = await import('#services/expiry_service')
+      const expired = await expireJobs()
+      if (expired) this.logger.info(`${expired} adverts expired`)
+    } catch (error) {
+      this.logger.error(`scheduled run failed: ${(error as Error).message}`)
+    }
+    this.#timer = setTimeout(() => this.tick(), this.every * 60_000)
+  }
+}
