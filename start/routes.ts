@@ -29,6 +29,8 @@ const CvDownloadsController = () => import('#controllers/cv_downloads_controller
 const CandidateApplicationsController = () =>
   import('#controllers/candidate/applications_controller')
 const SavedJobsController = () => import('#controllers/candidate/saved_jobs_controller')
+const AlertsController = () => import('#controllers/candidate/alerts_controller')
+const AlertUnsubscribeController = () => import('#controllers/alert_unsubscribe_controller')
 const HealthController = () => import('#controllers/health_controller')
 
 router.get('/healthz', [HealthController, 'show'])
@@ -123,6 +125,12 @@ router
     router.post('/profile/cv', [ProfileController, 'uploadCv'])
     router.delete('/profile/cv', [ProfileController, 'deleteCv'])
     router.get('/saved', [SavedJobsController, 'index']).as('saved')
+    router.get('/alerts', [AlertsController, 'index']).as('alerts')
+    router.post('/alerts', [AlertsController, 'store'])
+    router.put('/alerts/:id', [AlertsController, 'update']).where('id', router.matchers.number())
+    router
+      .delete('/alerts/:id', [AlertsController, 'destroy'])
+      .where('id', router.matchers.number())
     router.post('/jobs/:ref/save', [SavedJobsController, 'store'])
     router.delete('/jobs/:ref/save', [SavedJobsController, 'destroy'])
     router.get('/applications', [CandidateApplicationsController, 'index']).as('applications')
@@ -147,3 +155,6 @@ router
   .as('cv.download')
   .where('kind', /^(profile|application)$/)
   .where('id', router.matchers.number())
+
+router.get('/alerts/unsubscribe/:token', [AlertUnsubscribeController, 'show'])
+router.post('/alerts/unsubscribe/:token', [AlertUnsubscribeController, 'destroy'])
