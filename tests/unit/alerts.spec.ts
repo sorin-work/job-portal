@@ -1,0 +1,38 @@
+import { test } from '@japa/runner'
+import { DateTime } from 'luxon'
+import { describeSearch, isDue } from '#domain/alerts'
+import { parseJobSearch } from '#domain/job_search'
+
+test.group('isDue', () => {
+  const now = DateTime.fromISO('2026-04-10T08:00:00Z')
+
+  test('a new alert is due', ({ assert }) => {
+    assert.isTrue(isDue('daily', null, now))
+  })
+
+  test('daily after about a day, with an hour of slack', ({ assert }) => {
+    assert.isTrue(isDue('daily', now.minus({ hours: 23, minutes: 10 }), now))
+    assert.isFalse(isDue('daily', now.minus({ hours: 20 }), now))
+  })
+
+  test('weekly after about a week', ({ assert }) => {
+    assert.isFalse(isDue('weekly', now.minus({ days: 5 }), now))
+    assert.isTrue(isDue('weekly', now.minus({ days: 7 }), now))
+  })
+})
+
+test.group('describeSearch', () => {
+  test('words, filters and place', ({ assert }) => {
+    const search = parseJobSearch({
+      q: 'data engineer',
+      remote: 'remote',
+      seniority: 'senior',
+      location: 'Berlin',
+    })
+    assert.equal(describeSearch(search), '“data engineer”, remote, senior, in Berlin')
+  })
+
+  test('no filters at all', ({ assert }) => {
+    assert.equal(describeSearch(parseJobSearch({})), 'All new jobs')
+  })
+})
