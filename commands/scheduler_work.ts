@@ -8,7 +8,7 @@ import type { CommandOptions } from '@adonisjs/core/types/ace'
  */
 export default class SchedulerWork extends BaseCommand {
   static commandName = 'scheduler:work'
-  static description = 'Run the periodic tasks (expire adverts) in a loop'
+  static description = 'Run the periodic tasks (expire adverts, send job alerts) in a loop'
 
   static options: CommandOptions = {
     startApp: true,
@@ -36,6 +36,9 @@ export default class SchedulerWork extends BaseCommand {
       const { expireJobs } = await import('#services/expiry_service')
       const expired = await expireJobs()
       if (expired) this.logger.info(`${expired} adverts expired`)
+      const { sendDueAlerts } = await import('#services/alert_service')
+      const sent = await sendDueAlerts()
+      if (sent) this.logger.info(`${sent} alert emails sent`)
     } catch (error) {
       this.logger.error(`scheduled run failed: ${(error as Error).message}`)
     }
