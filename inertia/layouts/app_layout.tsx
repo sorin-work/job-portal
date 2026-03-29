@@ -35,6 +35,7 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
             <>
               <NavLink href="/applications">Applications</NavLink>
               <NavLink href="/saved">Saved</NavLink>
+              <NavLink href="/alerts">Alerts</NavLink>
               <NavLink href="/profile">Profile</NavLink>
             </>
           ) : null}

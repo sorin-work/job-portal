@@ -3,7 +3,10 @@ import AppLayout from '~/layouts/app_layout'
 import JobCard, { type JobCardData } from '~/components/job_card'
 import Pagination from '~/components/pagination'
 import SearchFilters, { searchHref } from '~/components/search_filters'
-import { Card, Select } from '~/components/ui'
+import { Button, Card, Select } from '~/components/ui'
+import { jobSearchQuery } from '@domain/job_search'
+import type { PageProps } from '~/types'
+import { usePage } from '@inertiajs/react'
 import { hasFilters, type JobSearch } from '@domain/job_search'
 
 type Props = {
@@ -11,6 +14,33 @@ type Props = {
   tagName: string | null
   jobs: JobCardData[]
   meta: { total: number; currentPage: number; lastPage: number }
+}
+
+function AlertButton(props: { search: JobSearch }) {
+  const { user } = usePage<PageProps>().props
+  if (user && user.role !== 'candidate') return null
+  if (!user) {
+    return (
+      <Link href="/register" className="text-sm text-brand-700 hover:underline">
+        Create an account to get new jobs like these by email
+      </Link>
+    )
+  }
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      onClick={() =>
+        router.post(
+          '/alerts',
+          { query: jobSearchQuery({ ...props.search, page: 1 }), frequency: 'daily' },
+          { preserveScroll: true }
+        )
+      }
+    >
+      Email me new jobs like these
+    </Button>
+  )
 }
 
 export default function JobsIndex(props: Props) {
@@ -41,6 +71,7 @@ export default function JobsIndex(props: Props) {
                 {filtered ? ' match your search' : ' open now'}
               </p>
             </div>
+            <AlertButton search={search} />
             {search.q ? (
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 Sort by
