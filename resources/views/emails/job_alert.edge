@@ -1,0 +1,23 @@
+@component('components/email_layout')
+  <p>New jobs for your alert <strong>{{ alert.name }}</strong>:</p>
+  <ul style="padding-left:18px;">
+    @each(job in jobs)
+      <li style="margin-bottom:10px;">
+        <a href="{{ job.url }}" style="color:#1f5fbf;font-weight:600;">{{ job.title }}</a>
+        <br />
+        {{ job.company }}
+        @if(job.facts)
+          ·
+          {{ job.facts }}
+        @end
+      </li>
+    @end
+  </ul>
+  @if(more)
+    <p>There are more. <a href="{{ searchUrl }}" style="color:#1f5fbf;">See them all</a>.</p>
+  @end
+
+  <p style="font-size:12px;color:#64748b;">
+    <a href="{{ unsubscribe }}" style="color:#64748b;">Stop this alert</a>
+  </p>
+@end
