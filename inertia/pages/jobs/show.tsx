@@ -1,7 +1,10 @@
 import { Link, router, usePage } from '@inertiajs/react'
 import type { PageProps } from '~/types'
 import AppLayout from '~/layouts/app_layout'
-import { Alert, Card } from '~/components/ui'
+import { Alert, Button, Card, Field, Select, TextArea } from '~/components/ui'
+import { REPORT_REASONS } from '@domain/reports'
+import { useForm } from '@inertiajs/react'
+import { useState, type FormEvent } from 'react'
 import { jobFacts, postedAgo, type JobCardData } from '~/components/job_card'
 
 type Props = {
@@ -18,6 +21,67 @@ type Props = {
       location: string | null
     }
   }
+}
+
+function ReportForm(props: { path: string }) {
+  const [open, setOpen] = useState(false)
+  const form = useForm({ reason: 'scam', details: '' })
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    form.post(`${props.path}/report`, {
+      preserveScroll: true,
+      onSuccess: () => {
+        form.reset()
+        setOpen(false)
+      },
+    })
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="text-xs text-slate-500 hover:underline"
+        onClick={() => setOpen(true)}
+      >
+        Report this advert
+      </button>
+    )
+  }
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <Field label="What is wrong?" name="reason" error={form.errors.reason}>
+        <Select
+          name="reason"
+          value={form.data.reason}
+          onChange={(e) => form.setData('reason', e.target.value)}
+        >
+          {Object.entries(REPORT_REASONS).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label="Details (optional)" name="details" error={form.errors.details}>
+        <TextArea
+          name="details"
+          rows={3}
+          value={form.data.details}
+          onChange={(e) => form.setData('details', e.target.value)}
+        />
+      </Field>
+      <div className="flex gap-3">
+        <Button variant="secondary" disabled={form.processing}>
+          Send report
+        </Button>
+        <Button type="button" variant="link" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  )
 }
 
 export default function JobShow({ job }: Props) {
@@ -125,6 +189,11 @@ export default function JobShow({ job }: Props) {
               </a>
             ) : null}
           </Card>
+          {user && job.status !== 'draft' ? (
+            <Card>
+              <ReportForm path={job.path} />
+            </Card>
+          ) : null}
         </aside>
       </div>
     </AppLayout>
