@@ -31,6 +31,7 @@ const CandidateApplicationsController = () =>
 const SavedJobsController = () => import('#controllers/candidate/saved_jobs_controller')
 const AlertsController = () => import('#controllers/candidate/alerts_controller')
 const AlertUnsubscribeController = () => import('#controllers/alert_unsubscribe_controller')
+const ReportsController = () => import('#controllers/reports_controller')
 const HealthController = () => import('#controllers/health_controller')
 
 router.get('/healthz', [HealthController, 'show'])
@@ -158,3 +159,8 @@ router
 
 router.get('/alerts/unsubscribe/:token', [AlertUnsubscribeController, 'show'])
 router.post('/alerts/unsubscribe/:token', [AlertUnsubscribeController, 'destroy'])
+
+router
+  .post('/jobs/:ref/report', [ReportsController, 'store'])
+  .as('jobs.report')
+  .use([middleware.auth(), middleware.verified()])
