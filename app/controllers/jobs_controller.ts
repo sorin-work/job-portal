@@ -38,8 +38,9 @@ export default class JobsController {
     const job = await Job.query().where('id', ref.id).preload('company').preload('tags').first()
     if (!job) return response.notFound()
 
-    // Drafts are visible only to the company, as a preview.
-    if (job.status === 'draft' || job.company.isSuspended) {
+    // Drafts, hidden adverts and adverts of suspended companies are visible
+    // only to the company itself.
+    if (job.status === 'draft' || job.hiddenAt || job.company.isSuspended) {
       const member = auth.user
         ? await CompanyMember.query()
             .where('user_id', auth.user.id)

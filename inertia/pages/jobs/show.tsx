@@ -11,6 +11,8 @@ type Props = {
   job: JobCardData & {
     descriptionHtml: string
     status: string
+    hidden: boolean
+    hiddenReason: string | null
     isOpen: boolean
     expiresAt: string | null
     saved: boolean
@@ -88,7 +90,14 @@ export default function JobShow({ job }: Props) {
   const { user } = usePage<PageProps>().props
   return (
     <AppLayout title={`${job.title} at ${job.company.name}`}>
-      {job.status === 'draft' ? (
+      {job.hidden ? (
+        <div className="mb-4">
+          <Alert kind="error">
+            A moderator hid this advert{job.hiddenReason ? `: ${job.hiddenReason}` : '.'} Only your
+            company can see it.
+          </Alert>
+        </div>
+      ) : job.status === 'draft' ? (
         <div className="mb-4">
           <Alert kind="info">This is a preview of a draft. Only your company can see it.</Alert>
         </div>

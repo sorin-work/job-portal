@@ -78,6 +78,15 @@ export default class Job extends BaseModel {
   @column.dateTime()
   declare closedAt: DateTime | null
 
+  @column.dateTime()
+  declare hiddenAt: DateTime | null
+
+  @column()
+  declare hiddenReason: string | null
+
+  @column()
+  declare hiddenById: number | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 
@@ -97,12 +106,13 @@ export default class Job extends BaseModel {
   declare questions: HasMany<typeof ScreeningQuestion>
 
   /**
-   * What anyone may see in search: published, not past its end date, and
-   * from a company that is not suspended.
+   * What anyone may see in search: published, not past its end date, not
+   * hidden by a moderator, and from a company that is not suspended.
    */
   static listed = scope((query) => {
     query
       .where('jobs.status', 'published')
+      .whereNull('jobs.hidden_at')
       .where('jobs.expires_at', '>', DateTime.now().toSQL()!)
       .whereExists((sub) => {
         sub
