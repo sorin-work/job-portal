@@ -32,6 +32,9 @@ const SavedJobsController = () => import('#controllers/candidate/saved_jobs_cont
 const AlertsController = () => import('#controllers/candidate/alerts_controller')
 const AlertUnsubscribeController = () => import('#controllers/alert_unsubscribe_controller')
 const ReportsController = () => import('#controllers/reports_controller')
+const AdminReportsController = () => import('#controllers/admin/reports_controller')
+const AdminJobsController = () => import('#controllers/admin/jobs_controller')
+const AdminCompaniesController = () => import('#controllers/admin/companies_controller')
 const HealthController = () => import('#controllers/health_controller')
 
 router.get('/healthz', [HealthController, 'show'])
@@ -164,3 +167,27 @@ router
   .post('/jobs/:ref/report', [ReportsController, 'store'])
   .as('jobs.report')
   .use([middleware.auth(), middleware.verified()])
+
+router
+  .group(() => {
+    router.get('/', ({ response }) => response.redirect('/admin/reports'))
+    router.get('/reports', [AdminReportsController, 'index']).as('admin.reports')
+    router
+      .post('/reports/:jobId/dismiss', [AdminReportsController, 'dismiss'])
+      .where('jobId', router.matchers.number())
+    router
+      .post('/jobs/:id/hide', [AdminJobsController, 'hide'])
+      .where('id', router.matchers.number())
+    router
+      .post('/jobs/:id/unhide', [AdminJobsController, 'unhide'])
+      .where('id', router.matchers.number())
+    router.get('/companies', [AdminCompaniesController, 'index']).as('admin.companies')
+    router
+      .post('/companies/:id/suspend', [AdminCompaniesController, 'suspend'])
+      .where('id', router.matchers.number())
+    router
+      .post('/companies/:id/restore', [AdminCompaniesController, 'restore'])
+      .where('id', router.matchers.number())
+  })
+  .prefix('/admin')
+  .use([middleware.auth(), middleware.admin()])
