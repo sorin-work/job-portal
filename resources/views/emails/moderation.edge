@@ -1,0 +1,24 @@
+@component('components/email_layout')
+  <p>Hello,</p>
+  @if(event.kind === 'job_hidden')
+    <p>
+      A moderator hid the advert
+      <strong>
+        {{ event.job }}
+      </strong>. It no longer shows in search and takes no applications. The reason given:
+      {{ event.reason }}
+    </p>
+  @elseif(event.kind === 'job_restored')
+    <p>The advert <strong>{{ event.job }}</strong> is visible again.</p>
+  @elseif(event.kind === 'company_suspended')
+    <p>
+      {{ company }}
+      is suspended. Its adverts are hidden and nothing new can be published. The reason given:
+      {{ event.reason }}
+    </p>
+  @else
+    <p>{{ company }} is no longer suspended. Published adverts show again.</p>
+  @end
+
+  <p>Reply to this email if you think this is a mistake.</p>
+@end
