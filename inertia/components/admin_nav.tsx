@@ -1,0 +1,29 @@
+import { Link, usePage } from '@inertiajs/react'
+import { cx } from '~/components/ui'
+
+const links = [
+  { href: '/admin/reports', label: 'Reports' },
+  { href: '/admin/companies', label: 'Companies' },
+]
+
+export default function AdminNav() {
+  const { url } = usePage()
+  return (
+    <nav className="mb-6 flex gap-4 border-b border-slate-200 text-sm">
+      {links.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className={cx(
+            '-mb-px border-b-2 px-1 pb-2',
+            url.startsWith(link.href)
+              ? 'border-brand-600 font-medium text-brand-700'
+              : 'border-transparent text-slate-600'
+          )}
+        >
+          {link.label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
