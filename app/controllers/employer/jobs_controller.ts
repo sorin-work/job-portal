@@ -165,6 +165,16 @@ export default class JobsController {
       return response.redirect().back()
     }
 
+    if (action !== 'close' && company.isSuspended) {
+      session.flash('error', 'Your company is suspended, so nothing can be published.')
+      return response.redirect().back()
+    }
+
+    if (action !== 'close' && job.hiddenAt) {
+      session.flash('error', 'A moderator hid this advert. It cannot be put back up.')
+      return response.redirect().back()
+    }
+
     if (action !== 'close' && !auth.user!.isVerified) {
       session.flash('error', 'Confirm your email address before publishing.')
       return response.redirect().back()

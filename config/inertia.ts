@@ -23,6 +23,13 @@ const inertiaConfig = defineConfig({
           emailVerified: user.isVerified,
         }
       }),
+    // Set by the employer middleware on employer pages only.
+    companyNotice: (ctx) =>
+      ctx.inertia.always(() =>
+        ctx.company?.suspendedAt
+          ? `${ctx.company.name} is suspended: ${ctx.company.suspendedReason ?? 'no reason given'}. Adverts are hidden and nothing can be published.`
+          : null
+      ),
     flash: (ctx) =>
       ctx.inertia.always(() => ({
         success: (ctx.session?.flashMessages.get('success') as string | undefined) ?? null,
