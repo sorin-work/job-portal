@@ -1,9 +1,8 @@
-import { Link, router, usePage } from '@inertiajs/react'
+import { Link, router, useForm, usePage } from '@inertiajs/react'
 import type { PageProps } from '~/types'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card, Field, Select, TextArea } from '~/components/ui'
 import { REPORT_REASONS } from '@domain/reports'
-import { useForm } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 import { jobFacts, postedAgo, type JobCardData } from '~/components/job_card'
 
