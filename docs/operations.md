@@ -1,0 +1,58 @@
+# Operations
+
+## Services
+
+`docker compose up --build` starts four containers in the `job-portal`
+project:
+
+| Service     | What                                                        | Host port      |
+| ----------- | ----------------------------------------------------------- | -------------- |
+| `db`        | PostgreSQL 17, data in the `db-data` volume                 | 127.0.0.1:5462 |
+| `mailpit`   | Catches every email the app sends; web UI only              | 127.0.0.1:8032 |
+| `app`       | The web app; runs migrations (and the demo seeder) on start | 127.0.0.1:4432 |
+| `scheduler` | `node ace scheduler:work`: expires adverts, sends alerts    | none           |
+
+All ports are bound to 127.0.0.1. `docker compose down -v` removes the
+database and the uploaded CVs.
+
+## Periodic work
+
+`scheduler:work` runs every 15 minutes (`--every <minutes>` to change it):
+
+1. `jobs:expire`: published adverts past `expires_at` become `expired`.
+   Search hides them by date already, so a late run only delays the status
+   change on the employer side.
+2. `alerts:send`: every alert that is due (a day or a week after its last
+   run, with an hour of slack) gets an email with up to 20 new matching
+   adverts. Alerts with nothing new send nothing but still move their window.
+
+Both commands can also be run by hand, for example from cron:
+
+```bash
+docker compose exec app node ace jobs:expire
+docker compose exec app node ace alerts:send
+```
+
+Running two schedulers at once does no damage, but the alert loop is not
+locked, so two instances could send the same digest twice.
+
+## Uploaded files
+
+CVs live under `STORAGE_PATH` (`/app/storage` in the container, the
+`uploads` volume). Back it up together with the database: an application
+row without its file shows no CV, a file without a row is never served.
+Deleting a CV from the profile removes the file; an application keeps its
+own copy until the candidate deletes their account.
+
+## Email
+
+The app sends mail over SMTP (`SMTP_HOST`, `SMTP_PORT`, optional
+`SMTP_USERNAME` and `SMTP_PASSWORD`). In compose that is mailpit, so nothing
+leaves the machine. Emails are queued in memory and sent right after the
+request; if the process stops in between, the email is lost. A real queue is
+on the roadmap.
+
+## Health
+
+`GET /healthz` answers `{"ok":true}` when the database answers, 503
+otherwise. The compose health check uses it.
