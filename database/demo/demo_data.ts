@@ -302,3 +302,151 @@ export function demoDescription(job: DemoJob) {
     'Send us your CV and a few lines about why this job interests you. We answer every application within two weeks.',
   ].join('\n')
 }
+
+export const demoCandidates = [
+  {
+    email: 'candidate@example.com',
+    name: 'Casey Candidate',
+    headline: 'Backend developer, six years of TypeScript and PostgreSQL',
+    location: 'Utrecht, Netherlands',
+    phone: '+31 6 1234 5678',
+  },
+  {
+    email: 'mira.ionescu@example.com',
+    name: 'Mira Ionescu',
+    headline: 'Data engineer who likes boring pipelines',
+    location: 'Bucharest, Romania',
+    phone: null,
+  },
+  {
+    email: 'tom.okafor@example.com',
+    name: 'Tom Okafor',
+    headline: 'Senior engineer, Node.js and Go',
+    location: 'London, United Kingdom',
+    phone: '+44 7700 900123',
+  },
+  {
+    email: 'lena.vogel@example.com',
+    name: 'Lena Vogel',
+    headline: 'Product designer for data-heavy tools',
+    location: 'Hamburg, Germany',
+    phone: null,
+  },
+  {
+    email: 'jonas.berg@example.com',
+    name: 'Jonas Berg',
+    headline: 'Full stack developer',
+    location: 'Gothenburg, Sweden',
+    phone: null,
+  },
+  {
+    email: 'priya.nair@example.com',
+    name: 'Priya Nair',
+    headline: 'Backend engineer moving from Java to TypeScript',
+    location: 'Rotterdam, Netherlands',
+    phone: '+31 6 8765 4321',
+  },
+] as const
+
+type DemoApplication = {
+  candidate: (typeof demoCandidates)[number]['email']
+  job: string
+  daysAgo: number
+  path: Array<'reviewing' | 'interview' | 'offer' | 'hired' | 'rejected' | 'withdrawn'>
+  letter: string
+  notes?: string[]
+  ratings?: number[]
+}
+
+export const demoApplications: DemoApplication[] = [
+  {
+    candidate: 'candidate@example.com',
+    job: 'Senior Backend Engineer (TypeScript)',
+    daysAgo: 1,
+    path: [],
+    letter:
+      'I have spent the last four years on an API with similar traffic, most of it tuning PostgreSQL. Forecasting for ports sounds like a good problem.',
+  },
+  {
+    candidate: 'tom.okafor@example.com',
+    job: 'Senior Backend Engineer (TypeScript)',
+    daysAgo: 2,
+    path: ['reviewing', 'interview'],
+    letter: 'Happy to talk about the API work I did at a logistics company.',
+    notes: ['Good first call. Strong on queues, less on SQL.', 'Second interview on Thursday.'],
+    ratings: [4, 5],
+  },
+  {
+    candidate: 'priya.nair@example.com',
+    job: 'Senior Backend Engineer (TypeScript)',
+    daysAgo: 2,
+    path: ['reviewing'],
+    letter: 'I live in Rotterdam and would love to work in the office two days a week.',
+    ratings: [3],
+  },
+  {
+    candidate: 'jonas.berg@example.com',
+    job: 'Senior Backend Engineer (TypeScript)',
+    daysAgo: 2,
+    path: ['rejected'],
+    letter: 'I am more of a frontend person but keen to learn.',
+    notes: ['Not senior enough for this one. Maybe for a future frontend role.'],
+    ratings: [2],
+  },
+  {
+    candidate: 'mira.ionescu@example.com',
+    job: 'Data Engineer',
+    daysAgo: 4,
+    path: ['reviewing', 'interview', 'offer'],
+    letter: 'I built the Airflow setup at my current job and run it every day.',
+    notes: ['Offer sent on Monday, she asked for a week to decide.'],
+    ratings: [5, 4],
+  },
+  {
+    candidate: 'candidate@example.com',
+    job: 'Data Engineer',
+    daysAgo: 3,
+    path: ['withdrawn'],
+    letter: 'Data work interests me as a next step.',
+  },
+  {
+    candidate: 'lena.vogel@example.com',
+    job: 'Product Designer',
+    daysAgo: 6,
+    path: ['reviewing'],
+    letter: 'Three days a week suits me well. My portfolio has two planning tools.',
+  },
+  {
+    candidate: 'candidate@example.com',
+    job: 'Frontend Developer (React)',
+    daysAgo: 2,
+    path: ['reviewing', 'interview'],
+    letter: 'I care a lot about accessible forms.',
+  },
+]
+
+/**
+ * A tiny valid PDF, so demo applications have a CV to download.
+ */
+export function demoCvPdf(name: string) {
+  const text = `CV of ${name}`.replace(/[()\\]/g, '')
+  const stream = `BT /F1 18 Tf 72 720 Td (${text}) Tj ET`
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]
+  let body = '%PDF-1.4\n'
+  const offsets: number[] = []
+  objects.forEach((object, index) => {
+    offsets.push(body.length)
+    body += `${index + 1} 0 obj\n${object}\nendobj\n`
+  })
+  const xref = body.length
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+  body += offsets.map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return Buffer.from(body, 'latin1')
+}
