@@ -1,5 +1,6 @@
 import { Link, router, useForm } from '@inertiajs/react'
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { postJson } from '~/lib/post_json'
 import AppLayout from '~/layouts/app_layout'
 import { Button, Card, Field, Select, TextArea, TextInput } from '~/components/ui'
 import StatusBadge from '~/components/status_badge'
@@ -117,6 +118,75 @@ type JobForm = {
   actions: string[]
 }
 
+function DescriptionEditor(props: {
+  value: string
+  onChange: (value: string) => void
+  error?: string
+}) {
+  const [tab, setTab] = useState<'write' | 'preview'>('write')
+  const [html, setHtml] = useState('')
+  const [failed, setFailed] = useState(false)
+
+  async function showPreview() {
+    setTab('preview')
+    setFailed(false)
+    try {
+      const result = await postJson<{ html: string }>('/employer/jobs/preview', {
+        description: props.value,
+      })
+      setHtml(result.html)
+    } catch {
+      setFailed(true)
+    }
+  }
+
+  return (
+    <Field
+      label="Description"
+      name="description"
+      error={props.error}
+      hint="Markdown: ## headings, **bold**, lists and links. Other HTML is removed."
+    >
+      <div className="mb-1 flex gap-3 text-sm" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'write'}
+          className={tab === 'write' ? 'font-medium text-brand-700' : 'text-slate-600'}
+          onClick={() => setTab('write')}
+        >
+          Write
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'preview'}
+          className={tab === 'preview' ? 'font-medium text-brand-700' : 'text-slate-600'}
+          onClick={showPreview}
+        >
+          Preview
+        </button>
+      </div>
+      {tab === 'write' ? (
+        <TextArea
+          name="description"
+          rows={14}
+          value={props.value}
+          onChange={(e) => props.onChange(e.target.value)}
+          required
+        />
+      ) : failed ? (
+        <p className="text-sm text-red-700">The preview could not be loaded.</p>
+      ) : (
+        <div
+          className="prose-job min-h-40 space-y-3 rounded-md border border-slate-200 bg-white p-3 text-slate-800"
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      )}
+    </Field>
+  )
+}
+
 function options(record: Record<string, string>) {
   return Object.entries(record).map(([value, label]) => (
     <option key={value} value={value}>
@@ -214,6 +284,13 @@ export default function JobFormPage(props: { job: JobForm | null }) {
                 Close
               </Button>
             ) : null}
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => router.post(`/employer/jobs/${job.id}/duplicate`)}
+            >
+              Duplicate
+            </Button>
             {job.actions.includes('delete') ? (
               <Button
                 type="button"
@@ -239,20 +316,11 @@ export default function JobFormPage(props: { job: JobForm | null }) {
               required
             />
           </Field>
-          <Field
-            label="Description"
-            name="description"
+          <DescriptionEditor
+            value={form.data.description}
+            onChange={(value) => form.setData('description', value)}
             error={form.errors.description}
-            hint="Markdown: ## headings, **bold**, lists and links. Other HTML is removed."
-          >
-            <TextArea
-              name="description"
-              rows={14}
-              value={form.data.description}
-              onChange={(e) => form.setData('description', e.target.value)}
-              required
-            />
-          </Field>
+          />
           <Field
             label="Tags"
             name="tags"
