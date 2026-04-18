@@ -78,6 +78,10 @@ router
     router.get('/', [EmployerDashboardController, 'show']).as('employer.dashboard')
     router.get('/jobs', [EmployerJobsController, 'index']).as('employer.jobs')
     router.get('/jobs/new', [EmployerJobsController, 'create'])
+    router.post('/jobs/preview', [EmployerJobsController, 'preview'])
+    router
+      .post('/jobs/:id/duplicate', [EmployerJobsController, 'duplicate'])
+      .where('id', router.matchers.number())
     router.post('/jobs', [EmployerJobsController, 'store'])
     router
       .get('/jobs/:id/edit', [EmployerJobsController, 'edit'])

@@ -202,6 +202,67 @@ export default class JobsController {
     return response.redirect().back()
   }
 
+  /**
+   * Renders Markdown the way the public page will, for the preview tab of
+   * the advert form. Nothing is stored.
+   */
+  async preview({ request }: HttpContext) {
+    const source = String(request.input('description', '')).slice(0, 20_000)
+    return { html: renderMarkdown(source) }
+  }
+
+  /**
+   * A new draft with the same text, settings, tags and questions. Handy for
+   * the same role in another city.
+   */
+  async duplicate({ params, response, company, auth, session }: HttpContext) {
+    const original = await this.findJob(company.id, params.id)
+    await original.load('tags')
+    await original.load('questions')
+
+    const copy = await db.transaction(async (trx) => {
+      const created = await Job.create(
+        {
+          companyId: company.id,
+          createdById: auth.user!.id,
+          title: original.title,
+          slug: original.slug,
+          description: original.description,
+          descriptionHtml: original.descriptionHtml,
+          location: original.location,
+          remotePolicy: original.remotePolicy,
+          employmentType: original.employmentType,
+          seniority: original.seniority,
+          salaryMin: original.salaryMin,
+          salaryMax: original.salaryMax,
+          salaryCurrency: original.salaryCurrency,
+          salaryPeriod: original.salaryPeriod,
+          tagsText: original.tagsText,
+          advertDays: original.advertDays,
+          status: 'draft',
+        },
+        { client: trx }
+      )
+      await created.related('tags').sync(original.tags.map((tag) => tag.id))
+      for (const question of original.questions) {
+        await ScreeningQuestion.create(
+          {
+            jobId: created.id,
+            position: question.position,
+            prompt: question.prompt,
+            kind: question.kind,
+            required: question.required,
+          },
+          { client: trx }
+        )
+      }
+      return created
+    })
+
+    session.flash('success', 'A copy was saved as a draft.')
+    return response.redirect(`/employer/jobs/${copy.id}/edit`)
+  }
+
   async destroy({ params, response, company, session }: HttpContext) {
     const job = await this.findJob(company.id, params.id)
     if (!canDo('delete', job.status)) {
