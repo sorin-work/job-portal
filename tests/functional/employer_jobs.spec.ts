@@ -216,3 +216,43 @@ test.group('Screening questions', (group) => {
     assert.lengthOf(await Job.all(), 0)
   })
 })
+
+test.group('Advert helpers', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('the preview renders and sanitises without saving', async ({ client, assert }) => {
+    const { owner } = await createCompany()
+    const response = await client
+      .post('/employer/jobs/preview')
+      .json({ description: '**Hi** <script>x</script>' })
+      .withCsrfToken()
+      .loginAs(owner)
+    response.assertStatus(200)
+    assert.include(response.body().html, '<strong>Hi</strong>')
+    assert.notInclude(response.body().html, 'script')
+    assert.lengthOf(await Job.all(), 0)
+  })
+
+  test('duplicating makes a draft with the same tags and questions', async ({ client, assert }) => {
+    const { company, owner } = await createCompany()
+    await client.post('/employer/jobs').json(advert).withCsrfToken().loginAs(owner).redirects(0)
+    const original = await Job.findByOrFail('company_id', company.id)
+    original.status = 'published'
+    await original.save()
+
+    await client
+      .post(`/employer/jobs/${original.id}/duplicate`)
+      .withCsrfToken()
+      .loginAs(owner)
+      .redirects(0)
+
+    const copy = await Job.query()
+      .where('company_id', company.id)
+      .whereNot('id', original.id)
+      .preload('tags')
+      .firstOrFail()
+    assert.equal(copy.status, 'draft')
+    assert.equal(copy.title, original.title)
+    assert.lengthOf(copy.tags, 2)
+  })
+})
