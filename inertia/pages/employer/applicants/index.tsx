@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
-import { Card, cx } from '~/components/ui'
+import { Card, Select, cx } from '~/components/ui'
+import Pagination from '~/components/pagination'
+import { router } from '@inertiajs/react'
 import StatusBadge from '~/components/status_badge'
 import { STAGE_LABELS, STAGES } from '@domain/pipeline'
 
@@ -16,6 +18,8 @@ type Row = {
 type Props = {
   job: { id: number; title: string; status: string; path: string }
   stage: string | null
+  sort: 'newest' | 'rating'
+  meta: { currentPage: number; lastPage: number }
   counts: Record<string, number>
   applications: Row[]
 }
@@ -28,6 +32,15 @@ export default function Applicants(props: Props) {
     ['withdrawn', STAGE_LABELS.withdrawn],
   ]
   const base = `/employer/jobs/${props.job.id}/applicants`
+  const href = (changes: Record<string, string | number | null>) => {
+    const params = new URLSearchParams()
+    const values = { stage: props.stage, sort: props.sort, page: 1, ...changes }
+    if (values.stage) params.set('stage', String(values.stage))
+    if (values.sort === 'rating') params.set('sort', 'rating')
+    if (Number(values.page) > 1) params.set('page', String(values.page))
+    const query = params.toString()
+    return query ? `${base}?${query}` : base
+  }
 
   return (
     <AppLayout title={`Applicants: ${props.job.title}`} wide>
@@ -49,7 +62,7 @@ export default function Applicants(props: Props) {
         {tabs.map(([key, label]) => (
           <Link
             key={label}
-            href={key ? `${base}?stage=${key}` : base}
+            href={href({ stage: key })}
             className={cx(
               '-mb-px border-b-2 px-1 pb-2',
               props.stage === key
@@ -61,6 +74,21 @@ export default function Applicants(props: Props) {
           </Link>
         ))}
       </nav>
+
+      <div className="mb-3 flex justify-end">
+        <label className="flex items-center gap-2 text-sm text-slate-600">
+          Sort by
+          <Select
+            name="sort"
+            className="w-40"
+            value={props.sort}
+            onChange={(e) => router.get(href({ sort: e.target.value }))}
+          >
+            <option value="newest">Newest first</option>
+            <option value="rating">Team rating</option>
+          </Select>
+        </label>
+      </div>
 
       {props.applications.length === 0 ? (
         <Card>
@@ -99,6 +127,11 @@ export default function Applicants(props: Props) {
           </ul>
         </Card>
       )}
+      <Pagination
+        currentPage={props.meta.currentPage}
+        lastPage={props.meta.lastPage}
+        href={(page) => href({ page })}
+      />
     </AppLayout>
   )
 }
