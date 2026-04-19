@@ -20,9 +20,18 @@ export default class ApplicantsController {
       .firstOrFail()
 
     const stage = request.input('stage')
-    const query = Application.query().where('job_id', job.id).orderBy('created_at', 'desc')
+    const sort = request.input('sort') === 'rating' ? 'rating' : 'newest'
+    const page = Math.max(1, Number(request.input('page')) || 1)
+    const query = Application.query().where('job_id', job.id)
     if ([...STAGES, 'withdrawn'].includes(stage)) query.where('status', stage)
-    const applications = await query.preload('ratings')
+    if (sort === 'rating') {
+      query.orderByRaw(
+        '(select avg(score) from application_ratings r where r.application_id = applications.id) desc nulls last'
+      )
+    }
+    query.orderBy('created_at', 'desc').orderBy('id', 'desc')
+    const result = await query.preload('ratings').paginate(page, 50)
+    const applications = result.all()
 
     const counts = await db
       .from('applications')
@@ -34,6 +43,8 @@ export default class ApplicantsController {
     return inertia.render('employer/applicants/index', {
       job: { id: job.id, title: job.title, status: job.status, path: job.path },
       stage: stage ?? null,
+      sort,
+      meta: { currentPage: result.currentPage, lastPage: result.lastPage },
       counts: Object.fromEntries(counts.map((row) => [row.status, Number(row.total)])),
       applications: applications.map((application) => ({
         id: application.id,
