@@ -1,28 +1,49 @@
 # job-portal
 
-A job board: employers post job adverts, candidates search them and apply.
+A job board. Employers post job adverts and work through the applicants
+with their team; candidates search the adverts, apply with a CV and follow
+their applications. Admins look after reports and can hide adverts or
+suspend companies.
 
-Work in progress. What works so far:
+I built it as a complete, working example of a small hiring product: real
+accounts and email, file uploads, search, a pipeline and the dull parts
+(moderation, limits, deleting your data) that a real one needs.
 
-- Accounts for candidates and employers, email confirmation and password reset
-- Companies with owners and members, invitations by email
-- Job adverts with a Markdown description, location, remote policy, salary
-  range and tags; drafts, publishing, closing
-- A public list of open adverts and a page per advert
+## Features
+
+- **Accounts**: candidates, employer members and admins; email confirmation
+  and password reset by email
+- **Companies**: owners and members, invitations by email
+- **Adverts**: Markdown description (sanitised), location and remote policy,
+  salary range and currency, employment type, seniority, tags, screening
+  questions; drafts, publishing for 7 to 90 days, closing, expiry
+- **Search**: full-text search in PostgreSQL with filters and pages,
+  SEO-friendly job pages with structured data, a sitemap
+- **Candidates**: a profile with a PDF CV, applying with a cover letter and
+  answers, withdrawing, saved jobs, job alerts by email
+- **Applicants**: stages from new to hired or rejected, notes, ratings per
+  team member, history, emails to the candidate at each decision
+- **Moderation**: reports, hiding adverts, suspending companies
+
+The full list is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Stack
 
-AdonisJS 6 (TypeScript) with Lucid on PostgreSQL 17, Inertia.js with React,
-Tailwind CSS, VineJS for validation and Japa for tests.
+| Part     | Tech                                                    |
+| -------- | ------------------------------------------------------- |
+| Server   | AdonisJS 6 (TypeScript), Lucid ORM, VineJS, Edge emails |
+| Database | PostgreSQL 17                                           |
+| Web UI   | Inertia.js with React 19, Tailwind CSS 4                |
+| Tests    | Japa: unit tests and functional tests against Postgres  |
+| Tooling  | ESLint, Prettier, GitHub Actions, Docker                |
 
-## Running it
+## Quick start
 
 ```bash
 docker compose up --build
 ```
 
-The app is on http://localhost:4432 and the mail catcher on
-http://localhost:8032.
+Open http://localhost:4432. Emails go to mailpit at http://localhost:8032.
 
 ## Development
 
