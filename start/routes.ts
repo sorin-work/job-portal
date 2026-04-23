@@ -6,6 +6,7 @@
 
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
+import { throttleApply, throttleEmails, throttleLogin, throttleReport } from '#start/limiter'
 
 const RegisterController = () => import('#controllers/auth/register_controller')
 const SessionController = () => import('#controllers/auth/session_controller')
@@ -51,9 +52,9 @@ router
     router.get('/register', [RegisterController, 'show']).as('register')
     router.post('/register', [RegisterController, 'store'])
     router.get('/login', [SessionController, 'create']).as('login')
-    router.post('/login', [SessionController, 'store'])
+    router.post('/login', [SessionController, 'store']).use(throttleLogin)
     router.get('/forgot-password', [PasswordResetController, 'create']).as('forgot_password')
-    router.post('/forgot-password', [PasswordResetController, 'store'])
+    router.post('/forgot-password', [PasswordResetController, 'store']).use(throttleEmails)
     router.get('/reset-password/:token', [PasswordResetController, 'edit']).as('reset_password')
     router.post('/reset-password', [PasswordResetController, 'update'])
   })
@@ -69,7 +70,7 @@ router
 router
   .group(() => {
     router.get('/verify-email', [EmailVerificationController, 'notice']).as('verify_notice')
-    router.post('/verify-email/resend', [EmailVerificationController, 'resend'])
+    router.post('/verify-email/resend', [EmailVerificationController, 'resend']).use(throttleEmails)
   })
   .use(middleware.auth())
 
@@ -154,7 +155,7 @@ router
 router
   .group(() => {
     router.get('/jobs/:ref/apply', [CandidateApplicationsController, 'create']).as('jobs.apply')
-    router.post('/jobs/:ref/apply', [CandidateApplicationsController, 'store'])
+    router.post('/jobs/:ref/apply', [CandidateApplicationsController, 'store']).use(throttleApply)
   })
   .use([middleware.auth(), middleware.verified(), middleware.candidate()])
 
@@ -170,7 +171,7 @@ router.post('/alerts/unsubscribe/:token', [AlertUnsubscribeController, 'destroy'
 router
   .post('/jobs/:ref/report', [ReportsController, 'store'])
   .as('jobs.report')
-  .use([middleware.auth(), middleware.verified()])
+  .use([middleware.auth(), middleware.verified(), throttleReport])
 
 router
   .group(() => {

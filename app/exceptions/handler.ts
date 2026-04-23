@@ -1,6 +1,7 @@
 import app from '@adonisjs/core/services/app'
 import { HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
+import { errors as limiterErrors } from '@adonisjs/limiter'
 
 export default class HttpExceptionHandler extends ExceptionHandler {
   /**
@@ -32,6 +33,14 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
+    // Forms are posted by Inertia, which would show a bare 429 in a modal.
+    // Back to the form with the message instead.
+    if (error instanceof limiterErrors.E_TOO_MANY_REQUESTS && ctx.request.header('x-inertia')) {
+      const headers = error.getDefaultHeaders()
+      Object.entries(headers).forEach(([name, value]) => ctx.response.header(name, value))
+      ctx.session.flash('error', error.getResponseMessage(ctx))
+      return ctx.response.redirect().back()
+    }
     return super.handle(error, ctx)
   }
 
