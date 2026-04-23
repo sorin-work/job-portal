@@ -55,4 +55,11 @@ export default await Env.create(new URL('../', import.meta.url), {
   |----------------------------------------------------------
   */
   STORAGE_PATH: Env.schema.string.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Rate limits: database in production, memory in tests
+  |----------------------------------------------------------
+  */
+  LIMITER_STORE: Env.schema.enum.optional(['database', 'memory'] as const),
 })

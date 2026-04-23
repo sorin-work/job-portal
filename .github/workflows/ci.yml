@@ -31,6 +31,7 @@ jobs:
       LOG_LEVEL: warn
       APP_KEY: ci-only-app-key-0123456789abcdef
       SESSION_DRIVER: memory
+      LIMITER_STORE: memory
       DB_HOST: localhost
       DB_PORT: 5432
       DB_USER: jobportal

@@ -9,5 +9,5 @@
       "@domain/*": ["../app/domain/*"]
     }
   },
-  "include": ["./**/*.ts", "./**/*.tsx", "../config/auth.ts"]
+  "include": ["./**/*.ts", "./**/*.tsx", "../config/auth.ts", "../config/limiter.ts"]
 }

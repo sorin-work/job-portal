@@ -48,6 +48,7 @@ services:
       SMTP_PORT: 1025
       MAIL_FROM: ${MAIL_FROM:-jobs@example.com}
       STORAGE_PATH: /app/storage
+      LIMITER_STORE: database
       # Creates demo companies, adverts and accounts on first start.
       SEED_DEMO: ${SEED_DEMO:-true}
     volumes:
@@ -89,6 +90,7 @@ services:
       SMTP_PORT: 1025
       MAIL_FROM: ${MAIL_FROM:-jobs@example.com}
       STORAGE_PATH: /app/storage
+      LIMITER_STORE: database
       RUN_MIGRATIONS: 'false'
     depends_on:
       app:
