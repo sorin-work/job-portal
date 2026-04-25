@@ -64,3 +64,18 @@ Docker) with names the app makes up. The only way to read one is
 `/files/cv/<kind>/<id>`, which needs a signed link that is valid for ten
 minutes and a signed-in user who may see the file: the candidate, or a
 member of the company the application went to.
+
+## Rate limits
+
+`start/limiter.ts` defines the limits, backed by the `rate_limits` table
+(`LIMITER_STORE=database`; the tests use memory):
+
+| What                    | Limit                       | Key          |
+| ----------------------- | --------------------------- | ------------ |
+| Sign in                 | 10 in 15 minutes, then 15 m | IP and email |
+| Reset and resend emails | 5 an hour                   | IP           |
+| Applying                | 20 a day                    | account      |
+| Reporting an advert     | 10 an hour                  | account      |
+
+Inertia form posts that hit a limit go back to the form with the message;
+other requests get a plain 429 with `Retry-After`.
