@@ -1,0 +1,50 @@
+/**
+ * Every action the audit log knows, with the words the activity pages show.
+ * Recording an action that is not listed here is a type error, so the list
+ * and the pages cannot drift apart.
+ */
+export const AUDIT_ACTIONS = {
+  'job.create': 'created the advert',
+  'job.update': 'edited the advert',
+  'job.publish': 'published the advert',
+  'job.close': 'closed the advert',
+  'job.reopen': 'put the advert back up',
+  'job.delete': 'deleted the draft',
+  'job.duplicate': 'duplicated the advert',
+  'application.move': 'moved an applicant',
+  'application.note': 'added a note',
+  'application.note_delete': 'deleted a note',
+  'application.rate': 'rated an applicant',
+  'company.update': 'edited the company profile',
+  'member.invite': 'invited someone',
+  'member.invite_withdraw': 'withdrew an invitation',
+  'member.join': 'joined the company',
+  'member.remove': 'removed a member',
+  'admin.job_hide': 'hid an advert',
+  'admin.job_unhide': 'showed an advert again',
+  'admin.company_suspend': 'suspended the company',
+  'admin.company_restore': 'lifted the suspension',
+  'admin.reports_dismiss': 'dismissed reports',
+} as const
+
+export type AuditAction = keyof typeof AUDIT_ACTIONS
+
+export function describeAction(action: string) {
+  return (AUDIT_ACTIONS as Record<string, string>)[action] ?? action
+}
+
+/**
+ * Meta values are short labels and ids. Long strings are cut, so a careless
+ * caller cannot copy a cover letter into the log.
+ */
+export function cleanMeta(meta: Record<string, unknown>) {
+  const out: Record<string, string | number | boolean | null> = {}
+  for (const [key, value] of Object.entries(meta)) {
+    if (value === null || typeof value === 'number' || typeof value === 'boolean') {
+      out[key] = value
+    } else if (typeof value === 'string') {
+      out[key] = value.length > 200 ? `${value.slice(0, 199)}…` : value
+    }
+  }
+  return out
+}
