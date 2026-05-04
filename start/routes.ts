@@ -16,6 +16,7 @@ const EmployerDashboardController = () => import('#controllers/employer/dashboar
 const EmployerJobsController = () => import('#controllers/employer/jobs_controller')
 const ApplicantsController = () => import('#controllers/employer/applicants_controller')
 const ApplicantNotesController = () => import('#controllers/employer/applicant_notes_controller')
+const ActivityController = () => import('#controllers/employer/activity_controller')
 const CompanyController = () => import('#controllers/employer/company_controller')
 const InvitationsController = () => import('#controllers/employer/invitations_controller')
 const MembersController = () => import('#controllers/employer/members_controller')
@@ -36,6 +37,7 @@ const ReportsController = () => import('#controllers/reports_controller')
 const AdminReportsController = () => import('#controllers/admin/reports_controller')
 const AdminJobsController = () => import('#controllers/admin/jobs_controller')
 const AdminCompaniesController = () => import('#controllers/admin/companies_controller')
+const AdminAuditController = () => import('#controllers/admin/audit_controller')
 const HealthController = () => import('#controllers/health_controller')
 
 router.get('/healthz', [HealthController, 'show'])
@@ -115,6 +117,7 @@ router
     router
       .post('/applications/:id/rating', [ApplicantNotesController, 'rate'])
       .where('id', router.matchers.number())
+    router.get('/activity', [ActivityController, 'index']).as('employer.activity')
     router.get('/company', [CompanyController, 'show']).as('employer.company')
     router.put('/company', [CompanyController, 'update'])
     router.post('/company/invitations', [InvitationsController, 'store'])
@@ -187,6 +190,7 @@ router
       .post('/jobs/:id/unhide', [AdminJobsController, 'unhide'])
       .where('id', router.matchers.number())
     router.get('/companies', [AdminCompaniesController, 'index']).as('admin.companies')
+    router.get('/audit', [AdminAuditController, 'index']).as('admin.audit')
     router
       .post('/companies/:id/suspend', [AdminCompaniesController, 'suspend'])
       .where('id', router.matchers.number())
