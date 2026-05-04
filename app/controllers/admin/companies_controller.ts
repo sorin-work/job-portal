@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { audit } from '#services/audit'
 import { DateTime } from 'luxon'
 import Company from '#models/company'
 import { moderationReasonValidator } from '#validators/moderation'
@@ -46,21 +47,25 @@ export default class AdminCompaniesController {
     })
   }
 
-  async suspend({ params, request, response, session }: HttpContext) {
+  async suspend(ctx: HttpContext) {
+    const { params, request, response, session } = ctx
     const company = await Company.findOrFail(Number(params.id) || 0)
     const { reason } = await request.validateUsing(moderationReasonValidator)
     company.merge({ suspendedAt: DateTime.now(), suspendedReason: reason })
     await company.save()
     await notifyOwners(company, { kind: 'company_suspended', reason })
+    await audit(ctx, 'admin.company_suspend', { companyId: company.id, meta: { reason } })
     session.flash('success', `${company.name} is suspended.`)
     return response.redirect().back()
   }
 
-  async restore({ params, response, session }: HttpContext) {
+  async restore(ctx: HttpContext) {
+    const { params, response, session } = ctx
     const company = await Company.findOrFail(Number(params.id) || 0)
     company.merge({ suspendedAt: null, suspendedReason: null })
     await company.save()
     await notifyOwners(company, { kind: 'company_restored' })
+    await audit(ctx, 'admin.company_restore', { companyId: company.id })
     session.flash('success', `${company.name} is no longer suspended.`)
     return response.redirect().back()
   }

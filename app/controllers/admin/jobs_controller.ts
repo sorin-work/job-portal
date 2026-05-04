@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { audit } from '#services/audit'
 import { DateTime } from 'luxon'
 import Job from '#models/job'
 import JobReport from '#models/job_report'
@@ -6,7 +7,8 @@ import { moderationReasonValidator } from '#validators/moderation'
 import { notifyOwners } from '#services/moderation_service'
 
 export default class AdminJobsController {
-  async hide({ params, request, response, auth, session }: HttpContext) {
+  async hide(ctx: HttpContext) {
+    const { params, request, response, auth, session } = ctx
     const job = await Job.query()
       .where('id', Number(params.id) || 0)
       .preload('company')
@@ -22,11 +24,17 @@ export default class AdminJobsController {
     })
     await notifyOwners(job.company, { kind: 'job_hidden', job: job.title, reason })
 
+    await audit(ctx, 'admin.job_hide', {
+      companyId: job.companyId,
+      subject: { type: 'job', id: job.id },
+      meta: { title: job.title, reason },
+    })
     session.flash('success', `"${job.title}" is hidden.`)
     return response.redirect().back()
   }
 
-  async unhide({ params, response, session }: HttpContext) {
+  async unhide(ctx: HttpContext) {
+    const { params, response, session } = ctx
     const job = await Job.query()
       .where('id', Number(params.id) || 0)
       .preload('company')
@@ -34,6 +42,11 @@ export default class AdminJobsController {
     job.merge({ hiddenAt: null, hiddenReason: null, hiddenById: null })
     await job.save()
     await notifyOwners(job.company, { kind: 'job_restored', job: job.title })
+    await audit(ctx, 'admin.job_unhide', {
+      companyId: job.companyId,
+      subject: { type: 'job', id: job.id },
+      meta: { title: job.title },
+    })
     session.flash('success', `"${job.title}" is visible again.`)
     return response.redirect().back()
   }

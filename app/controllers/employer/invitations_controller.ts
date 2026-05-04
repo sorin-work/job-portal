@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { audit } from '#services/audit'
 import { DateTime } from 'luxon'
 import mail from '@adonisjs/mail/services/main'
 import CompanyInvitation from '#models/company_invitation'
@@ -8,7 +9,8 @@ import CompanyInvitationNotification from '#mails/company_invitation_notificatio
 import { invitationValidator } from '#validators/company'
 
 export default class InvitationsController {
-  async store({ request, response, company, membership, auth, session }: HttpContext) {
+  async store(ctx: HttpContext) {
+    const { request, response, company, membership, auth, session } = ctx
     if (!membership.isOwner) {
       return response.forbidden('Only owners can invite people.')
     }
@@ -46,11 +48,17 @@ export default class InvitationsController {
     })
 
     await mail.sendLater(new CompanyInvitationNotification(invitation, company, auth.user!, token))
+    await audit(ctx, 'member.invite', {
+      companyId: company.id,
+      subject: { type: 'invitation', id: invitation.id },
+      meta: { email: data.email, role: data.role },
+    })
     session.flash('success', `Invitation sent to ${data.email}.`)
     return response.redirect().back()
   }
 
-  async destroy({ params, response, company, membership, session }: HttpContext) {
+  async destroy(ctx: HttpContext) {
+    const { params, response, company, membership, session } = ctx
     if (!membership.isOwner) {
       return response.forbidden('Only owners can withdraw invitations.')
     }
@@ -59,6 +67,11 @@ export default class InvitationsController {
       .where('id', params.id)
       .firstOrFail()
     await invitation.delete()
+    await audit(ctx, 'member.invite_withdraw', {
+      companyId: company.id,
+      subject: { type: 'invitation', id: invitation.id },
+      meta: { email: invitation.email },
+    })
     session.flash('success', `The invitation for ${invitation.email} is withdrawn.`)
     return response.redirect().back()
   }

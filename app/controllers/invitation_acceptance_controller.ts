@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { audit } from '#services/audit'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import CompanyInvitation from '#models/company_invitation'
@@ -40,7 +41,8 @@ export default class InvitationAcceptanceController {
     })
   }
 
-  async store({ params, request, auth, response, session }: HttpContext) {
+  async store(ctx: HttpContext) {
+    const { params, request, auth, response, session } = ctx
     const invitation = await CompanyInvitation.findOpen(params.token)
     if (!invitation) {
       session.flash('error', 'This invitation has expired, was withdrawn or was used already.')
@@ -85,6 +87,11 @@ export default class InvitationAcceptanceController {
     })
 
     await auth.use('web').login(user)
+    await audit(ctx, 'member.join', {
+      companyId: invitation.companyId,
+      subject: { type: 'user', id: user.id },
+      meta: { role: invitation.role },
+    })
     session.flash('success', `Welcome to ${invitation.company.name}.`)
     return response.redirect('/employer')
   }

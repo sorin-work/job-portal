@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { audit } from '#services/audit'
 import db from '@adonisjs/lucid/services/db'
 import Job from '#models/job'
 import Application from '#models/application'
@@ -110,11 +111,13 @@ export default class ApplicantsController {
     })
   }
 
-  async move({ params, request, response, company, auth, session }: HttpContext) {
+  async move(ctx: HttpContext) {
+    const { params, request, response, company, auth, session } = ctx
     const application = await findApplication(company.id, params.id)
     const to = String(request.input('status')) as ApplicationStatus
+    let from: ApplicationStatus
     try {
-      await moveApplication(application, to, auth.user!, company)
+      from = await moveApplication(application, to, auth.user!, company)
     } catch (error) {
       if (error instanceof MoveRefused) {
         session.flash('error', error.message)
@@ -122,6 +125,11 @@ export default class ApplicantsController {
       }
       throw error
     }
+    await audit(ctx, 'application.move', {
+      companyId: company.id,
+      subject: { type: 'application', id: application.id },
+      meta: { job: application.jobId, from, to },
+    })
     session.flash('success', `${application.candidateName} moved to ${to}.`)
     return response.redirect().back()
   }

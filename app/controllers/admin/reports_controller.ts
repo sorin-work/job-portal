@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { audit } from '#services/audit'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import JobReport from '#models/job_report'
@@ -67,7 +68,8 @@ export default class AdminReportsController {
   /**
    * Closes the open reports of one advert without doing anything to it.
    */
-  async dismiss({ params, response, auth, session }: HttpContext) {
+  async dismiss(ctx: HttpContext) {
+    const { params, response, auth, session } = ctx
     const count = await JobReport.query()
       .where('job_id', Number(params.jobId) || 0)
       .where('status', 'open')
@@ -76,7 +78,12 @@ export default class AdminReportsController {
         resolved_by_id: auth.user!.id,
         resolved_at: DateTime.now().toSQL(),
       })
-    session.flash('success', `${Array.isArray(count) ? count[0] : count} reports dismissed.`)
+    const dismissed = Number(Array.isArray(count) ? count[0] : count)
+    await audit(ctx, 'admin.reports_dismiss', {
+      subject: { type: 'job', id: Number(params.jobId) },
+      meta: { count: dismissed },
+    })
+    session.flash('success', `${dismissed} reports dismissed.`)
     return response.redirect().back()
   }
 }

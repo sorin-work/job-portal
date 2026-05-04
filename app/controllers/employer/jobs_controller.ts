@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { audit } from '#services/audit'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import Job from '#models/job'
@@ -91,7 +92,8 @@ export default class JobsController {
     return inertia.render('employer/jobs/form', { job: null })
   }
 
-  async store({ request, response, company, auth, session }: HttpContext) {
+  async store(ctx: HttpContext) {
+    const { request, response, company, auth, session } = ctx
     const data = await request.validateUsing(jobValidator)
     if (
       data.salaryMin !== undefined &&
@@ -120,6 +122,11 @@ export default class JobsController {
       return created
     })
 
+    await audit(ctx, 'job.create', {
+      companyId: company.id,
+      subject: { type: 'job', id: job.id },
+      meta: { title: job.title },
+    })
     session.flash('success', 'Draft saved. Publish it when it is ready.')
     return response.redirect(`/employer/jobs/${job.id}/edit`)
   }
@@ -131,7 +138,8 @@ export default class JobsController {
     return inertia.render('employer/jobs/form', { job: serializeForForm(job) })
   }
 
-  async update({ request, response, params, company, session }: HttpContext) {
+  async update(ctx: HttpContext) {
+    const { request, response, params, company, session } = ctx
     const job = await this.findJob(company.id, params.id)
     const data = await request.validateUsing(jobValidator)
     if (
@@ -152,11 +160,17 @@ export default class JobsController {
       await this.saveQuestions(job, data.questions ?? [], trx)
     })
 
+    await audit(ctx, 'job.update', {
+      companyId: company.id,
+      subject: { type: 'job', id: job.id },
+      meta: { title: job.title },
+    })
     session.flash('success', 'Advert saved.')
     return response.redirect().back()
   }
 
-  async transition({ params, response, company, session, auth }: HttpContext) {
+  async transition(ctx: HttpContext) {
+    const { params, response, company, session, auth } = ctx
     const job = await this.findJob(company.id, params.id)
     const action = params.action as JobAction
 
@@ -198,6 +212,11 @@ export default class JobsController {
         'Advert closed. It no longer shows in search and takes no new applications.'
       )
     }
+    await audit(ctx, `job.${action}`, {
+      companyId: company.id,
+      subject: { type: 'job', id: job.id },
+      meta: { title: job.title },
+    })
     await job.save()
     return response.redirect().back()
   }
@@ -215,7 +234,8 @@ export default class JobsController {
    * A new draft with the same text, settings, tags and questions. Handy for
    * the same role in another city.
    */
-  async duplicate({ params, response, company, auth, session }: HttpContext) {
+  async duplicate(ctx: HttpContext) {
+    const { params, response, company, auth, session } = ctx
     const original = await this.findJob(company.id, params.id)
     await original.load('tags')
     await original.load('questions')
@@ -259,17 +279,28 @@ export default class JobsController {
       return created
     })
 
+    await audit(ctx, 'job.duplicate', {
+      companyId: company.id,
+      subject: { type: 'job', id: copy.id },
+      meta: { from: original.id, title: original.title },
+    })
     session.flash('success', 'A copy was saved as a draft.')
     return response.redirect(`/employer/jobs/${copy.id}/edit`)
   }
 
-  async destroy({ params, response, company, session }: HttpContext) {
+  async destroy(ctx: HttpContext) {
+    const { params, response, company, session } = ctx
     const job = await this.findJob(company.id, params.id)
     if (!canDo('delete', job.status)) {
       session.flash('error', 'Only drafts can be deleted. Close the advert instead.')
       return response.redirect().back()
     }
     await job.delete()
+    await audit(ctx, 'job.delete', {
+      companyId: company.id,
+      subject: { type: 'job', id: job.id },
+      meta: { title: job.title },
+    })
     session.flash('success', 'Draft deleted.')
     return response.redirect('/employer/jobs')
   }

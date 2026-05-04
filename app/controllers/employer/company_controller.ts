@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { audit } from '#services/audit'
 import CompanyMember from '#models/company_member'
 import CompanyInvitation from '#models/company_invitation'
 import { companyValidator } from '#validators/company'
@@ -42,7 +43,8 @@ export default class CompanyController {
     })
   }
 
-  async update({ request, response, company, membership, session }: HttpContext) {
+  async update(ctx: HttpContext) {
+    const { request, response, company, membership, session } = ctx
     if (!membership.isOwner) {
       return response.forbidden('Only owners can change the company profile.')
     }
@@ -54,6 +56,7 @@ export default class CompanyController {
       about: data.about ?? null,
     })
     await company.save()
+    await audit(ctx, 'company.update', { companyId: company.id, meta: { name: company.name } })
     session.flash('success', 'Company profile saved.')
     return response.redirect().back()
   }
