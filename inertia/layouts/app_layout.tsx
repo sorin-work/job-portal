@@ -47,6 +47,7 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
               </NavLink>
               <NavLink href="/employer/jobs">Adverts</NavLink>
               <NavLink href="/employer/company">Company</NavLink>
+              <NavLink href="/employer/activity">Activity</NavLink>
             </>
           ) : null}
           <div className="flex w-full items-center gap-4 border-t border-slate-100 pt-2 sm:ml-auto sm:w-auto sm:border-0 sm:pt-0">
