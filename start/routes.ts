@@ -38,6 +38,7 @@ const AdminReportsController = () => import('#controllers/admin/reports_controll
 const AdminJobsController = () => import('#controllers/admin/jobs_controller')
 const AdminCompaniesController = () => import('#controllers/admin/companies_controller')
 const AdminAuditController = () => import('#controllers/admin/audit_controller')
+const AccountController = () => import('#controllers/account/account_controller')
 const HealthController = () => import('#controllers/health_controller')
 
 router.get('/healthz', [HealthController, 'show'])
@@ -63,6 +64,13 @@ router
   .use(middleware.guest())
 
 router.post('/logout', [SessionController, 'destroy']).as('logout').use(middleware.auth())
+
+router
+  .group(() => {
+    router.get('/account', [AccountController, 'show']).as('account')
+    router.post('/account/password', [AccountController, 'changePassword']).use(throttleLogin)
+  })
+  .use(middleware.auth())
 
 router
   .get('/verify-email/:id', [EmailVerificationController, 'verify'])

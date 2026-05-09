@@ -45,3 +45,10 @@ export const resetPasswordValidator = vine.compile(
     password: password.clone().confirmed({ confirmationField: 'passwordConfirmation' }),
   })
 )
+
+export const changePasswordValidator = vine.compile(
+  vine.object({
+    currentPassword: vine.string().maxLength(128),
+    password: password.clone().confirmed({ confirmationField: 'passwordConfirmation' }),
+  })
+)

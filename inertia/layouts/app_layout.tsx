@@ -53,7 +53,9 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
           <div className="flex w-full items-center gap-4 border-t border-slate-100 pt-2 sm:ml-auto sm:w-auto sm:border-0 sm:pt-0">
             {user ? (
               <>
-                <span className="truncate text-slate-500">{user.fullName}</span>
+                <Link href="/account" className="truncate text-slate-500 hover:text-brand-700">
+                  {user.fullName}
+                </Link>
                 <button
                   type="button"
                   className="text-slate-700 hover:text-brand-700"
