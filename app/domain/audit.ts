@@ -20,6 +20,8 @@ export const AUDIT_ACTIONS = {
   'member.invite_withdraw': 'withdrew an invitation',
   'member.join': 'joined the company',
   'member.remove': 'removed a member',
+  'member.role': 'changed a role',
+  'member.leave': 'left the company',
   'admin.job_hide': 'hid an advert',
   'admin.job_unhide': 'showed an advert again',
   'admin.company_suspend': 'suspended the company',

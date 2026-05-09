@@ -1,6 +1,9 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { audit } from '#services/audit'
 import CompanyMember from '#models/company_member'
+import vine from '@vinejs/vine'
+
+const roleValidator = vine.compile(vine.object({ role: vine.enum(['owner', 'member'] as const) }))
 
 export default class MembersController {
   async destroy(ctx: HttpContext) {
@@ -27,5 +30,69 @@ export default class MembersController {
     })
     session.flash('success', `${member.user.fullName} no longer has access to ${company.name}.`)
     return response.redirect().back()
+  }
+
+  /**
+   * Owners promote members or step down. A company always keeps at least
+   * one owner.
+   */
+  async updateRole(ctx: HttpContext) {
+    const { params, request, response, company, membership, session } = ctx
+    if (!membership.isOwner) {
+      return response.forbidden('Only owners can change roles.')
+    }
+    const { role } = await request.validateUsing(roleValidator)
+    const member = await CompanyMember.query()
+      .where('company_id', company.id)
+      .where('id', Number(params.id) || 0)
+      .preload('user')
+      .firstOrFail()
+
+    if (member.role === 'owner' && role === 'member') {
+      const owners = await CompanyMember.query()
+        .where('company_id', company.id)
+        .where('role', 'owner')
+        .count('* as total')
+        .first()
+      if (Number(owners?.$extras.total ?? 0) <= 1) {
+        session.flash('error', 'A company needs at least one owner. Make someone else owner first.')
+        return response.redirect().back()
+      }
+    }
+
+    member.role = role
+    await member.save()
+    await audit(ctx, 'member.role', {
+      companyId: company.id,
+      subject: { type: 'user', id: member.userId },
+      meta: { email: member.user.email, role },
+    })
+    session.flash(
+      'success',
+      `${member.user.fullName} is now ${role === 'owner' ? 'an owner' : 'a member'}.`
+    )
+    return response.redirect().back()
+  }
+
+  /**
+   * A member leaves on their own. The last owner cannot leave while others
+   * are still in the company.
+   */
+  async leave(ctx: HttpContext) {
+    const { response, company, membership, auth, session } = ctx
+    const others = await CompanyMember.query()
+      .where('company_id', company.id)
+      .whereNot('id', membership.id)
+    if (membership.isOwner && others.length > 0 && !others.some((m) => m.isOwner)) {
+      session.flash('error', 'You are the only owner. Make someone else owner before you leave.')
+      return response.redirect().back()
+    }
+    await membership.delete()
+    await audit(ctx, 'member.leave', {
+      companyId: company.id,
+      subject: { type: 'user', id: auth.user!.id },
+    })
+    session.flash('success', `You left ${company.name}.`)
+    return response.redirect('/')
   }
 }

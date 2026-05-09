@@ -131,6 +131,8 @@ router
     router.post('/company/invitations', [InvitationsController, 'store'])
     router.delete('/company/invitations/:id', [InvitationsController, 'destroy'])
     router.delete('/company/members/:id', [MembersController, 'destroy'])
+    router.put('/company/members/:id/role', [MembersController, 'updateRole'])
+    router.post('/company/leave', [MembersController, 'leave'])
   })
   .prefix('/employer')
   .use([middleware.auth(), middleware.employer()])
