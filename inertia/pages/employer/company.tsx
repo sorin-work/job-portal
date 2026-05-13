@@ -103,18 +103,47 @@ export default function CompanyPage(props: Props) {
                   </span>
                 </span>
                 {props.canManage && !member.isYou ? (
+                  <span className="flex gap-3">
+                    <Button
+                      type="button"
+                      variant="link"
+                      onClick={() =>
+                        router.put(
+                          `/employer/company/members/${member.id}/role`,
+                          { role: member.role === 'owner' ? 'member' : 'owner' },
+                          { preserveScroll: true }
+                        )
+                      }
+                    >
+                      {member.role === 'owner' ? 'Make member' : 'Make owner'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="link"
+                      onClick={() => {
+                        if (confirm(`Remove ${member.fullName} from the team?`)) {
+                          router.delete(`/employer/company/members/${member.id}`, {
+                            preserveScroll: true,
+                          })
+                        }
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  </span>
+                ) : member.isYou ? (
                   <Button
                     type="button"
                     variant="link"
                     onClick={() => {
-                      if (confirm(`Remove ${member.fullName} from the team?`)) {
-                        router.delete(`/employer/company/members/${member.id}`, {
-                          preserveScroll: true,
-                        })
+                      if (
+                        confirm('Leave the company? You lose access to its adverts and applicants.')
+                      ) {
+                        router.post('/employer/company/leave')
                       }
                     }}
                   >
-                    Remove
+                    Leave
                   </Button>
                 ) : null}
               </li>
