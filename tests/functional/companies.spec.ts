@@ -151,3 +151,50 @@ test.group('Invitations', (group) => {
     assert.isNotNull(await CompanyInvitation.find(invitation.id))
   })
 })
+
+test.group('Roles and leaving', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('an owner promotes a member, and the last owner cannot step down', async ({
+    client,
+    assert,
+  }) => {
+    const { company, membership } = await createCompany()
+    const colleague = await addMember(company)
+    const colleagueMembership = await CompanyMember.findByOrFail('user_id', colleague.id)
+    const owner = await User.findOrFail(membership.userId)
+
+    await client
+      .put(`/employer/company/members/${membership.id}/role`)
+      .form({ role: 'member' })
+      .withCsrfToken()
+      .loginAs(owner)
+    await membership.refresh()
+    assert.equal(membership.role, 'owner')
+
+    await client
+      .put(`/employer/company/members/${colleagueMembership.id}/role`)
+      .form({ role: 'owner' })
+      .withCsrfToken()
+      .loginAs(owner)
+    await colleagueMembership.refresh()
+    assert.equal(colleagueMembership.role, 'owner')
+  })
+
+  test('the only owner cannot leave members behind without an owner', async ({
+    client,
+    assert,
+  }) => {
+    const { company, owner, membership } = await createCompany()
+    await addMember(company)
+    await client.post('/employer/company/leave').withCsrfToken().loginAs(owner)
+    assert.isNotNull(await CompanyMember.find(membership.id))
+  })
+
+  test('a member can leave', async ({ client, assert }) => {
+    const { company } = await createCompany()
+    const member = await addMember(company)
+    await client.post('/employer/company/leave').withCsrfToken().loginAs(member)
+    assert.isNull(await CompanyMember.findBy('user_id', member.id))
+  })
+})
