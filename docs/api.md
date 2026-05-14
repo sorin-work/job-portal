@@ -1,0 +1,110 @@
+# HTTP routes
+
+There is no separate JSON API. The web UI is Inertia: every page route
+returns HTML on a full load and the page props as JSON when the request has
+the `X-Inertia` header. Forms post to the routes below and get a redirect
+back, with validation errors in the session (shown as the `errors` prop).
+
+All routes are in `start/routes.ts`. Unsafe methods (POST, PUT, DELETE)
+need the CSRF token: Inertia sends the `XSRF-TOKEN` cookie back as the
+`X-XSRF-TOKEN` header by itself.
+
+A handful of routes answer something other than a page:
+
+| Route                         | Answers                                         |
+| ----------------------------- | ----------------------------------------------- |
+| `GET /healthz`                | `{"ok":true}`, or 503 when the database is down |
+| `GET /sitemap.xml`            | XML sitemap of open adverts and their companies |
+| `GET /robots.txt`             | Crawl rules and the sitemap address             |
+| `POST /employer/jobs/preview` | `{"html": "..."}`: sanitised Markdown preview   |
+| `GET /files/cv/:kind/:id`     | The PDF, with a valid signature and permission  |
+
+## Public
+
+| Method | Path                         | What                                   |
+| ------ | ---------------------------- | -------------------------------------- |
+| GET    | `/`                          | Landing page                           |
+| GET    | `/jobs`                      | Search; filters in the query string    |
+| GET    | `/jobs/:id-:slug`            | Advert; a wrong slug redirects (301)   |
+| GET    | `/companies/:slug`           | Company and its open adverts           |
+| GET    | `/invitations/:token`        | Accept an invitation to a company      |
+| GET    | `/alerts/unsubscribe/:token` | Confirm stopping an alert (POST stops) |
+
+Search parameters: `q` (websearch syntax), `remote`, `type`, `seniority`
+(comma separated), `location`, `tag` (slug), `salary_min` with `currency`
+(yearly salaries only), `sort` (`relevance` or `newest`) and `page`.
+Unknown values are dropped, not refused.
+
+## Accounts
+
+`/register`, `/login`, `/logout`, `/forgot-password`,
+`/reset-password/:token`, `/verify-email`, `/verify-email/:id` (signed),
+`/account` and `/account/password`. Sign-in and the email routes are rate
+limited (see [architecture.md](architecture.md#rate-limits)).
+
+## Candidates
+
+Need a candidate account. Applying also needs a confirmed email.
+
+| Method | Path                         | What                                                          |
+| ------ | ---------------------------- | ------------------------------------------------------------- |
+| GET    | `/profile`                   | Profile and CV                                                |
+| PUT    | `/profile`                   | Save the profile                                              |
+| POST   | `/profile/cv`                | Upload a PDF (field `cv`, 5 MB)                               |
+| DELETE | `/profile/cv`                | Remove the CV                                                 |
+| GET    | `/jobs/:ref/apply`           | Apply form                                                    |
+| POST   | `/jobs/:ref/apply`           | Send: `coverLetter`, `cv` or `useProfileCv`, `answers[q<id>]` |
+| GET    | `/applications`              | Your applications                                             |
+| GET    | `/applications/:id`          | One application and its progress                              |
+| POST   | `/applications/:id/withdraw` | Withdraw                                                      |
+| GET    | `/saved`                     | Saved adverts                                                 |
+| POST   | `/jobs/:ref/save`            | Save (DELETE to unsave)                                       |
+| GET    | `/alerts`                    | Job alerts                                                    |
+| POST   | `/alerts`                    | New alert: `query`, `frequency`                               |
+| PUT    | `/alerts/:id`                | Change `frequency`                                            |
+| DELETE | `/alerts/:id`                | Delete                                                        |
+
+## Employers
+
+Need an employer account with a company. Every record is looked up through
+the member's company; another company's ids answer 404.
+
+| Method | Path                                     | What                          |
+| ------ | ---------------------------------------- | ----------------------------- |
+| GET    | `/employer`                              | Dashboard                     |
+| GET    | `/employer/jobs`                         | Adverts, `?status=` to filter |
+| GET    | `/employer/jobs/new`                     | New advert form               |
+| POST   | `/employer/jobs`                         | Save a draft                  |
+| GET    | `/employer/jobs/:id/edit`                | Edit form                     |
+| PUT    | `/employer/jobs/:id`                     | Save changes                  |
+| POST   | `/employer/jobs/:id/publish`             | Also `close` and `reopen`     |
+| POST   | `/employer/jobs/:id/duplicate`           | Copy as a draft               |
+| DELETE | `/employer/jobs/:id`                     | Delete a draft                |
+| GET    | `/employer/jobs/:id/applicants`          | `?stage=`, `?sort=rating`     |
+| GET    | `/employer/applications/:id`             | One application               |
+| POST   | `/employer/applications/:id/status`      | Move: `status`                |
+| POST   | `/employer/applications/:id/notes`       | Add a note: `body`            |
+| DELETE | `/employer/applications/:id/notes/:note` | Delete your note              |
+| POST   | `/employer/applications/:id/rating`      | Your rating: `score` 1 to 5   |
+| GET    | `/employer/company`                      | Profile and team              |
+| PUT    | `/employer/company`                      | Save the profile (owners)     |
+| POST   | `/employer/company/invitations`          | Invite: `email`, `role`       |
+| DELETE | `/employer/company/invitations/:id`      | Withdraw an invitation        |
+| PUT    | `/employer/company/members/:id/role`     | Change a role (owners)        |
+| DELETE | `/employer/company/members/:id`          | Remove a member (owners)      |
+| POST   | `/employer/company/leave`                | Leave the company             |
+| GET    | `/employer/activity`                     | The company's audit log       |
+
+## Admins
+
+| Method | Path                            | What                               |
+| ------ | ------------------------------- | ---------------------------------- |
+| GET    | `/admin/reports`                | Reports by advert, `?status=`      |
+| POST   | `/admin/reports/:jobId/dismiss` | Dismiss the open reports           |
+| POST   | `/admin/jobs/:id/hide`          | Hide: `reason` (POST unhide shows) |
+| GET    | `/admin/companies`              | Companies, `?q=` to search         |
+| POST   | `/admin/companies/:id/suspend`  | Suspend: `reason`                  |
+| POST   | `/admin/companies/:id/restore`  | Lift the suspension                |
+| GET    | `/admin/audit`                  | Audit log with filters             |
+
+Non-admins get a 404 for every admin route.
