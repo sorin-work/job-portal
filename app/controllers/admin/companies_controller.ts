@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { parsePage } from '#domain/paging'
 import { audit } from '#services/audit'
 import { DateTime } from 'luxon'
 import Company from '#models/company'
@@ -9,7 +10,7 @@ import { escapeLike } from '#services/job_search_service'
 export default class AdminCompaniesController {
   async index({ inertia, request }: HttpContext) {
     const q = String(request.input('q', '')).trim().slice(0, 100)
-    const page = Math.max(1, Number(request.input('page')) || 1)
+    const page = parsePage(request.input('page'))
     const query = Company.query()
       .select('companies.*')
       .select(

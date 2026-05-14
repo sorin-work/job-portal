@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { parsePage } from '#domain/paging'
 import { audit } from '#services/audit'
 import db from '@adonisjs/lucid/services/db'
 import Job from '#models/job'
@@ -22,7 +23,7 @@ export default class ApplicantsController {
 
     const stage = request.input('stage')
     const sort = request.input('sort') === 'rating' ? 'rating' : 'newest'
-    const page = Math.max(1, Number(request.input('page')) || 1)
+    const page = parsePage(request.input('page'))
     const query = Application.query().where('job_id', job.id)
     if ([...STAGES, 'withdrawn'].includes(stage)) query.where('status', stage)
     if (sort === 'rating') {

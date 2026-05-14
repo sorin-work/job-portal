@@ -8,6 +8,7 @@ import {
   type RemotePolicy,
   type Seniority,
 } from './job_options.js'
+import { parsePage } from './paging.js'
 
 export type JobSearch = {
   q: string
@@ -48,7 +49,6 @@ export function parseJobSearch(raw: Raw): JobSearch {
   const q = text(raw.q, 200)
   const salary = Number(raw.salary_min)
   const currency = text(raw.currency, 3).toUpperCase()
-  const page = Number(raw.page)
   const sort = raw.sort === 'newest' || raw.sort === 'relevance' ? raw.sort : null
 
   return {
@@ -63,7 +63,7 @@ export function parseJobSearch(raw: Raw): JobSearch {
     currency: (CURRENCIES as readonly string[]).includes(currency) ? (currency as Currency) : null,
     // Without words to rank by, relevance means nothing.
     sort: sort ?? (q ? 'relevance' : 'newest'),
-    page: Number.isInteger(page) && page > 0 && page <= 1000 ? page : 1,
+    page: parsePage(raw.page),
   }
 }
 
