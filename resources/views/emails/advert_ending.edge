@@ -1,0 +1,15 @@
+@component('components/email_layout')
+  <p>
+    Your advert
+    <strong>{{ title }}</strong>
+    stops showing on
+    {{ endsOn }}. It has
+    {{ applicants }}
+    {{ applicants === 1 ? 'applicant' : 'applicants' }}
+    so far.
+  </p>
+  <p>
+    Once it ends you can put it back up for another run from the advert page.
+    <a href="{{ url }}" style="color:#1f5fbf;">Open the advert</a>
+  </p>
+@end

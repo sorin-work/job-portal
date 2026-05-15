@@ -1,5 +1,7 @@
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
+import mail from '@adonisjs/mail/services/main'
+import AdvertEndingNotification from '#mails/advert_ending_notification'
 
 /**
  * Marks published adverts whose run has ended as expired. Search already
@@ -13,4 +15,51 @@ export async function expireJobs(now = DateTime.now()) {
     .where('expires_at', '<=', now.toJSDate())
     .update({ status: 'expired', updated_at: now.toJSDate() }, ['id'])
   return rows.length
+}
+
+/**
+ * Three days before an advert ends, its company gets one email. The flag is
+ * cleared when the advert is published again, so every run gets its own
+ * reminder.
+ */
+export async function remindEndingJobs(now = DateTime.now()) {
+  const soon = now.plus({ days: 3 }).toJSDate()
+  const jobs = await db
+    .from('jobs')
+    .join('companies', 'companies.id', 'jobs.company_id')
+    .where('jobs.status', 'published')
+    .whereNull('jobs.hidden_at')
+    .whereNull('jobs.reminder_sent_at')
+    .whereNull('companies.suspended_at')
+    .where('jobs.expires_at', '>', now.toJSDate())
+    .where('jobs.expires_at', '<=', soon)
+    .select('jobs.id', 'jobs.title', 'jobs.company_id', 'jobs.expires_at')
+
+  for (const job of jobs) {
+    const team = await db
+      .from('users')
+      .join('company_members', 'company_members.user_id', 'users.id')
+      .where('company_members.company_id', job.company_id)
+      .select('users.email')
+    const applicants = await db
+      .from('applications')
+      .where('job_id', job.id)
+      .count('* as total')
+      .first()
+    if (team.length) {
+      await mail.sendLater(
+        new AdvertEndingNotification(
+          team.map((row) => row.email as string),
+          {
+            id: job.id,
+            title: job.title,
+            endsOn: DateTime.fromJSDate(job.expires_at).toFormat('d LLLL yyyy'),
+            applicants: Number(applicants?.total ?? 0),
+          }
+        )
+      )
+    }
+    await db.from('jobs').where('id', job.id).update({ reminder_sent_at: now.toJSDate() })
+  }
+  return jobs.length
 }

@@ -79,6 +79,9 @@ export default class Job extends BaseModel {
   declare closedAt: DateTime | null
 
   @column.dateTime()
+  declare reminderSentAt: DateTime | null
+
+  @column.dateTime()
   declare hiddenAt: DateTime | null
 
   @column()

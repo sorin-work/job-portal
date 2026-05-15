@@ -200,6 +200,7 @@ export default class JobsController {
       job.publishedAt = now
       job.expiresAt = now.plus({ days: job.advertDays })
       job.closedAt = null
+      job.reminderSentAt = null
       session.flash(
         'success',
         `Published. The advert runs until ${job.expiresAt.toFormat('d LLL yyyy')}.`
