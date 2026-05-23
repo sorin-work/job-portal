@@ -70,6 +70,7 @@ router
   .group(() => {
     router.get('/account', [AccountController, 'show']).as('account')
     router.post('/account/password', [AccountController, 'changePassword']).use(throttleLogin)
+    router.post('/account/delete', [AccountController, 'destroy']).use(throttleLogin)
   })
   .use(middleware.auth())
 

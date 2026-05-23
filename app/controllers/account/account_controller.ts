@@ -1,6 +1,9 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import hash from '@adonisjs/core/services/hash'
-import { changePasswordValidator } from '#validators/auth'
+import { changePasswordValidator, deleteAccountValidator } from '#validators/auth'
+import { DeletionRefused, deleteAccount } from '#services/account_deletion'
+import { audit } from '#services/audit'
+import CompanyMember from '#models/company_member'
 
 export default class AccountController {
   async show({ inertia, auth }: HttpContext) {
@@ -26,5 +29,36 @@ export default class AccountController {
     await user.save()
     session.flash('success', 'Password changed.')
     return response.redirect().back()
+  }
+
+  async destroy(ctx: HttpContext) {
+    const { request, response, auth, session } = ctx
+    const user = auth.getUserOrFail()
+    const { password } = await request.validateUsing(deleteAccountValidator)
+    if (!(await hash.verify(user.password, password))) {
+      session.flashErrors({ deletePassword: 'That is not your password.' })
+      return response.redirect().back()
+    }
+
+    const membership = user.isEmployer ? await CompanyMember.findBy('user_id', user.id) : null
+    try {
+      await deleteAccount(user)
+    } catch (error) {
+      if (error instanceof DeletionRefused) {
+        session.flash('error', error.message)
+        return response.redirect().back()
+      }
+      throw error
+    }
+
+    if (membership) {
+      await audit(ctx, 'member.delete_account', {
+        companyId: membership.companyId,
+        meta: { email: user.email },
+      })
+    }
+    await auth.use('web').logout()
+    session.flash('success', 'Your account is deleted.')
+    return response.redirect('/')
   }
 }
