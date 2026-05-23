@@ -97,7 +97,10 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
         {props.children}
       </main>
       <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
-        job-portal
+        job-portal ·{' '}
+        <Link href="/privacy" className="hover:underline">
+          Privacy
+        </Link>
       </footer>
     </div>
   )

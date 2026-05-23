@@ -42,6 +42,7 @@ const AccountController = () => import('#controllers/account/account_controller'
 const HealthController = () => import('#controllers/health_controller')
 
 router.get('/healthz', [HealthController, 'show'])
+router.on('/privacy').renderInertia('privacy')
 router.get('/sitemap.xml', [SitemapController, 'sitemap'])
 router.get('/robots.txt', [SitemapController, 'robots'])
 
