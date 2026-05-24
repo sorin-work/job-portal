@@ -61,6 +61,47 @@ function PasswordForm() {
   )
 }
 
+function DeleteAccount(props: { role: string }) {
+  const form = useForm({ password: '' })
+  const errors = form.errors as Record<string, string>
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!confirm('Delete your account for good? This cannot be undone.')) return
+    form.post('/account/delete', { onFinish: () => form.reset() })
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      {props.role === 'candidate' ? (
+        <p className="text-sm text-slate-700">
+          Your profile, CV, saved jobs and alerts are deleted. Applications you sent stay with the
+          companies as anonymous entries: your name, contact details, CV, cover letter and answers
+          are removed from them.
+        </p>
+      ) : (
+        <p className="text-sm text-slate-700">
+          Your account is removed from the company. The company, its adverts and its applicants stay
+          with your colleagues. If you are the only owner, make someone else owner first.
+        </p>
+      )}
+      <Field label="Your password" name="deletePassword" error={errors.deletePassword}>
+        <TextInput
+          name="deletePassword"
+          type="password"
+          autoComplete="current-password"
+          value={form.data.password}
+          onChange={(e) => form.setData('password', e.target.value)}
+          required
+        />
+      </Field>
+      <Button variant="danger" disabled={form.processing}>
+        Delete my account
+      </Button>
+    </form>
+  )
+}
+
 export default function AccountSettings({ account }: Props) {
   return (
     <AppLayout title="Account">
@@ -88,6 +129,12 @@ export default function AccountSettings({ account }: Props) {
         <h2 className="mb-4 text-lg font-semibold">Password</h2>
         <PasswordForm />
       </Card>
+      {account.role !== 'admin' ? (
+        <Card className="mt-6">
+          <h2 className="mb-4 text-lg font-semibold">Delete the account</h2>
+          <DeleteAccount role={account.role} />
+        </Card>
+      ) : null}
     </AppLayout>
   )
 }
