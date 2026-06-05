@@ -2,10 +2,11 @@ import { Link } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
 import { Card } from '~/components/ui'
 import StatusBadge from '~/components/status_badge'
+import { STAGE_LABELS } from '@domain/pipeline'
 
 type Row = {
   id: number
-  status: string
+  status: keyof typeof STAGE_LABELS
   createdAt: string
   job: { title: string; path: string; company: string; isOpen: boolean }
 }
@@ -41,7 +42,7 @@ export default function MyApplications(props: { applications: Row[] }) {
                     {new Date(application.createdAt).toLocaleDateString()}
                   </p>
                 </div>
-                <StatusBadge status={application.status} />
+                <StatusBadge status={application.status} label={STAGE_LABELS[application.status]} />
               </li>
             ))}
           </ul>
