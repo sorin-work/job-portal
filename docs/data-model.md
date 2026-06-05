@@ -34,3 +34,46 @@ All tables live in one PostgreSQL database. Migrations are in
 
 A job's public address is `/jobs/<id>-<slug>`. The id is what counts; an
 old slug redirects to the current one.
+
+## Candidates and applications
+
+- `candidate_profiles`: one row per candidate (`user_id` is the key):
+  headline, location, phone, summary and the stored CV (`cv_path`, the
+  original `cv_name`, `cv_size`).
+- `screening_questions`: up to ten per advert, `text` or `yes_no`, in
+  `position` order.
+- `applications`: one per candidate and advert (unique on both). A copy of
+  the candidate's name, email, phone and headline, the cover letter and the
+  path of its own CV copy. `status` is one of `new`, `reviewing`,
+  `interview`, `offer`, `hired`, `rejected`, `withdrawn`. `candidate_id`
+  becomes null and `anonymised_at` is set when the candidate deletes their
+  account.
+- `application_answers`: the answer to each question.
+- `application_status_changes`: every move with `from_status`, `to_status`,
+  who made it and when. The first row is the application itself.
+- `application_notes` and `application_ratings`: the team's notes and one
+  score (1 to 5) per member.
+
+## Candidate tools
+
+- `saved_jobs`: user and advert.
+- `job_alerts`: a name, the search as a query string, `daily` or `weekly`,
+  `last_sent_at` and the token of the unsubscribe link.
+
+## Moderation and records
+
+- `job_reports`: reason, details, `open`, `dismissed` or `actioned`, who
+  resolved it.
+- `jobs.hidden_at`, `hidden_reason`, `hidden_by_id`: set by a moderator.
+  `companies.suspended_at` and `suspended_reason` likewise.
+- `audit_logs`: who (id and email, kept after the account is gone), the
+  company, the action, the subject, short `meta` values and the IP.
+- `rate_limits`: counters of the rate limiter.
+
+## Deleting an account
+
+Foreign keys decide most of it: a deleted user's profile, saved jobs, alerts,
+tokens, memberships and ratings are deleted with the row (`CASCADE`), while
+adverts, notes, history and audit entries keep their row with a null user
+(`SET NULL`). Applications are anonymised by `deleteAccount` in
+`app/services/account_deletion.ts` before the user row goes.
