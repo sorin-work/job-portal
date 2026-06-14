@@ -3,6 +3,38 @@
 All notable changes to this project. Dates are when a version was tagged
 on my machine; there are no releases on a registry.
 
+## 0.2.0 (2026-06-14)
+
+### Security and privacy
+
+- Rate limits on sign-in (per IP and address, with a 15 minute block), on
+  reset and confirmation emails, on applying and on reports, kept in
+  PostgreSQL
+- Content security policy in production
+- An audit log of what employers and admins do: adverts, applicant moves,
+  notes and ratings (without their text), team changes and moderation. Each
+  company sees its own activity, admins see everything with filters
+- Account page with a password change
+- Deleting an account. A candidate's applications stay as anonymous rows
+  without name, contact details, CV, cover letter or answers, and their CV
+  files are removed. The only owner of a company with members has to hand
+  over first; the last member leaving closes the published adverts
+- A privacy page that says what is stored and who sees it
+
+### Employers
+
+- Owners promote members or step down, members can leave; a company always
+  keeps an owner
+- An email three days before an advert ends
+- Applicants in pages of 50, sortable by team rating
+- Applicant counts on the advert list
+
+### Other
+
+- Error pages in the app layout that show nothing of the error itself
+- More demo data: candidates with CVs, applications at every stage, notes,
+  ratings, an alert, an open report and an anonymised application
+
 ## 0.1.0 (2026-04-19)
 
 The first version I would let someone else try.
