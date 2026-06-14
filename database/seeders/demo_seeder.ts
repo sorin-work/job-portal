@@ -213,6 +213,33 @@ export default class DemoSeeder extends BaseSeeder {
         }
       }
 
+      // An application of someone who deleted their account since, as the
+      // employer sees it.
+      const gone = await Application.create(
+        {
+          jobId: jobsByTitle.get('Senior Backend Engineer (TypeScript)')!.id,
+          candidateId: null,
+          candidateName: 'Deleted candidate',
+          status: 'rejected',
+          anonymisedAt: DateTime.now().minus({ days: 1 }),
+          createdAt: DateTime.now().minus({ days: 9 }),
+        },
+        { client: trx }
+      )
+      await ApplicationStatusChange.createMany(
+        [
+          { applicationId: gone.id, fromStatus: null, toStatus: 'new', createdAt: gone.createdAt },
+          {
+            applicationId: gone.id,
+            fromStatus: 'new',
+            toStatus: 'rejected',
+            changedById: colleague.id,
+            createdAt: gone.createdAt.plus({ days: 2 }),
+          },
+        ],
+        { client: trx }
+      )
+
       const casey = candidates.get('candidate@example.com')!.user
       await casey
         .related('savedJobs')
