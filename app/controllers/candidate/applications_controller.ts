@@ -15,6 +15,7 @@ import { DateTime } from 'luxon'
 import mail from '@adonisjs/mail/services/main'
 import User from '#models/user'
 import NewApplicationNotification from '#mails/new_application_notification'
+import ApplicationReceivedNotification from '#mails/application_received_notification'
 import { STAGE_LABELS } from '#domain/pipeline'
 
 export default class ApplicationsController {
@@ -265,6 +266,15 @@ export default class ApplicationsController {
         )
       )
     }
+
+    await mail.sendLater(
+      new ApplicationReceivedNotification(user.email, {
+        name: user.fullName,
+        job: job.title,
+        company: job.company.name,
+        applicationId,
+      })
+    )
 
     session.flash('success', `Your application to ${job.company.name} is sent.`)
     return response.redirect('/applications')

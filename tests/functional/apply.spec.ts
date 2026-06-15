@@ -7,6 +7,7 @@ import CandidateProfile from '#models/candidate_profile'
 import { cvExists } from '#services/cv_storage'
 import mail from '@adonisjs/mail/services/main'
 import NewApplicationNotification from '#mails/new_application_notification'
+import ApplicationReceivedNotification from '#mails/application_received_notification'
 import { createCompany, createJob, createUser } from '#tests/helpers'
 
 const cvFile = app.makePath('tests/fixtures', 'cv.pdf')
@@ -175,6 +176,9 @@ test.group('Applying: team email', (group) => {
       .loginAs(candidate)
       .redirects(0)
 
+    mails.assertQueued(ApplicationReceivedNotification, (sent) =>
+      sent.message.hasTo(candidate.email)
+    )
     mails.assertQueued(NewApplicationNotification, (sent) => {
       const html = sent.message.toJSON().message.html as string
       assert.notInclude(html, 'Secret Name')
