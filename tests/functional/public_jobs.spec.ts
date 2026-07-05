@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { DateTime } from 'luxon'
+import Tag from '#models/tag'
 import { createCompany, createJob, createUser } from '#tests/helpers'
 
 test.group('Public job list', (group) => {
@@ -120,5 +121,30 @@ test.group('Landing page', (group) => {
     const props = response.inertiaProps as { openJobs: number; latest: unknown[] }
     assert.equal(props.openJobs, 1)
     assert.lengthOf(props.latest, 1)
+  })
+})
+
+test.group('Similar adverts', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('share a tag and leave out the advert itself and closed ones', async ({
+    client,
+    assert,
+  }) => {
+    const { company } = await createCompany()
+    const other = await createCompany()
+    const job = await createJob(company, { title: 'Go one' })
+    const match = await createJob(other.company, { title: 'Go two' })
+    const closed = await createJob(other.company, { title: 'Go closed', status: 'closed' })
+    await createJob(other.company, { title: 'Unrelated' })
+    const [tag] = await Tag.findOrCreateMany(['Go'])
+    for (const item of [job, match, closed]) await item.related('tags').attach([tag.id])
+
+    const page = await client.get(job.path).withInertia()
+    const props = page.inertiaProps as { job: { similar: Array<{ title: string }> } }
+    assert.deepEqual(
+      props.job.similar.map((item) => item.title),
+      ['Go two']
+    )
   })
 })
