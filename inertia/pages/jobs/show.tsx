@@ -4,7 +4,7 @@ import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card, Field, Select, TextArea } from '~/components/ui'
 import { REPORT_REASONS } from '@domain/reports'
 import { useState, type FormEvent } from 'react'
-import { jobFacts, postedAgo, type JobCardData } from '~/components/job_card'
+import JobCard, { jobFacts, postedAgo, type JobCardData } from '~/components/job_card'
 
 type Props = {
   job: JobCardData & {
@@ -16,6 +16,7 @@ type Props = {
     expiresAt: string | null
     saved: boolean
     applicationId: number | null
+    similar: JobCardData[]
     company: JobCardData['company'] & {
       website: string | null
       about: string | null
@@ -131,6 +132,17 @@ export default function JobShow({ job }: Props) {
                 </li>
               ))}
             </ul>
+          ) : null}
+
+          {job.similar.length > 0 ? (
+            <section className="mt-10">
+              <h2 className="mb-3 text-lg font-semibold">Similar adverts</h2>
+              <div className="space-y-3">
+                {job.similar.map((other) => (
+                  <JobCard key={other.id} job={other} />
+                ))}
+              </div>
+            </section>
           ) : null}
         </div>
 

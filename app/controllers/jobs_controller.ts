@@ -66,6 +66,30 @@ export default class JobsController {
           .first()
       : null
 
+    // A few open adverts sharing a tag or the seniority, from other
+    // companies first. Cheap enough without a recommender.
+    const tagIds = job.tags.map((tag) => tag.id)
+    const similar = await Job.query()
+      .withScopes((scopes) => scopes.listed())
+      .whereNot('jobs.id', job.id)
+      .where((q) => {
+        if (tagIds.length) {
+          q.whereExists((sub) =>
+            sub
+              .from('job_tags')
+              .whereColumn('job_tags.job_id', 'jobs.id')
+              .whereIn('job_tags.tag_id', tagIds)
+          )
+        } else {
+          q.where('jobs.seniority', job.seniority)
+        }
+      })
+      .preload('company')
+      .preload('tags')
+      .orderByRaw('(jobs.company_id = ?) asc', [job.companyId])
+      .orderBy('jobs.published_at', 'desc')
+      .limit(3)
+
     return inertia.render(
       'jobs/show',
       {
@@ -77,6 +101,7 @@ export default class JobsController {
           expiresAt: job.expiresAt?.toISO() ?? null,
           saved,
           applicationId: application?.id ?? null,
+          similar: similar.map(serializeJobCard),
           company: {
             name: job.company.name,
             slug: job.company.slug,
