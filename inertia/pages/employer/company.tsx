@@ -164,17 +164,32 @@ export default function CompanyPage(props: Props) {
                       </span>
                     </span>
                     {props.canManage ? (
-                      <Button
-                        type="button"
-                        variant="link"
-                        onClick={() =>
-                          router.delete(`/employer/company/invitations/${invitation.id}`, {
-                            preserveScroll: true,
-                          })
-                        }
-                      >
-                        Withdraw
-                      </Button>
+                      <span className="flex gap-3">
+                        <Button
+                          type="button"
+                          variant="link"
+                          onClick={() =>
+                            router.post(
+                              `/employer/company/invitations/${invitation.id}/resend`,
+                              {},
+                              { preserveScroll: true }
+                            )
+                          }
+                        >
+                          Send again
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="link"
+                          onClick={() =>
+                            router.delete(`/employer/company/invitations/${invitation.id}`, {
+                              preserveScroll: true,
+                            })
+                          }
+                        >
+                          Withdraw
+                        </Button>
+                      </span>
                     ) : null}
                   </li>
                 ))}

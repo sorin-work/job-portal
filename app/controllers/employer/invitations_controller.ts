@@ -75,4 +75,30 @@ export default class InvitationsController {
     session.flash('success', `The invitation for ${invitation.email} is withdrawn.`)
     return response.redirect().back()
   }
+
+  /**
+   * A fresh link and seven more days. The old link stops working.
+   */
+  async resend(ctx: HttpContext) {
+    const { params, response, company, membership, auth, session } = ctx
+    if (!membership.isOwner) {
+      return response.forbidden('Only owners can resend invitations.')
+    }
+    const invitation = await CompanyInvitation.query()
+      .where('company_id', company.id)
+      .where('id', Number(params.id) || 0)
+      .whereNull('accepted_at')
+      .firstOrFail()
+    const { token, tokenHash } = CompanyInvitation.newToken()
+    invitation.merge({ tokenHash, expiresAt: DateTime.now().plus({ days: 7 }) })
+    await invitation.save()
+    await mail.sendLater(new CompanyInvitationNotification(invitation, company, auth.user!, token))
+    await audit(ctx, 'member.invite', {
+      companyId: company.id,
+      subject: { type: 'invitation', id: invitation.id },
+      meta: { email: invitation.email, resent: true },
+    })
+    session.flash('success', `Invitation sent again to ${invitation.email}.`)
+    return response.redirect().back()
+  }
 }

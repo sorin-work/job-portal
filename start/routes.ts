@@ -132,6 +132,7 @@ router
     router.put('/company', [CompanyController, 'update'])
     router.post('/company/invitations', [InvitationsController, 'store'])
     router.delete('/company/invitations/:id', [InvitationsController, 'destroy'])
+    router.post('/company/invitations/:id/resend', [InvitationsController, 'resend'])
     router.delete('/company/members/:id', [MembersController, 'destroy'])
     router.put('/company/members/:id/role', [MembersController, 'updateRole'])
     router.post('/company/leave', [MembersController, 'leave'])
