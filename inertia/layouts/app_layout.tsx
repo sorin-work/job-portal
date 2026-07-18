@@ -87,7 +87,7 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
       <main
         className={(props.wide ? 'max-w-6xl' : 'max-w-4xl') + ' mx-auto w-full flex-1 px-4 py-8'}
       >
-        <div className="mb-6 space-y-3 empty:hidden">
+        <div className="mb-6 space-y-3 empty:hidden" aria-live="polite">
           {user && !user.emailVerified ? (
             <Alert kind="info">
               Please confirm your email address.{' '}
