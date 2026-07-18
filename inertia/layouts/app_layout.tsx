@@ -25,6 +25,12 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
   return (
     <div className="flex min-h-screen flex-col">
       {props.title ? <Head title={props.title} /> : null}
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:shadow"
+      >
+        Skip to the content
+      </a>
       <header className="border-b border-slate-200 bg-white">
         <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm">
           <Link href="/" className="mr-4 text-base font-semibold text-slate-900">
