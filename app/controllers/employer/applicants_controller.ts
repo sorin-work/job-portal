@@ -9,6 +9,7 @@ import { movesFrom, STAGES } from '#domain/pipeline'
 import { MoveRefused, moveApplication } from '#services/pipeline_service'
 import type { ApplicationStatus } from '#models/application'
 import { summariseRatings } from '#domain/ratings'
+import { escapeLike } from '#services/job_search_service'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -26,6 +27,8 @@ export default class ApplicantsController {
     const page = parsePage(request.input('page'))
     const query = Application.query().where('job_id', job.id)
     if ([...STAGES, 'withdrawn'].includes(stage)) query.where('status', stage)
+    const name = String(request.input('q', '')).trim().slice(0, 120)
+    if (name) query.whereRaw("candidate_name ILIKE ? ESCAPE '\\'", [`%${escapeLike(name)}%`])
     if (sort === 'rating') {
       query.orderByRaw(
         '(select avg(score) from application_ratings r where r.application_id = applications.id) desc nulls last'
@@ -46,6 +49,7 @@ export default class ApplicantsController {
       job: { id: job.id, title: job.title, status: job.status, path: job.path },
       stage: stage ?? null,
       sort,
+      q: name,
       meta: { currentPage: result.currentPage, lastPage: result.lastPage },
       counts: Object.fromEntries(counts.map((row) => [row.status, Number(row.total)])),
       applications: applications.map((application) => ({
