@@ -19,6 +19,7 @@ type Props = {
   job: { id: number; title: string; status: string; path: string }
   stage: string | null
   sort: 'newest' | 'rating'
+  q: string
   meta: { currentPage: number; lastPage: number }
   counts: Record<string, number>
   applications: Row[]
@@ -34,9 +35,10 @@ export default function Applicants(props: Props) {
   const base = `/employer/jobs/${props.job.id}/applicants`
   const href = (changes: Record<string, string | number | null>) => {
     const params = new URLSearchParams()
-    const values = { stage: props.stage, sort: props.sort, page: 1, ...changes }
+    const values = { stage: props.stage, sort: props.sort, q: props.q, page: 1, ...changes }
     if (values.stage) params.set('stage', String(values.stage))
     if (values.sort === 'rating') params.set('sort', 'rating')
+    if (values.q) params.set('q', String(values.q))
     if (Number(values.page) > 1) params.set('page', String(values.page))
     const query = params.toString()
     return query ? `${base}?${query}` : base
@@ -75,7 +77,24 @@ export default function Applicants(props: Props) {
         ))}
       </nav>
 
-      <div className="mb-3 flex justify-end">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const value = new FormData(e.currentTarget).get('q')
+            router.get(href({ q: String(value ?? '') }))
+          }}
+        >
+          <input
+            name="q"
+            type="search"
+            aria-label="Find an applicant by name"
+            placeholder="Find by name"
+            defaultValue={props.q}
+            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+          />
+        </form>
         <label className="flex items-center gap-2 text-sm text-slate-600">
           Sort by
           <Select
