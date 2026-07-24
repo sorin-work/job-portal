@@ -73,3 +73,23 @@ test.group('Applicants', (group) => {
     own.assertStatus(200)
   })
 })
+
+test.group('Applicant search', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('finds applicants by part of the name', async ({ client, assert }) => {
+    const { company, owner } = await createCompany()
+    const job = await createJob(company)
+    await createApplication(job, await createUser({ fullName: 'Maria Lopez' }))
+    await createApplication(job, await createUser({ fullName: 'Tom Berg' }))
+    const response = await client
+      .get(`/employer/jobs/${job.id}/applicants?q=lop`)
+      .withInertia()
+      .loginAs(owner)
+    const props = response.inertiaProps as { applications: Array<{ name: string }> }
+    assert.deepEqual(
+      props.applications.map((a) => a.name),
+      ['Maria Lopez']
+    )
+  })
+})
