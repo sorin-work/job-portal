@@ -10,6 +10,9 @@ import { MoveRefused, moveApplication } from '#services/pipeline_service'
 import type { ApplicationStatus } from '#models/application'
 import { summariseRatings } from '#domain/ratings'
 import { escapeLike } from '#services/job_search_service'
+import { toCsv } from '#domain/csv'
+import { STAGE_LABELS } from '#domain/pipeline'
+import { slugify } from '#domain/slug'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -116,6 +119,10 @@ export default class ApplicantsController {
     })
   }
 
+  async export(ctx: HttpContext) {
+    return exportApplicants(ctx)
+  }
+
   async move(ctx: HttpContext) {
     const { params, request, response, company, auth, session } = ctx
     const application = await findApplication(company.id, params.id)
@@ -138,6 +145,48 @@ export default class ApplicantsController {
     session.flash('success', `${application.candidateName} moved to ${to}.`)
     return response.redirect().back()
   }
+}
+
+/**
+ * The applicants of one advert as CSV: contact details, stage, dates and
+ * the team's average rating. No CVs, cover letters or notes; those stay in
+ * the app.
+ */
+export async function exportApplicants(ctx: HttpContext) {
+  const { params, response, company } = ctx
+  const job = await Job.query()
+    .where('company_id', company.id)
+    .where('id', Number(params.id) || 0)
+    .firstOrFail()
+  const applications = await Application.query()
+    .where('job_id', job.id)
+    .preload('ratings')
+    .orderBy('created_at', 'asc')
+
+  const csv = toCsv(
+    ['Name', 'Email', 'Phone', 'Headline', 'Stage', 'Applied', 'Team rating'],
+    applications.map((a) => [
+      a.candidateName,
+      a.candidateEmail,
+      a.candidatePhone,
+      a.candidateHeadline,
+      STAGE_LABELS[a.status],
+      a.createdAt.toISODate(),
+      summariseRatings(a.ratings.map((r) => r.score)).average,
+    ])
+  )
+  await audit(ctx, 'application.export', {
+    companyId: company.id,
+    subject: { type: 'job', id: job.id },
+    meta: { rows: applications.length },
+  })
+  response.header('content-type', 'text/csv; charset=utf-8')
+  response.header(
+    'content-disposition',
+    `attachment; filename="applicants-${slugify(job.title)}.csv"`
+  )
+  response.header('cache-control', 'private, no-store')
+  return csv
 }
 
 export async function findApplication(companyId: number, id: unknown) {

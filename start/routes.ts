@@ -113,6 +113,9 @@ router
       .get('/jobs/:id/applicants', [ApplicantsController, 'index'])
       .where('id', router.matchers.number())
     router
+      .get('/jobs/:id/applicants.csv', [ApplicantsController, 'export'])
+      .where('id', router.matchers.number())
+    router
       .get('/applications/:id', [ApplicantsController, 'show'])
       .where('id', router.matchers.number())
     router
