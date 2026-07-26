@@ -57,7 +57,14 @@ export default function Applicants(props: Props) {
           className="text-brand-700 hover:underline"
         >
           Edit the advert
-        </Link>
+        </Link>{' '}
+        ·{' '}
+        <a
+          href={`/employer/jobs/${props.job.id}/applicants.csv`}
+          className="text-brand-700 hover:underline"
+        >
+          Download as CSV
+        </a>
       </p>
 
       <nav className="mb-4 flex flex-wrap gap-4 border-b border-slate-200 text-sm">
