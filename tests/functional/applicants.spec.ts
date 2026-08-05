@@ -93,3 +93,25 @@ test.group('Applicant search', (group) => {
     )
   })
 })
+
+test.group('Applicants CSV', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('the company downloads its applicants, others get a 404', async ({ client, assert }) => {
+    const { company, owner } = await createCompany()
+    const other = await createCompany()
+    const job = await createJob(company, { title: 'Sales Lead' })
+    await createApplication(job, await createUser({ fullName: '=cmd' }))
+
+    const response = await client.get(`/employer/jobs/${job.id}/applicants.csv`).loginAs(owner)
+    response.assertStatus(200)
+    response.assertHeader('content-type', 'text/csv; charset=utf-8')
+    assert.include(response.text(), "'=cmd")
+    assert.notInclude(response.text(), 'Hello, I would like this job.')
+
+    const stranger = await client
+      .get(`/employer/jobs/${job.id}/applicants.csv`)
+      .loginAs(other.owner)
+    stranger.assertStatus(404)
+  })
+})
