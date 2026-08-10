@@ -39,6 +39,7 @@ const AdminJobsController = () => import('#controllers/admin/jobs_controller')
 const AdminCompaniesController = () => import('#controllers/admin/companies_controller')
 const AdminAuditController = () => import('#controllers/admin/audit_controller')
 const AccountController = () => import('#controllers/account/account_controller')
+const AdminUsersController = () => import('#controllers/admin/users_controller')
 const HealthController = () => import('#controllers/health_controller')
 
 router.get('/healthz', [HealthController, 'show'])
@@ -207,6 +208,7 @@ router
       .where('id', router.matchers.number())
     router.get('/companies', [AdminCompaniesController, 'index']).as('admin.companies')
     router.get('/audit', [AdminAuditController, 'index']).as('admin.audit')
+    router.get('/users', [AdminUsersController, 'index']).as('admin.users')
     router
       .post('/companies/:id/suspend', [AdminCompaniesController, 'suspend'])
       .where('id', router.matchers.number())
