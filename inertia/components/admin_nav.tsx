@@ -4,6 +4,7 @@ import { cx } from '~/components/ui'
 const links = [
   { href: '/admin/reports', label: 'Reports' },
   { href: '/admin/companies', label: 'Companies' },
+  { href: '/admin/users', label: 'Accounts' },
   { href: '/admin/audit', label: 'Audit log' },
 ]
 
