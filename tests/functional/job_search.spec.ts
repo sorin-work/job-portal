@@ -117,3 +117,13 @@ test.group('Job search', (group) => {
     response.assertInertiaPropsContains({ meta: { total: 1 } })
   })
 })
+
+test.group('Job search: stop words', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('a search of stop words only shows everything', async ({ client, assert }) => {
+    const { company } = await createCompany()
+    await createJob(company, { title: 'Anything' })
+    assert.deepEqual(await titles(client, 'q=the'), ['Anything'])
+  })
+})

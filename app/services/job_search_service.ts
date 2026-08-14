@@ -20,8 +20,13 @@ export function applyJobSearch(
 ) {
   query.withScopes((scopes) => scopes.listed())
 
+  // "the" or "and" alone make an empty query, which matches nothing.
+  // numnode() tells, and then the words are ignored instead.
   if (search.q) {
-    query.whereRaw("jobs.search_vector @@ websearch_to_tsquery('english', ?)", [search.q])
+    query.whereRaw(
+      "(numnode(websearch_to_tsquery('english', ?)) = 0 OR jobs.search_vector @@ websearch_to_tsquery('english', ?))",
+      [search.q, search.q]
+    )
   }
   if (search.remote.length) query.whereIn('jobs.remote_policy', search.remote)
   if (search.type.length) query.whereIn('jobs.employment_type', search.type)
