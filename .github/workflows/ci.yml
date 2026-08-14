@@ -51,6 +51,14 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
+      # Every migration has to undo itself.
+      - name: Migrations roll back and forward
+        run: |
+          node ace migration:run --force
+          node ace migration:rollback --batch=0 --force
+          node ace migration:run --force
+        env:
+          NODE_ENV: development
       - run: npm run build
 
   docker:
