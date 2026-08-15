@@ -27,6 +27,10 @@ export default class AccountController {
     }
     user.password = data.password
     await user.save()
+    // A new session id, so a copied session cookie from before the change
+    // stops working. Cookie sessions cannot end other devices' sessions;
+    // that is on the roadmap.
+    await auth.use('web').login(user)
     session.flash('success', 'Password changed.')
     return response.redirect().back()
   }
