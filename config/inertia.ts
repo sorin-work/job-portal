@@ -23,6 +23,14 @@ const inertiaConfig = defineConfig({
           emailVerified: user.isVerified,
         }
       }),
+    // Open reports, for the badge in the admin's navigation.
+    openReports: (ctx) =>
+      ctx.inertia.always(async () => {
+        if (!ctx.auth?.user?.isAdmin) return 0
+        const { default: db } = await import('@adonisjs/lucid/services/db')
+        const row = await db.from('job_reports').where('status', 'open').count('* as total').first()
+        return Number(row?.total ?? 0)
+      }),
     // Set by the employer middleware on employer pages only.
     companyNotice: (ctx) =>
       ctx.inertia.always(() =>

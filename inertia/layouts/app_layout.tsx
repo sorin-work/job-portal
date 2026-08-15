@@ -20,7 +20,7 @@ function NavLink(props: { href: string; children: ReactNode; exact?: boolean }) 
 }
 
 export default function AppLayout(props: { title?: string; children: ReactNode; wide?: boolean }) {
-  const { user, flash, companyNotice } = usePage<PageProps>().props
+  const { user, flash, companyNotice, openReports } = usePage<PageProps>().props
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -45,7 +45,16 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
               <NavLink href="/profile">Profile</NavLink>
             </>
           ) : null}
-          {user?.role === 'admin' ? <NavLink href="/admin">Moderation</NavLink> : null}
+          {user?.role === 'admin' ? (
+            <NavLink href="/admin">
+              Moderation
+              {openReports > 0 ? (
+                <span className="ml-1 rounded-full bg-red-600 px-1.5 text-xs text-white">
+                  {openReports}
+                </span>
+              ) : null}
+            </NavLink>
+          ) : null}
           {user?.role === 'employer' ? (
             <>
               <NavLink href="/employer" exact>
