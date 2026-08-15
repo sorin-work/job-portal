@@ -48,18 +48,20 @@ export default function JobCard(props: { job: JobCardData }) {
   return (
     <article className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm hover:border-brand-600">
       <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold">
-            <Link href={job.path} className="hover:underline">
-              {job.title}
+        <div className="min-w-0">
+          <div>
+            <h2 className="text-lg font-semibold break-words">
+              <Link href={job.path} className="hover:underline">
+                {job.title}
+              </Link>
+            </h2>
+            <Link
+              href={`/companies/${job.company.slug}`}
+              className="text-sm text-slate-700 hover:underline"
+            >
+              {job.company.name}
             </Link>
-          </h2>
-          <Link
-            href={`/companies/${job.company.slug}`}
-            className="text-sm text-slate-700 hover:underline"
-          >
-            {job.company.name}
-          </Link>
+          </div>
         </div>
         <span className="text-xs whitespace-nowrap text-slate-500">
           {postedAgo(job.publishedAt)}
