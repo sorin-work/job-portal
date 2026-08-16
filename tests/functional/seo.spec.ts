@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { DateTime } from 'luxon'
 import { createCompany, createJob } from '#tests/helpers'
 
 test.group('Server-rendered meta tags', (group) => {
@@ -73,5 +74,18 @@ test.group('Sitemap and robots.txt', (group) => {
     const response = await client.get('/robots.txt')
     assert.include(response.text(), 'Disallow: /employer')
     assert.include(response.text(), 'Sitemap: http://localhost:3333/sitemap.xml')
+  })
+})
+
+test.group('Sitemap and moderation', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('hidden adverts are not in the sitemap', async ({ client, assert }) => {
+    const { company } = await createCompany()
+    const hidden = await createJob(company, { title: 'Hidden one' })
+    hidden.hiddenAt = DateTime.now()
+    await hidden.save()
+    const response = await client.get('/sitemap.xml')
+    assert.notInclude(response.text(), hidden.path)
   })
 })
