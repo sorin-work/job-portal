@@ -36,3 +36,15 @@ test.group('describeSearch', () => {
     assert.equal(describeSearch(parseJobSearch({})), 'All new jobs')
   })
 })
+
+test.group('describeSearch: more filters', () => {
+  test('tag, type and salary', ({ assert }) => {
+    const search = parseJobSearch({
+      tag: 'rust',
+      type: 'contract',
+      salary_min: '70000',
+      currency: 'GBP',
+    })
+    assert.equal(describeSearch(search), 'tagged rust, contract, from 70000 GBP')
+  })
+})
