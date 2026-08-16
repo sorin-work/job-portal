@@ -16,6 +16,7 @@ type Row = {
   expiresAt: string | null
   updatedAt: string
   path: string
+  hidden: boolean
   actions: string[]
 }
 
@@ -109,6 +110,11 @@ export default function EmployerJobs(props: {
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge status={job.status} />
+                    {job.hidden ? (
+                      <span className="ml-1 rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800">
+                        hidden by a moderator
+                      </span>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3 text-slate-600">
                     {job.status === 'published' ? date(job.expiresAt) : ''}

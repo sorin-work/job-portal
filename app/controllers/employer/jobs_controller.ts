@@ -25,6 +25,7 @@ function serializeForList(job: Job) {
     expiresAt: job.expiresAt?.toISO() ?? null,
     updatedAt: (job.updatedAt ?? job.createdAt).toISO(),
     path: job.path,
+    hidden: job.hiddenAt !== null,
     actions: actionsFor(job.status),
   }
 }
