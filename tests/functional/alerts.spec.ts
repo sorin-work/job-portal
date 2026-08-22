@@ -105,3 +105,13 @@ test.group('Job alerts', (group) => {
     assert.isNotNull(await JobAlert.find(alert.id))
   })
 })
+
+test.group('Job alerts: unsubscribe', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('an unknown token shows a calm page', async ({ client }) => {
+    const page = await client.get('/alerts/unsubscribe/nothing-here').withInertia()
+    page.assertStatus(200)
+    page.assertInertiaPropsContains({ name: null })
+  })
+})
