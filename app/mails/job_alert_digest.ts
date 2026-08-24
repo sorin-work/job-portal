@@ -13,10 +13,11 @@ export default class JobAlertDigest extends BaseMail {
     private more: boolean
   ) {
     super()
+    const name = alert.name.length > 60 ? `${alert.name.slice(0, 59)}…` : alert.name
     this.subject =
       jobs.length === 1
-        ? `1 new job for ${alert.name}`
-        : `${jobs.length}${more ? '+' : ''} new jobs for ${alert.name}`
+        ? `1 new job for ${name}`
+        : `${jobs.length}${more ? '+' : ''} new jobs for ${name}`
   }
 
   prepare() {

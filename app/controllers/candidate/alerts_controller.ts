@@ -35,7 +35,7 @@ export default class AlertsController {
     const query = jobSearchQuery({ ...search, page: 1, sort: undefined })
     await JobAlert.create({
       userId: auth.user!.id,
-      name: data.name || describeSearch(search),
+      name: (data.name || describeSearch(search)).slice(0, 120),
       query,
       frequency: data.frequency,
     })
