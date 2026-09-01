@@ -8,9 +8,10 @@ type Question = { id: number; prompt: string; kind: 'text' | 'yes_no'; required:
 type Props = {
   job: { id: number; title: string; path: string; company: string; questions: Question[] }
   profileCv: { name: string; url: string } | null
+  profileComplete: boolean
 }
 
-export default function Apply({ job, profileCv }: Props) {
+export default function Apply({ job, profileCv, profileComplete }: Props) {
   const form = useForm<{
     coverLetter: string
     useProfileCv: boolean
@@ -46,6 +47,15 @@ export default function Apply({ job, profileCv }: Props) {
       <h1 className="mb-1 text-2xl font-semibold">Apply for {job.title}</h1>
       <p className="mb-6 text-slate-600">{job.company}</p>
 
+      {profileComplete ? null : (
+        <p className="mb-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Employers see your headline and phone number from your{' '}
+          <Link href="/profile" className="underline">
+            profile
+          </Link>
+          . Yours has none yet; you can still apply without them.
+        </p>
+      )}
       <form onSubmit={submit} className="space-y-6">
         <Card className="space-y-3">
           <h2 className="font-semibold">CV</h2>

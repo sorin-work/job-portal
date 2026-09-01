@@ -147,6 +147,7 @@ export default class ApplicationsController {
           required: q.required,
         })),
       },
+      profileComplete: !!(profile?.headline && profile?.phone),
       profileCv: profile?.cvPath
         ? { name: profile.cvName, url: cvUrl('profile', auth.user!.id) }
         : null,
