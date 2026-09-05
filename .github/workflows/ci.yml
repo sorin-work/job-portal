@@ -50,7 +50,8 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:unit
+      - run: npm run test:functional
       # Every migration has to undo itself.
       - name: Migrations roll back and forward
         run: |

@@ -13,7 +13,11 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p inertia/tsconfig.json",
-    "db:seed": "node ace db:seed"
+    "db:seed": "node ace db:seed",
+    "test:unit": "node ace test unit",
+    "test:functional": "node ace test functional",
+    "db:migrate": "node ace migration:run",
+    "db:fresh": "node ace migration:fresh --seed"
   },
   "imports": {
     "#controllers/*": "./app/controllers/*.js",
