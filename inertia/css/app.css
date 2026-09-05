@@ -45,3 +45,16 @@ body {
 .prose-job code {
   @apply rounded bg-slate-100 px-1 text-sm;
 }
+
+/* The application page prints without the navigation. */
+@media print {
+  header,
+  footer,
+  nav,
+  button {
+    display: none !important;
+  }
+  main {
+    max-width: none !important;
+  }
+}
