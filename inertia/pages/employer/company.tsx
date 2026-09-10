@@ -47,7 +47,15 @@ export default function CompanyPage(props: Props) {
 
   return (
     <AppLayout title="Company">
-      <h1 className="mb-6 text-2xl font-semibold">Company</h1>
+      <div className="mb-6 flex items-baseline justify-between">
+        <h1 className="text-2xl font-semibold">Company</h1>
+        <a
+          href={`/companies/${props.company.slug}`}
+          className="text-sm text-brand-700 hover:underline"
+        >
+          See the public page
+        </a>
+      </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
