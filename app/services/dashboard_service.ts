@@ -36,6 +36,7 @@ export async function companyCounts(companyId: number) {
     .from('jobs')
     .where('company_id', companyId)
     .where('status', 'published')
+    .whereNull('hidden_at')
     .where('expires_at', '<=', soon)
     .count('* as total')
     .first()
@@ -54,6 +55,13 @@ export async function companyCounts(companyId: number) {
     .orderBy('applicants', 'desc')
     .limit(5)
 
+  const hidden = await db
+    .from('jobs')
+    .where('company_id', companyId)
+    .whereNotNull('hidden_at')
+    .count('* as total')
+    .first()
+
   const toMap = (rows: Array<{ status: string; total: string | number }>) =>
     Object.fromEntries(rows.map((row) => [row.status, Number(row.total)]))
 
@@ -62,6 +70,7 @@ export async function companyCounts(companyId: number) {
     stages: toMap(stages),
     applicationsLastWeek: Number(lastWeek?.total ?? 0),
     expiringSoon: Number(expiringSoon?.total ?? 0),
+    hidden: Number(hidden?.total ?? 0),
     topJobs: topJobs.map((row) => ({
       id: row.id as number,
       title: row.title as string,

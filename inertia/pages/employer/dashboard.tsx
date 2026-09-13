@@ -10,6 +10,7 @@ type Props = {
     stages: Record<string, number>
     applicationsLastWeek: number
     expiringSoon: number
+    hidden: number
     topJobs: Array<{ id: number; title: string; applicants: number; newApplicants: number }>
   }
 }
@@ -57,6 +58,13 @@ export default function Dashboard({ company, counts }: Props) {
         <Stat label="Applications in the last 7 days" value={counts.applicationsLastWeek} />
         <Stat label="Adverts ending within 7 days" value={counts.expiringSoon} />
       </div>
+
+      {counts.hidden > 0 ? (
+        <p className="mt-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-900">
+          {counts.hidden === 1 ? 'One advert was' : `${counts.hidden} adverts were`} hidden by a
+          moderator. The owners got an email with the reason.
+        </p>
+      ) : null}
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <Card>
