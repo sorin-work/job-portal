@@ -62,9 +62,9 @@ export function companyMeta(company: Company, openJobs: number): PageMeta {
   }
 }
 
-export function jobListMeta(filtered: boolean, page: number): PageMeta {
+export function jobListMeta(filtered: boolean, page: number, tagName?: string | null): PageMeta {
   return {
-    title: 'Jobs',
+    title: tagName ? `${tagName} jobs` : 'Jobs',
     description: 'Open job adverts: search by words, location, remote work, seniority and salary.',
     canonical: absoluteUrl(page > 1 && !filtered ? `/jobs?page=${page}` : '/jobs'),
     // Every filter combination is its own address; only the plain list is

@@ -27,7 +27,7 @@ export default class JobsController {
           lastPage: result.lastPage,
         },
       },
-      { meta: jobListMeta(hasFilters(search), search.page) }
+      { meta: jobListMeta(hasFilters(search), search.page, tag?.name) }
     )
   }
 
