@@ -53,4 +53,5 @@ export const middleware = router.named({
   employer: () => import('#middleware/employer_middleware'),
   candidate: () => import('#middleware/candidate_middleware'),
   admin: () => import('#middleware/admin_middleware'),
+  noIndex: () => import('#middleware/no_index_middleware'),
 })

@@ -142,7 +142,7 @@ router
     router.post('/company/leave', [MembersController, 'leave'])
   })
   .prefix('/employer')
-  .use([middleware.auth(), middleware.employer()])
+  .use([middleware.noIndex(), middleware.auth(), middleware.employer()])
 
 router.get('/invitations/:token', [InvitationAcceptanceController, 'show']).as('invitations.show')
 router.post('/invitations/:token', [InvitationAcceptanceController, 'store'])
@@ -217,4 +217,4 @@ router
       .where('id', router.matchers.number())
   })
   .prefix('/admin')
-  .use([middleware.auth(), middleware.admin()])
+  .use([middleware.noIndex(), middleware.auth(), middleware.admin()])
