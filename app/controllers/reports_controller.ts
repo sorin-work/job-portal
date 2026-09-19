@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import Job from '#models/job'
 import JobReport from '#models/job_report'
+import db from '@adonisjs/lucid/services/db'
 import { reportValidator } from '#validators/report'
 import { parseJobRef } from '#domain/job_ref'
 
@@ -14,6 +15,15 @@ export default class ReportsController {
     const ref = parseJobRef(String(params.ref))
     const job = ref ? await Job.find(ref.id) : null
     if (!job || job.status === 'draft') return response.notFound()
+
+    const ownCompany = await db
+      .from('company_members')
+      .where({ user_id: auth.user!.id, company_id: job.companyId })
+      .first()
+    if (ownCompany) {
+      session.flash('error', 'This is an advert of your own company. Edit or close it instead.')
+      return response.redirect().back()
+    }
 
     const data = await request.validateUsing(reportValidator)
     const open = await JobReport.query()
