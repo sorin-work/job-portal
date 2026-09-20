@@ -16,6 +16,7 @@ import mail from '@adonisjs/mail/services/main'
 import User from '#models/user'
 import NewApplicationNotification from '#mails/new_application_notification'
 import ApplicationReceivedNotification from '#mails/application_received_notification'
+import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notification'
 import { STAGE_LABELS } from '#domain/pipeline'
 
 export default class ApplicationsController {
@@ -112,6 +113,22 @@ export default class ApplicationsController {
         { client: trx }
       )
     })
+
+    await application.load('job')
+    const team = await User.query()
+      .whereIn('id', (q) =>
+        q.from('company_members').where('company_id', application.job.companyId).select('user_id')
+      )
+      .select('email')
+    if (team.length) {
+      await mail.sendLater(
+        new ApplicationWithdrawnNotification(
+          team.map((member) => member.email),
+          application.job,
+          application.id
+        )
+      )
+    }
 
     session.flash(
       'success',

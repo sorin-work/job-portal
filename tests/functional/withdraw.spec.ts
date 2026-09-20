@@ -1,13 +1,17 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import ApplicationStatusChange from '#models/application_status_change'
+import mail from '@adonisjs/mail/services/main'
+import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notification'
 import { createApplication, createCompany, createJob, createUser } from '#tests/helpers'
 
 test.group('Candidate application page', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
+  group.each.teardown(() => mail.restore())
 
   test('a candidate withdraws and the history says so', async ({ client, assert }) => {
-    const { company } = await createCompany()
+    const { mails } = mail.fake()
+    const { company, owner } = await createCompany()
     const job = await createJob(company)
     const candidate = await createUser()
     const application = await createApplication(job, candidate, 'interview')
@@ -18,6 +22,7 @@ test.group('Candidate application page', (group) => {
     assert.isNotNull(application.withdrawnAt)
     const change = await ApplicationStatusChange.findByOrFail('application_id', application.id)
     assert.equal(change.fromStatus, 'interview')
+    mails.assertQueued(ApplicationWithdrawnNotification, (sent) => sent.message.hasTo(owner.email))
   })
 
   test('a decided application cannot be withdrawn', async ({ client, assert }) => {
