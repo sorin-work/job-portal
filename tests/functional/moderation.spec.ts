@@ -90,3 +90,16 @@ test.group('Moderation', (group) => {
     assert.isNull(job.hiddenAt)
   })
 })
+
+test.group('Private areas', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('employer and admin pages ask not to be indexed', async ({ client }) => {
+    const { owner } = await createCompany()
+    const admin = await createUser({ role: 'admin' })
+    const employer = await client.get('/employer').loginAs(owner)
+    employer.assertHeader('x-robots-tag', 'noindex, nofollow')
+    const moderation = await client.get('/admin/reports').loginAs(admin)
+    moderation.assertHeader('x-robots-tag', 'noindex, nofollow')
+  })
+})
