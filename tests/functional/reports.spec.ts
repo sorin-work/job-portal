@@ -41,3 +41,14 @@ test.group('Reporting adverts', (group) => {
     assert.lengthOf(await JobReport.all(), 0)
   })
 })
+
+test.group('Reporting own adverts', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test("a member cannot report their own company's advert", async ({ client, assert }) => {
+    const { company, owner } = await createCompany()
+    const job = await createJob(company)
+    await client.post(`${job.path}/report`).form({ reason: 'scam' }).withCsrfToken().loginAs(owner)
+    assert.lengthOf(await JobReport.all(), 0)
+  })
+})
