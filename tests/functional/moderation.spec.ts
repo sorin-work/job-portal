@@ -103,3 +103,18 @@ test.group('Private areas', (group) => {
     moderation.assertHeader('x-robots-tag', 'noindex, nofollow')
   })
 })
+
+test.group('Accounts list', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('admins search accounts by name or email', async ({ client, assert }) => {
+    const admin = await createUser({ role: 'admin' })
+    await createUser({ fullName: 'Findable Person', email: 'findable@example.com' })
+    const response = await client.get('/admin/users?q=findable').withInertia().loginAs(admin)
+    const props = response.inertiaProps as { users: Array<{ email: string }> }
+    assert.deepEqual(
+      props.users.map((u) => u.email),
+      ['findable@example.com']
+    )
+  })
+})
