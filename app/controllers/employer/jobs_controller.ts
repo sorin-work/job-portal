@@ -9,53 +9,9 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { jobValidator } from '#validators/job'
 import { renderMarkdown } from '#domain/markdown'
 import { slugify } from '#domain/slug'
-import { actionsFor, canDo, type JobAction } from '#domain/job_lifecycle'
+import { canDo, type JobAction } from '#domain/job_lifecycle'
+import { serializeForForm, serializeForList } from '#presenters/employer_job_presenter'
 import { ADVERT_DAYS, JOB_STATUSES, type JobStatus } from '#domain/job_options'
-
-function serializeForList(job: Job) {
-  return {
-    applicants: Number(job.$extras.applicants ?? 0),
-    newApplicants: Number(job.$extras.new_applicants ?? 0),
-    id: job.id,
-    title: job.title,
-    status: job.status,
-    location: job.location,
-    remotePolicy: job.remotePolicy,
-    publishedAt: job.publishedAt?.toISO() ?? null,
-    expiresAt: job.expiresAt?.toISO() ?? null,
-    updatedAt: (job.updatedAt ?? job.createdAt).toISO(),
-    path: job.path,
-    hidden: job.hiddenAt !== null,
-    actions: actionsFor(job.status),
-  }
-}
-
-function serializeForForm(job: Job) {
-  return {
-    id: job.id,
-    status: job.status,
-    title: job.title,
-    description: job.description,
-    location: job.location ?? '',
-    remotePolicy: job.remotePolicy,
-    employmentType: job.employmentType,
-    seniority: job.seniority,
-    salaryMin: job.salaryMin,
-    salaryMax: job.salaryMax,
-    salaryCurrency: job.salaryCurrency ?? '',
-    salaryPeriod: job.salaryPeriod ?? 'year',
-    advertDays: job.advertDays,
-    tags: job.tags.map((tag) => tag.name),
-    questions: job.questions.map((q) => ({
-      id: q.id,
-      prompt: q.prompt,
-      kind: q.kind,
-      required: q.required,
-    })),
-    path: job.path,
-    actions: actionsFor(job.status),
-  }
-}
 
 export default class JobsController {
   async index({ inertia, company, request }: HttpContext) {
