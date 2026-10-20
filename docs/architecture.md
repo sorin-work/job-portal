@@ -79,3 +79,39 @@ member of the company the application went to.
 
 Inertia form posts that hit a limit go back to the form with the message;
 other requests get a plain 429 with `Retry-After`.
+
+## Security
+
+- **CSRF**: shield checks a token on every POST, PUT and DELETE. Inertia
+  sends it from the `XSRF-TOKEN` cookie; the small `postJson` helper does
+  the same.
+- **Cookies**: the session cookie is `HttpOnly`, `SameSite=Lax` and
+  `Secure` in production (`COOKIE_SECURE=false` only for plain http such as
+  the local compose setup).
+- **Headers**: a content security policy in production (scripts from the
+  site itself with a nonce, no frames, forms only to the site), HSTS,
+  `X-Frame-Options: DENY`, `nosniff`, and `X-Robots-Tag: noindex` on the
+  employer and admin areas.
+- **Authorisation**: candidates, employers and admins each have their own
+  middleware. Employer controllers find every record through
+  `ctx.company`, so ids of another company are a 404. Admin routes answer
+  404 to everyone else.
+- **Markdown**: descriptions are rendered and sanitised on save; the page
+  shows the stored HTML only.
+- **Uploads**: PDF only, 5 MB, checked by the first bytes, stored under
+  names the app makes up, served as attachments behind signed links.
+
+## Audit log
+
+`audit(ctx, action, ...)` in `app/services/audit.ts` adds a row to
+`audit_logs` for employer and admin actions. The actions are listed in
+`app/domain/audit.ts`. Rows hold ids and short labels; note text, cover
+letters and CVs never go in. A failed write is logged and does not undo the
+action. Companies read their own rows on `/employer/activity`, admins all
+rows on `/admin/audit`.
+
+## Deleting an account
+
+`deleteAccount` in `app/services/account_deletion.ts` runs in one
+transaction and removes CV files after it commits. See
+[data-model.md](data-model.md#deleting-an-account) for what is kept.
