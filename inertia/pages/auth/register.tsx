@@ -37,7 +37,9 @@ export default function Register(props: { accountType: AccountType }) {
         />
         {title}
       </span>
-      <span className="mt-1 text-slate-600">{text}</span>
+      <span id={`account-${value}-text`} className="mt-1 text-slate-600">
+        {text}
+      </span>
     </label>
   )
 
