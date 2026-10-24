@@ -56,3 +56,24 @@ on the roadmap.
 
 `GET /healthz` answers `{"ok":true}` when the database answers, 503
 otherwise. The compose health check uses it.
+
+## Backups
+
+There is no backup service in the compose file. A dump of the database and
+a copy of the uploads volume, taken together, is enough:
+
+```bash
+docker compose exec -T db pg_dump -U jobportal -Fc job_portal > job_portal.dump
+docker run --rm -v job-portal_uploads:/data -v "$PWD":/backup alpine \
+  tar czf /backup/uploads.tgz -C /data .
+```
+
+Restore with `pg_restore --clean` into an empty database and unpack the
+archive into the volume before starting the app.
+
+## Demo data
+
+`SEED_DEMO=true` (the compose default) runs `database/seeders/demo_seeder`
+after the migrations. It does nothing once `demo@example.com` exists, so
+restarts keep your changes. `docker compose down -v` and a new start give a
+fresh copy. Turn it off for anything that is not a demo.
