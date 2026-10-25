@@ -31,6 +31,7 @@ export default function Register(props: { accountType: AccountType }) {
         <input
           type="radio"
           name="accountType"
+          aria-describedby={`account-${value}-text`}
           value={value}
           checked={form.data.accountType === value}
           onChange={() => form.setData('accountType', value)}
