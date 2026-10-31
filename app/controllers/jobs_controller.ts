@@ -97,6 +97,8 @@ export default class JobsController {
           ...serializeJobCard(job),
           descriptionHtml: job.descriptionHtml,
           status: job.status,
+          hidden: job.hiddenAt !== null,
+          hiddenReason: job.hiddenReason,
           isOpen: job.isOpen,
           expiresAt: job.expiresAt?.toISO() ?? null,
           saved,
