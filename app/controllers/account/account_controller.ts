@@ -58,7 +58,7 @@ export default class AccountController {
     if (membership) {
       await audit(ctx, 'member.delete_account', {
         companyId: membership.companyId,
-        meta: { email: user.email },
+        formerActor: { email: user.email, role: user.role },
       })
     }
     await auth.use('web').logout()

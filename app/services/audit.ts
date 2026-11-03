@@ -12,14 +12,21 @@ type Subject = { type: string; id: number }
 export async function audit(
   ctx: HttpContext,
   action: AuditAction,
-  options: { companyId?: number | null; subject?: Subject; meta?: Record<string, unknown> } = {}
+  options: {
+    companyId?: number | null
+    subject?: Subject
+    meta?: Record<string, unknown>
+    // For actions whose actor no longer exists, such as a deleted account:
+    // the email is kept, the id would break the foreign key.
+    formerActor?: { email: string; role: string }
+  } = {}
 ) {
-  const actor = ctx.auth?.user
+  const actor = options.formerActor ? null : ctx.auth?.user
   try {
     await AuditLog.create({
       actorId: actor?.id ?? null,
-      actorEmail: actor?.email ?? null,
-      actorRole: actor?.role ?? null,
+      actorEmail: options.formerActor?.email ?? actor?.email ?? null,
+      actorRole: options.formerActor?.role ?? actor?.role ?? null,
       companyId: options.companyId ?? null,
       action,
       subjectType: options.subject?.type ?? null,
