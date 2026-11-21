@@ -8,7 +8,8 @@ suspend companies.
 I built it as a complete, working example of a small hiring product: real
 accounts and email, file uploads, search, a pipeline and the dull parts
 (moderation, rate limits, an audit log, deleting your data) that a real one
-needs.
+needs. What it does not do yet, and what I would add next, is in
+[ROADMAP.md](ROADMAP.md).
 
 ## Features
 
