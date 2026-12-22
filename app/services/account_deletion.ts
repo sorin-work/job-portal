@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
 import User from '#models/user'
+import Tag from '#models/tag'
 import CompanyMember from '#models/company_member'
 import { deleteCv } from '#services/cv_storage'
 
@@ -14,8 +15,9 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  *
  * Candidates: every application stays as an anonymous row, so the company's
  * counts and history still add up, but the name, contact details, headline,
- * cover letter, answers and CV are removed. Profile, saved jobs and alerts
- * go with the account. Notes and ratings the company wrote are kept; they
+ * profile copy, cover letter, answers and CV are removed. Profile, skills,
+ * experience, education, saved jobs and alerts go with the account, and so
+ * do the tags that only their skills used. Notes and ratings the company wrote are kept; they
  * are the company's records (see the roadmap).
  *
  * Employers: the company stays with its other members. The last owner of a
@@ -28,9 +30,13 @@ export async function deleteAccount(user: User) {
   }
 
   const files: string[] = []
+  const skillTags: number[] = []
 
   await db.transaction(async (trx) => {
     if (user.isCandidate) {
+      // Changes to the profile lock this row too, so no skill is added while
+      // its tag is being cleaned up.
+      await trx.from('users').where('id', user.id).forUpdate().select('id')
       const applications = await trx
         .from('applications')
         .where('candidate_id', user.id)
@@ -48,6 +54,7 @@ export async function deleteAccount(user: User) {
           candidate_email: null,
           candidate_phone: null,
           candidate_headline: null,
+          profile_snapshot: null,
           cover_letter: null,
           cv_path: null,
           cv_name: null,
@@ -58,6 +65,9 @@ export async function deleteAccount(user: User) {
 
       const profile = await trx.from('candidate_profiles').where('user_id', user.id).first()
       if (profile?.cv_path) files.push(profile.cv_path)
+
+      const skills = await trx.from('candidate_skills').where('user_id', user.id).select('tag_id')
+      skillTags.push(...skills.map((row) => row.tag_id as number))
     }
 
     if (user.isEmployer) {
@@ -84,6 +94,7 @@ export async function deleteAccount(user: User) {
     }
 
     await trx.from('users').where('id', user.id).delete()
+    await Tag.deleteUnused(skillTags, trx)
   })
 
   for (const key of files) {

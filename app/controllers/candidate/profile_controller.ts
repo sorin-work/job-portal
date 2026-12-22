@@ -5,6 +5,7 @@ import { cvValidator, profileValidator } from '#validators/profile'
 import { CvRejected, deleteCv, storeCv } from '#services/cv_storage'
 import { cvUrl } from '#services/cv_links'
 import { cleanPdfName } from '#domain/pdf'
+import { loadStructuredProfile, skillSuggestions } from '#services/profile_service'
 
 export default class ProfileController {
   async show({ inertia, auth }: HttpContext) {
@@ -26,6 +27,8 @@ export default class ProfileController {
             url: cvUrl('profile', user.id),
           }
         : null,
+      structured: await loadStructuredProfile(user.id),
+      skillSuggestions: await skillSuggestions(),
     })
   }
 
