@@ -85,4 +85,13 @@ export default await Env.create(new URL('../', import.meta.url), {
   IDENTITY_MOCK_IN_PRODUCTION: Env.schema.boolean.optional(),
   STRIPE_SECRET_KEY: Env.schema.string.optional(),
   STRIPE_IDENTITY_WEBHOOK_SECRET: Env.schema.string.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Coding exercises: off without a runner. The names are in
+  | app/services/code_runner/registry.ts
+  |----------------------------------------------------------
+  */
+  CODE_RUNNER: Env.schema.string.optional(),
+  CODE_RUNNER_SOCKET: Env.schema.string.optional(),
 })
