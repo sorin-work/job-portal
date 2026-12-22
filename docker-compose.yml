@@ -57,6 +57,8 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_TIMEOUT: ${LLM_TIMEOUT:-}
       LLM_THINKING_TOKENS: ${LLM_THINKING_TOKENS:-}
+      # The worker service does it.
+      WORKER_IN_WEB: 'false'
       # Identity checks, off unless set: see docs/identity.md.
       IDENTITY_PROVIDER: ${IDENTITY_PROVIDER:-}
       IDENTITY_MOCK_IN_PRODUCTION: ${IDENTITY_MOCK_IN_PRODUCTION:-false}
@@ -83,14 +85,14 @@ services:
       start_period: 30s
       retries: 5
 
-  # Expires old adverts, sends job alert emails and has interviews scored.
-  scheduler:
+  # Expires old adverts and queues alert emails and interviews to score.
+  scheduler: &scheduler
     build: .
     image: job-portal-app:local
     init: true
     restart: unless-stopped
     command: ['node', 'ace', 'scheduler:work']
-    environment:
+    environment: &background
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 3333
@@ -126,6 +128,19 @@ services:
     depends_on:
       app:
         condition: service_healthy
+
+  # Sends the emails, reads CVs and scores interviews: docs/background-jobs.md.
+  worker:
+    <<: *scheduler
+    command: ['node', 'ace', 'background:work']
+    environment:
+      <<: *background
+      # Jobs that may ask one AI model at once.
+      LLM_PARALLEL: ${LLM_PARALLEL:-}
+    # For what it has begun: after 20 seconds it leaves the rest to the next one.
+    stop_grace_period: 30s
+    volumes:
+      - uploads:/app/storage
 
 volumes:
   db-data:
