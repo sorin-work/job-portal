@@ -173,6 +173,8 @@ docs/            architecture, routes, data model, operations
 - [docs/api.md](docs/api.md): every route
 - [docs/data-model.md](docs/data-model.md): tables and what deleting an
   account does to them
+- [docs/work-preferences.md](docs/work-preferences.md): availability, minimum
+  pay and who sees it
 - [docs/operations.md](docs/operations.md): services, scheduler, files,
   email, backups, demo data
 - [docs/llm.md](docs/llm.md): connecting a language model, and using it from

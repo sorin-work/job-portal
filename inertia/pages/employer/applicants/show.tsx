@@ -4,7 +4,10 @@ import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card, TextArea, cx } from '~/components/ui'
 import ProfileCopy, { type ProfileCopyData } from '~/components/profile_copy'
 import StatusBadge from '~/components/status_badge'
+import { ApplicantPreferences } from '~/components/work_preferences'
 import { STAGE_LABELS } from '@domain/pipeline'
+import type { SharedPreferences } from '@domain/availability'
+import type { SalaryPeriod } from '@domain/job_options'
 
 type Status = keyof typeof STAGE_LABELS
 
@@ -16,6 +19,7 @@ export type ApplicationDetail = {
   phone: string | null
   headline: string | null
   coverLetter: string | null
+  preferences: SharedPreferences | null
   createdAt: string
   withdrawnAt: string | null
   anonymised: boolean
@@ -122,7 +126,7 @@ function Notes(props: { application: ApplicationDetail }) {
 
 type Props = {
   application: ApplicationDetail
-  job: { id: number; title: string }
+  job: { id: number; title: string; salaryPeriod: SalaryPeriod | null }
 }
 
 export default function ApplicantShow({ application, job }: Props) {
@@ -288,6 +292,12 @@ export default function ApplicantShow({ application, job }: Props) {
               ) : null}
             </dl>
           </Card>
+          {application.anonymised ? null : (
+            <ApplicantPreferences
+              preferences={application.preferences}
+              salaryPeriod={job.salaryPeriod}
+            />
+          )}
           <Card>
             <h2 className="mb-3 font-semibold">History</h2>
             <ol className="space-y-2 text-sm">

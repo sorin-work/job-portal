@@ -18,8 +18,14 @@ export default function Privacy() {
           </li>
           <li>
             When you apply, the company gets a copy of your name, email, phone, headline, skills,
-            experience, education, CV, cover letter and answers. That copy stays the same if you
-            edit your profile later.
+            experience, education, CV, cover letter and answers, and the availability and work
+            preferences you leave in the form. That copy stays the same if you edit your profile
+            later.
+          </li>
+          <li>
+            Your minimum pay is private unless you choose to share it. While it is private it is not
+            part of the application, and no company can see it, filter by it or tell that you
+            entered one.
           </li>
           <li>
             The company's team can write notes and give ratings. You do not see those, but they are
@@ -30,10 +36,10 @@ export default function Privacy() {
             withdrew.
           </li>
           <li>
-            Deleting your account removes your profile, CV files, saved jobs and alerts, and removes
-            your details, the copy of your profile, CV, cover letter and answers from every
-            application. The company keeps only that an anonymous application existed and how far it
-            went.
+            Deleting your account removes your profile, work preferences, CV files, saved jobs and
+            alerts, and removes your details, the copy of your profile, CV, cover letter, answers
+            and preferences from every application. The company keeps only that an anonymous
+            application existed and how far it went.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>

@@ -50,6 +50,7 @@ Need a candidate account. Applying also needs a confirmed email.
 | ------ | ---------------------------- | ------------------------------------------------------------- |
 | GET    | `/profile`                   | Profile and CV                                                |
 | PUT    | `/profile`                   | Save the profile                                              |
+| PUT    | `/profile/preferences`       | Save availability and work preferences                        |
 | POST   | `/profile/cv`                | Upload a PDF (field `cv`, 5 MB)                               |
 | DELETE | `/profile/cv`                | Remove the CV                                                 |
 | POST   | `/profile/skills`            | Add: `name`, `level` 1 to 4, `years`                          |
@@ -70,6 +71,8 @@ Need a candidate account. Applying also needs a confirmed email.
 `PUT` and `DELETE` on `/profile/skills/:id`, `/profile/experience/:id` and
 `/profile/education/:id` change and remove an entry. The fields are in
 [structured-profile.md](structured-profile.md).
+The apply form can also send `preferences[...]`; see
+[work-preferences.md](work-preferences.md).
 
 ## Employers
 
@@ -101,6 +104,9 @@ the member's company; another company's ids answer 404.
 | DELETE | `/employer/company/members/:id`          | Remove a member (owners)      |
 | POST   | `/employer/company/leave`                | Leave the company             |
 | GET    | `/employer/activity`                     | The company's audit log       |
+
+The applicant list also takes `?q=` (name), `?start_by=` (a date) and
+`?min_hours=`; see [work-preferences.md](work-preferences.md).
 
 ## Admins
 

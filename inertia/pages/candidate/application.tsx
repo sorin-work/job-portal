@@ -3,6 +3,8 @@ import AppLayout from '~/layouts/app_layout'
 import { Button, Card } from '~/components/ui'
 import ProfileCopy, { type ProfileCopyData } from '~/components/profile_copy'
 import StatusBadge from '~/components/status_badge'
+import { PreferenceList } from '~/components/work_preferences'
+import type { SharedPreferences } from '@domain/availability'
 
 type Props = {
   application: {
@@ -11,6 +13,7 @@ type Props = {
     statusLabel: string
     createdAt: string
     coverLetter: string | null
+    preferences: SharedPreferences | null
     cv: { name: string; url: string } | null
     profile: ProfileCopyData | null
     answers: Array<{ prompt: string; answer: string }>
@@ -64,6 +67,11 @@ export default function CandidateApplication({ application }: Props) {
                   </div>
                 ))}
               </dl>
+            ) : null}
+            {application.preferences ? (
+              <div className="mt-4">
+                <PreferenceList preferences={application.preferences} />
+              </div>
             ) : null}
           </Card>
           {application.profile ? (

@@ -4,12 +4,15 @@ import AppLayout from '~/layouts/app_layout'
 import ProfileSections from '~/components/profile_sections'
 import { Button, Card, Field, TextArea, TextInput } from '~/components/ui'
 import type { StructuredProfile } from '@domain/profile'
+import { WorkPreferencesForm } from '~/components/work_preferences'
+import type { PreferenceAnswers } from '@domain/availability'
 
 type Props = {
   profile: { fullName: string; headline: string; location: string; phone: string; summary: string }
   cv: { name: string; size: number; uploadedAt: string | null; url: string } | null
   structured: StructuredProfile
   skillSuggestions: string[]
+  preferences: { openToWork: boolean; answers: PreferenceAnswers | null }
 }
 
 function CvCard(props: { cv: Props['cv'] }) {
@@ -150,6 +153,7 @@ export default function ProfilePage(props: Props) {
       </Card>
       <CvCard cv={props.cv} />
       <ProfileSections profile={props.structured} suggestions={props.skillSuggestions} />
+      <WorkPreferencesForm preferences={props.preferences} />
     </AppLayout>
   )
 }

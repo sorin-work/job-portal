@@ -5,6 +5,13 @@ import Application from '#models/application'
 import ApplicationAnswer from '#models/application_answer'
 import ApplicationStatusChange from '#models/application_status_change'
 import CandidateProfile from '#models/candidate_profile'
+import CandidatePreference from '#models/candidate_preference'
+import {
+  serializeOwnPreferences,
+  serializeSharedPreferences,
+} from '#presenters/availability_presenter'
+import { toAnswers } from '#validators/work_preferences'
+import { sharedPreferences } from '#domain/availability'
 import { applicationValidator } from '#validators/application'
 import { parseJobRef } from '#domain/job_ref'
 import { checkAnswers } from '#domain/screening'
@@ -64,6 +71,7 @@ export default class ApplicationsController {
         statusLabel: STAGE_LABELS[application.status],
         createdAt: application.createdAt.toISO(),
         coverLetter: application.coverLetter,
+        preferences: serializeSharedPreferences(application.preferences),
         cv: application.cvPath
           ? { name: application.cvName ?? 'cv.pdf', url: cvUrl('application', application.id) }
           : null,
@@ -161,6 +169,12 @@ export default class ApplicationsController {
         title: job.title,
         path: job.path,
         company: job.company.name,
+        salary: {
+          min: job.salaryMin,
+          max: job.salaryMax,
+          currency: job.salaryCurrency,
+          period: job.salaryPeriod,
+        },
         questions: job.questions.map((q) => ({
           id: q.id,
           prompt: q.prompt,
@@ -172,6 +186,7 @@ export default class ApplicationsController {
       profileCv: profile?.cvPath
         ? { name: profile.cvName, url: cvUrl('profile', auth.user!.id) }
         : null,
+      preferences: serializeOwnPreferences(await CandidatePreference.find(auth.user!.id)).answers,
     })
   }
 
@@ -244,6 +259,8 @@ export default class ApplicationsController {
             coverLetter: data.coverLetter ?? null,
             cvPath: cv.key,
             cvName: cv.name,
+            // What was in the form, never the profile: only that is confirmed.
+            preferences: data.preferences ? sharedPreferences(toAnswers(data.preferences)) : null,
             status: 'new',
           },
           { client: trx }

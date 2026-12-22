@@ -1,5 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import CandidateProfile from '#models/candidate_profile'
+import CandidatePreference from '#models/candidate_preference'
+import { serializeOwnPreferences } from '#presenters/availability_presenter'
 import { DateTime } from 'luxon'
 import { cvValidator, profileValidator } from '#validators/profile'
 import { CvRejected, deleteCv, storeCv } from '#services/cv_storage'
@@ -29,6 +31,7 @@ export default class ProfileController {
         : null,
       structured: await loadStructuredProfile(user.id),
       skillSuggestions: await skillSuggestions(),
+      preferences: serializeOwnPreferences(await CandidatePreference.find(user.id)),
     })
   }
 
