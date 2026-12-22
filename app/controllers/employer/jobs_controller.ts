@@ -11,6 +11,7 @@ import { renderMarkdown } from '#domain/markdown'
 import { slugify } from '#domain/slug'
 import { canDo, type JobAction } from '#domain/job_lifecycle'
 import { serializeForForm, serializeForList } from '#presenters/employer_job_presenter'
+import { identityProvider } from '#services/identity/registry'
 import { ADVERT_DAYS, JOB_STATUSES, type JobStatus } from '#domain/job_options'
 
 export default class JobsController {
@@ -46,7 +47,10 @@ export default class JobsController {
   }
 
   async create({ inertia }: HttpContext) {
-    return inertia.render('employer/jobs/form', { job: null })
+    return inertia.render('employer/jobs/form', {
+      job: null,
+      identityChecks: identityProvider() !== null,
+    })
   }
 
   async store(ctx: HttpContext) {
@@ -92,7 +96,10 @@ export default class JobsController {
     const job = await this.findJob(company.id, params.id)
     await job.load('tags')
     await job.load('questions')
-    return inertia.render('employer/jobs/form', { job: serializeForForm(job) })
+    return inertia.render('employer/jobs/form', {
+      job: serializeForForm(job),
+      identityChecks: identityProvider() !== null,
+    })
   }
 
   async update(ctx: HttpContext) {
@@ -217,6 +224,7 @@ export default class JobsController {
           salaryPeriod: original.salaryPeriod,
           tagsText: original.tagsText,
           advertDays: original.advertDays,
+          asksIdentity: original.asksIdentity,
           status: 'draft',
         },
         { client: trx }
@@ -331,6 +339,9 @@ export default class JobsController {
       salaryCurrency: hasSalary ? (data.salaryCurrency ?? null) : null,
       salaryPeriod: hasSalary ? (data.salaryPeriod ?? 'year') : null,
       advertDays: data.advertDays ?? ADVERT_DAYS.default,
+      // The form leaves it out while identity checks are off; the choice
+      // stays for when they are back.
+      ...(data.asksIdentity === undefined ? {} : { asksIdentity: data.asksIdentity }),
     }
   }
 }

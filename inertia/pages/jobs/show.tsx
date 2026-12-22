@@ -13,6 +13,7 @@ type Props = {
     hidden: boolean
     hiddenReason: string | null
     isOpen: boolean
+    asksIdentity: boolean
     expiresAt: string | null
     saved: boolean
     applicationId: number | null
@@ -164,6 +165,12 @@ export default function JobShow({ job }: Props) {
                   Apply now
                 </Link>
               )
+            ) : null}
+            {job.asksIdentity && job.isOpen ? (
+              <p className="mb-3 text-sm text-slate-600">
+                {job.company.name} would like applicants to have their identity verified. You can
+                apply without it.
+              </p>
             ) : null}
             {user?.role === 'candidate' && job.isOpen ? (
               <button

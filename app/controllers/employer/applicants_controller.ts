@@ -13,6 +13,8 @@ import { escapeLike } from '#services/job_search_service'
 import { toCsv } from '#domain/csv'
 import { STAGE_LABELS } from '#domain/pipeline'
 import { slugify } from '#domain/slug'
+import { identityProvider } from '#services/identity/registry'
+import { identityBadgeFor } from '#services/identity/verification_service'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -91,6 +93,7 @@ export default class ApplicantsController {
         answers: application.answers
           .sort((a, b) => a.question.position - b.question.position)
           .map((answer) => ({ prompt: answer.question.prompt, answer: answer.answer })),
+        identity: await identityBadgeFor(application.candidateId, application.candidateName),
         moves: movesFrom(application.status),
         notes: application.notes.map((note) => ({
           id: note.id,
@@ -115,7 +118,11 @@ export default class ApplicantsController {
           at: change.createdAt.toISO(),
         })),
       },
-      job: { id: application.job.id, title: application.job.title },
+      job: {
+        id: application.job.id,
+        title: application.job.title,
+        asksIdentity: application.job.asksIdentity && identityProvider() !== null,
+      },
     })
   }
 
