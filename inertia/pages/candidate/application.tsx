@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
 import { Button, Card } from '~/components/ui'
+import ProfileCopy, { type ProfileCopyData } from '~/components/profile_copy'
 import StatusBadge from '~/components/status_badge'
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
     createdAt: string
     coverLetter: string | null
     cv: { name: string; url: string } | null
+    profile: ProfileCopyData | null
     answers: Array<{ prompt: string; answer: string }>
     history: Array<{ id: number; label: string; at: string }>
     canWithdraw: boolean
@@ -64,6 +66,15 @@ export default function CandidateApplication({ application }: Props) {
               </dl>
             ) : null}
           </Card>
+          {application.profile ? (
+            <Card>
+              <h2 className="mb-1 font-semibold">Your profile when you applied</h2>
+              <p className="mb-3 text-xs text-slate-500">
+                The employer keeps seeing this copy if you change your profile.
+              </p>
+              <ProfileCopy profile={application.profile} />
+            </Card>
+          ) : null}
         </div>
         <aside className="space-y-6">
           <Card>

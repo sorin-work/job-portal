@@ -13,6 +13,7 @@ import { escapeLike } from '#services/job_search_service'
 import { toCsv } from '#domain/csv'
 import { STAGE_LABELS } from '#domain/pipeline'
 import { slugify } from '#domain/slug'
+import { serializeProfileCopy } from '#presenters/profile_presenter'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -88,6 +89,7 @@ export default class ApplicantsController {
         cv: application.cvPath
           ? { name: application.cvName ?? 'cv.pdf', url: cvUrl('application', application.id) }
           : null,
+        profile: serializeProfileCopy(application),
         answers: application.answers
           .sort((a, b) => a.question.position - b.question.position)
           .map((answer) => ({ prompt: answer.question.prompt, answer: answer.answer })),

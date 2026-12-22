@@ -147,8 +147,9 @@ export default function Apply({ job, profileCv, profileComplete }: Props) {
         ) : null}
 
         <p className="text-xs text-slate-500">
-          {job.company} sees your name, email, phone, headline, CV, cover letter and answers. You
-          can withdraw the application later.
+          {job.company} sees your name, email, phone, headline, CV, cover letter and answers, and
+          the skills, experience and education from your profile as they are now. You can withdraw
+          the application later.
         </p>
         <Button disabled={form.processing}>Send application</Button>
       </form>

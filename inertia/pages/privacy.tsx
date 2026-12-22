@@ -11,10 +11,15 @@ export default function Privacy() {
         </p>
         <h2 className="pt-2 text-lg font-semibold">Candidates</h2>
         <ul className="list-disc space-y-1 pl-6">
-          <li>Your profile and CV are not public. Nobody can search for candidates.</li>
           <li>
-            When you apply, the company gets a copy of your name, email, phone, headline, CV, cover
-            letter and answers. That copy stays the same if you edit your profile later.
+            Your profile (with your skills, experience and education) and CV are not public. Nobody
+            can search for candidates, and a skill only you wrote is not shown or suggested to
+            anyone else.
+          </li>
+          <li>
+            When you apply, the company gets a copy of your name, email, phone, headline, skills,
+            experience, education, CV, cover letter and answers. That copy stays the same if you
+            edit your profile later.
           </li>
           <li>
             The company's team can write notes and give ratings. You do not see those, but they are
@@ -26,8 +31,9 @@ export default function Privacy() {
           </li>
           <li>
             Deleting your account removes your profile, CV files, saved jobs and alerts, and removes
-            your details, CV, cover letter and answers from every application. The company keeps
-            only that an anonymous application existed and how far it went.
+            your details, the copy of your profile, CV, cover letter and answers from every
+            application. The company keeps only that an anonymous application existed and how far it
+            went.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>

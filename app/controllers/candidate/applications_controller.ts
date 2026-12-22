@@ -9,6 +9,9 @@ import { applicationValidator } from '#validators/application'
 import { parseJobRef } from '#domain/job_ref'
 import { checkAnswers } from '#domain/screening'
 import { cleanPdfName } from '#domain/pdf'
+import { makeSnapshot } from '#domain/profile'
+import { loadStructuredProfile } from '#services/profile_service'
+import { serializeProfileCopy } from '#presenters/profile_presenter'
 import { CvRejected, copyCv, deleteCv, storeCv } from '#services/cv_storage'
 import { cvUrl } from '#services/cv_links'
 import { DateTime } from 'luxon'
@@ -64,6 +67,7 @@ export default class ApplicationsController {
         cv: application.cvPath
           ? { name: application.cvName ?? 'cv.pdf', url: cvUrl('application', application.id) }
           : null,
+        profile: serializeProfileCopy(application),
         answers: application.answers
           .sort((a, b) => a.question.position - b.question.position)
           .map((answer) => ({ prompt: answer.question.prompt, answer: answer.answer })),
@@ -236,6 +240,7 @@ export default class ApplicationsController {
             candidateEmail: user.email,
             candidatePhone: profile?.phone ?? null,
             candidateHeadline: profile?.headline ?? null,
+            profileSnapshot: makeSnapshot(await loadStructuredProfile(user.id, trx)),
             coverLetter: data.coverLetter ?? null,
             cvPath: cv.key,
             cvName: cv.name,
