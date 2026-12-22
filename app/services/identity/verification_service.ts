@@ -41,14 +41,24 @@ export async function startVerification(
 
     const state = await provider.readSession(check.providerSessionId)
     const recorded = await record(check.id, state, 'provider')
-    if (state.url) {
+    const url =
+      state.url ??
+      (state.status === 'pending' ? await provider.resumeSession?.(check.providerSessionId) : null)
+    if (url) {
       await IdentityVerification.query()
         .where('id', check.id)
         .whereIn('status', [...OPEN_IDENTITY_STATUSES])
         .update({ status: 'pending', reason: null, updated_at: new Date() })
-      return state.url
+      return url
     }
     if (!recorded || ['processing', 'verified'].includes(recorded.check.status)) return null
+    if (recorded.check.status === 'failed') {
+      // Over for good at this provider, so the next try needs a new session.
+      await IdentityVerification.query()
+        .where('id', check.id)
+        .where('status', 'failed')
+        .update({ status: 'cancelled', reason: null, updated_at: new Date() })
+    }
   }
   throw new IdentityProviderError(`${provider.name}: no usable session`)
 }

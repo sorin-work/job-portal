@@ -48,7 +48,7 @@ needs. What it does not do yet, and what I would add next, is in
 - **Profiles**: skills, experience and education, filled in from the CV if
   the candidate wants, with every suggestion ticked or not before it is
   saved; availability, minimum pay (private unless shared) and preferences
-- **Identity checks**: optional, at Stripe Identity or a provider you add; no
+- **Identity checks**: optional, at Stripe Identity, Persona or a provider you add; no
   document or photo is stored here
 - **Matching**: how well the skills and years on a profile fit what an advert
   asks for, worked out without a model and shown with its reasons; a sorted
@@ -129,11 +129,11 @@ Read from the environment (and `.env` in development):
 | `STORAGE_PATH`              | `./storage`                 | Where CV files are kept, outside `public/`                   |
 | `LIMITER_STORE`             | `database`                  | Rate limit counters; `memory` in tests                       |
 | `LLM_MODEL` and `LLM_*`     | (none)                      | A language model, see [docs/llm.md](docs/llm.md)             |
-| `IDENTITY_PROVIDER`         | (none)                      | `stripe` or `mock`; unset hides identity checks everywhere   |
+| `IDENTITY_PROVIDER`         | (none)                      | `stripe`, `persona` or `mock`; unset hides identity checks   |
 | `SEED_DEMO`                 | `false` (`true` in compose) | Docker only: seed the demo data on start                     |
 | `RUN_MIGRATIONS`            | `true`                      | Docker only: run migrations on start                         |
 
-`STRIPE_SECRET_KEY`, `STRIPE_IDENTITY_WEBHOOK_SECRET` and
+`STRIPE_SECRET_KEY`, `STRIPE_IDENTITY_WEBHOOK_SECRET`, `PERSONA_*` and
 `IDENTITY_MOCK_IN_PRODUCTION` belong to identity checks and are explained
 in [docs/identity.md](docs/identity.md).
 

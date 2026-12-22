@@ -2,6 +2,7 @@ import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 import type { IdentityProvider } from '#services/identity/provider'
 import MockIdentity from '#services/identity/mock'
+import PersonaIdentity from '#services/identity/persona'
 import StripeIdentity from '#services/identity/stripe'
 
 /**
@@ -14,10 +15,24 @@ const PROVIDERS: Record<string, () => IdentityProvider> = {
       secretKey: required('STRIPE_SECRET_KEY'),
       webhookSecret: required('STRIPE_IDENTITY_WEBHOOK_SECRET'),
     }),
+  persona: () =>
+    new PersonaIdentity({
+      apiKey: required('PERSONA_API_KEY'),
+      templateId: required('PERSONA_TEMPLATE_ID'),
+      webhookSecret: required('PERSONA_WEBHOOK_SECRET'),
+      completedIsVerified: env.get('PERSONA_COMPLETED_IS_VERIFIED') ?? false,
+    }),
   mock: () => new MockIdentity({ secret: `identity-mock:${env.get('APP_KEY')}` }),
 }
 
-function required(name: 'STRIPE_SECRET_KEY' | 'STRIPE_IDENTITY_WEBHOOK_SECRET') {
+function required(
+  name:
+    | 'STRIPE_SECRET_KEY'
+    | 'STRIPE_IDENTITY_WEBHOOK_SECRET'
+    | 'PERSONA_API_KEY'
+    | 'PERSONA_TEMPLATE_ID'
+    | 'PERSONA_WEBHOOK_SECRET'
+) {
   const value = env.get(name)
   if (!value) throw new Error(`IDENTITY_PROVIDER needs ${name} to be set as well.`)
   return value

@@ -129,12 +129,60 @@ The operator of a site also needs a privacy notice of their own that names
 Stripe, and may have to offer another way to people who do not want their
 face checked; ask someone who knows the law where you are.
 
+## Setting up Persona
+
+Written from [Persona's documentation](https://docs.withpersona.com) for API
+version 2026-09-29. Like the Stripe adapter it was tested against a local
+server only: go through it once in the sandbox before switching it on. The
+sandbox checks nobody, it lets you choose the outcome, so never use its key
+on a site with real people.
+
+1. Make an inquiry template that asks for a government ID and a selfie. The
+   name we compare comes from the ID check; without a passed one there is no
+   badge, whatever the inquiry says.
+2. Add a workflow that approves an inquiry when its checks passed and
+   declines it otherwise. "Completed" at Persona means that the person
+   reached the last screen, so it shows as "being checked" here until the
+   inquiry is approved. Only if your template lets nobody reach that screen
+   without passing, set `PERSONA_COMPLETED_IS_VERIFIED=true` and skip the
+   workflow.
+3. Allow the domain of your site for redirects in the template's settings.
+4. Add a webhook for `https://<your site>/webhooks/identity/persona`, API
+   version 2026-09-29, with the events `inquiry.completed`,
+   `inquiry.approved`, `inquiry.declined`, `inquiry.marked-for-review`,
+   `inquiry.failed` and `inquiry.expired`. We read the event name and the
+   inquiry's id only, so put everything else on its attribute blocklist,
+   above all `fields`, and leave related objects out.
+5. Set the variables for the app and the scheduler and restart both:
+
+   ```bash
+   IDENTITY_PROVIDER=persona
+   PERSONA_API_KEY=...          # create, read and redact inquiries
+   PERSONA_TEMPLATE_ID=itmpl_...
+   PERSONA_WEBHOOK_SECRET=...   # of the webhook above
+   ```
+
+Differences to Stripe:
+
+- An inquiry that failed or was declined is over, so "Try again" starts a
+  new one, which may cost again. An unfinished one is continued with a new
+  link; it expires after 24 hours unless the template says otherwise.
+- Persona gives no reason we could pass on, so the candidate reads the
+  general one.
+- Persona adds what the person entered to the address it sends the browser
+  back to. The app ignores it and redirects at once, but a proxy in front of
+  it may log addresses: leave the query of `/profile/identity/return` out
+  there.
+- By default Persona makes an account per person that outlives the inquiry.
+  We switch that off, so that deleting the inquiry deletes everything.
+
 ## Adding a provider
 
 1. Write `app/services/identity/<name>.ts` with a class that implements
    `IdentityProvider` from `provider.ts`: `createSession`, `readSession`,
    `parseWebhook` and `redactSession`. The comments there are the contract.
    Map the provider's error codes to the reasons in `app/domain/identity.ts`.
+   `resumeSession` is only for providers that make a new link on request.
    `checkSignature` in `signature.ts` does the `t=...,v1=...` scheme, which
    several providers use.
 2. Add one line to `PROVIDERS` in `app/services/identity/registry.ts`.

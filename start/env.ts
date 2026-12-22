@@ -85,4 +85,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   IDENTITY_MOCK_IN_PRODUCTION: Env.schema.boolean.optional(),
   STRIPE_SECRET_KEY: Env.schema.string.optional(),
   STRIPE_IDENTITY_WEBHOOK_SECRET: Env.schema.string.optional(),
+  PERSONA_API_KEY: Env.schema.string.optional(),
+  PERSONA_TEMPLATE_ID: Env.schema.string.optional(),
+  PERSONA_WEBHOOK_SECRET: Env.schema.string.optional(),
+  PERSONA_COMPLETED_IS_VERIFIED: Env.schema.boolean.optional(),
 })

@@ -12,7 +12,7 @@ on my machine; there are no releases on a registry.
   is saved without a tick
 - Availability, minimum pay and work preferences; the minimum pay is private
   unless shared
-- An optional identity check at Stripe
+- An optional identity check at Stripe or Persona
 - A "For you" page with the adverts that fit best
 - A talent pool, off until switched on: companies see no name or contact
   details until the candidate accepts a request
