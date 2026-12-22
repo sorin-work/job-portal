@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { GENERAL_FIELDS } from '#domain/general_interview'
 import { applicationPreferences, preferenceMessages } from '#validators/work_preferences'
 
 /**
@@ -12,6 +13,7 @@ export const applicationValidator = vine.compile(
     useProfileCv: vine.boolean().optional(),
     cv: vine.file({ size: '5mb', extnames: ['pdf'] }).optional(),
     preferences: applicationPreferences().optional(),
+    generalInterviews: vine.array(vine.enum(GENERAL_FIELDS)).distinct().optional(),
   })
 )
 applicationValidator.messagesProvider = preferenceMessages

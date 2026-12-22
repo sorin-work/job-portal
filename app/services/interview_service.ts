@@ -5,7 +5,6 @@ import logger from '@adonisjs/core/services/logger'
 import mail from '@adonisjs/mail/services/main'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type Application from '#models/application'
-import type Job from '#models/job'
 import Interview from '#models/interview'
 import InterviewGuide from '#models/interview_guide'
 import InterviewMessage from '#models/interview_message'
@@ -30,6 +29,8 @@ import {
 } from '#domain/interview'
 import type { Exchange } from '#domain/interview_prompt'
 import { isActive } from '#domain/pipeline'
+import { lockCandidateOf, noteStart, settleAttempt } from '#services/general_interview_attempts'
+import { currentGuide, isOnHold, subjectOf } from '#services/interview_subject'
 import { nextTurn, type NextTurn } from '#services/interviewer'
 import { LlmUnavailable, llmAvailable } from '#services/llm/index'
 
@@ -57,7 +58,11 @@ function withEverything(trx?: TransactionClientContract) {
 export async function findForCandidate(userId: number, id: unknown): Promise<Interview> {
   const interview = await withEverything()
     .where('id', Number(id) || 0)
-    .whereHas('application', (q) => q.where('candidate_id', userId))
+    .where((q) =>
+      q
+        .where('candidate_id', userId)
+        .orWhereHas('application', (own) => own.where('candidate_id', userId))
+    )
     .firstOrFail()
   return upToDate(interview)
 }
@@ -76,20 +81,18 @@ async function upToDate(interview: Interview): Promise<Interview> {
 
 /** Why the candidate cannot start or go on, or null. */
 export async function blockOf(interview: Interview): Promise<InterviewBlock | null> {
-  const { application } = interview
+  const { open, onHold } = subjectOf(interview)
   const started = interview.startedAt !== null
-  const guide = started ? null : await InterviewGuide.findBy('jobId', application.jobId)
-  return interviewBlock({
+  const guide = started ? null : await currentGuide(interview)
+  const block = interviewBlock({
     started,
-    applicationActive: isActive(application.status) && application.candidateId !== null,
-    onHold: isOnHold(application.job),
+    applicationActive: open,
+    onHold,
     guideEnabled: started || !!guide?.enabled,
     modelAvailable: started || (await llmAvailable('interview')),
   })
-}
-
-function isOnHold(job: Job) {
-  return job.hiddenAt !== null || job.company.suspendedAt !== null
+  // No company to speak of.
+  return block === 'off' && interview.field ? 'not_offered' : block
 }
 
 function clockOf(interview: Interview) {
@@ -152,6 +155,7 @@ async function change<Result>(
 ): Promise<Result | undefined> {
   let ended: Interview | null = null
   const result = await db.transaction(async (trx) => {
+    await lockCandidateOf(id, trx)
     const interview = await withEverything(trx).where('id', id).forUpdate().first()
     if (!interview) return undefined
     const wasActive = interview.status === 'active'
@@ -160,7 +164,10 @@ async function change<Result>(
 
     const value = await work(interview, trx)
     await interview.save()
-    if (wasActive && interview.status === 'finished') ended = interview
+    if (wasActive && interview.status === 'finished') {
+      ended = interview
+      await settleAttempt(interview, trx)
+    }
     return value
   })
   if (ended) {
@@ -317,19 +324,23 @@ function refuseIfBlocked(block: InterviewBlock | null) {
 export async function start(interview: Interview, termsVersion: number) {
   if (interview.status !== 'invited') return
   refuseIfBlocked(await blockOf(interview))
-  const guide = await InterviewGuide.findByOrFail('jobId', interview.application.jobId)
-  await change(interview.id, (row) => {
+  const guide = await currentGuide(interview)
+  if (!guide) return
+  await change(interview.id, async (row, trx) => {
     if (row.status !== 'invited') return
     const now = DateTime.now()
-    if (row.expiresAt <= now) {
+    // Nobody is waiting for a general one, so there is nothing to run out.
+    if (row.expiresAt <= now && !row.field) {
       throw new InterviewRefused('This invitation has run out. The company can send a new one.')
     }
     row.status = 'active'
-    row.guide = guide.copy()
+    row.guide = guide.copy
+    row.guideVersion = guide.version
     row.consentedAt = now
     row.termsVersion = termsVersion
     row.startedAt = now
-    row.expiresAt = now.plus({ hours: ABANDONED_AFTER_HOURS, minutes: guide.minutes })
+    row.expiresAt = now.plus({ hours: ABANDONED_AFTER_HOURS, minutes: guide.copy.minutes })
+    await noteStart(row, trx)
   })
 }
 
@@ -428,7 +439,7 @@ export async function takeTurn(interview: Interview, stillThere: () => boolean =
   let turn: NextTurn
   try {
     turn = await nextTurn({
-      job: claimed.application.job,
+      job: subjectOf(claimed).job,
       guide: claimed.guide!,
       exchanges: exchangesOf(claimed),
       secondsLeft: secondsLeftOf(claimed),
@@ -451,7 +462,8 @@ export async function takeTurn(interview: Interview, stillThere: () => boolean =
     if (turn.badVerdict) row.badVerdicts += 1
     row.connectionName = turn.connectionName ?? row.connectionName
     row.model = turn.model ?? row.model
-    if (!isActive(row.application.status) || isOnHold(row.application.job)) return
+    const { open, onHold } = subjectOf(row)
+    if (!open || onHold) return
     if (turn.kind === 'end') return finish(row, turn.reason)
     await InterviewMessage.create(
       {
@@ -473,6 +485,9 @@ export async function takeTurn(interview: Interview, stillThere: () => boolean =
  * team hears it as a fact; the application is not touched.
  */
 export async function askForPerson(interview: Interview) {
+  if (interview.field) {
+    throw new InterviewRefused('No company is waiting for this interview. You can stop it instead.')
+  }
   if (!isActive(interview.application.status)) {
     throw new InterviewRefused(INTERVIEW_BLOCKS.closed)
   }
@@ -493,7 +508,9 @@ export async function askForPerson(interview: Interview) {
 
 async function tellTeam(interview: Interview, event: InterviewUpdate) {
   const { application } = interview
-  if (!isActive(application.status)) return
+  // Nobody is told about a general interview: a company finds it on the
+  // applications the candidate attached it to.
+  if (interview.field || !isActive(application.status)) return
   const team = await User.query()
     .whereIn('id', (q) =>
       q.from('company_members').where('company_id', application.job.companyId).select('user_id')
@@ -558,7 +575,8 @@ export function exchangesOf(interview: Interview): Exchange[] {
 
 export type InterviewTranscript = {
   interviewId: number
-  applicationId: number
+  /** Null for a general interview. */
+  applicationId: number | null
   /** The guide as it was, with what a good answer shows per topic. */
   topics: Array<{ title: string; lookFor: string | null }>
   /** Set when the interview is over; the transcript does not change after it. */
