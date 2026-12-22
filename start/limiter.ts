@@ -65,3 +65,17 @@ export const throttleReport = limiter.define('report', (ctx) => {
       error.setMessage('Too many reports in a short time. Try again later.')
     })
 })
+
+/**
+ * Two hundred opened profiles a day for a whole company: plenty for hiring,
+ * too few to copy the talent pool.
+ */
+export const throttleTalentViews = limiter.define('talent_views', (ctx) => {
+  return limiter
+    .allowRequests(200)
+    .every('1 day')
+    .usingKey(`talent_views:${ctx.company.id}`)
+    .limitExceeded((error) => {
+      error.setMessage('Your company has opened a lot of profiles today. Try again tomorrow.')
+    })
+})

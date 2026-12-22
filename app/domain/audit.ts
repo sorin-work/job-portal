@@ -16,6 +16,8 @@ export const AUDIT_ACTIONS = {
   'application.note_delete': 'deleted a note',
   'application.rate': 'rated an applicant',
   'application.export': 'downloaded the applicants as CSV',
+  'talent.view': 'opened a profile in the talent pool',
+  'talent.ask': 'asked someone from the talent pool to talk',
   'company.update': 'edited the company profile',
   'member.invite': 'invited someone',
   'member.invite_withdraw': 'withdrew an invitation',
