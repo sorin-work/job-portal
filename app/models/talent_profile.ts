@@ -26,6 +26,10 @@ export default class TalentProfile extends BaseModel {
   @column()
   declare showEmployers: boolean
 
+  /** Whether companies see that there is a valid general interview. */
+  @column()
+  declare showInterviews: boolean
+
   @column({ serializeAs: null })
   declare hiddenKeys: string[]
 
