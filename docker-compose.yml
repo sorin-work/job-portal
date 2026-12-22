@@ -50,10 +50,20 @@ services:
       MAIL_FROM: ${MAIL_FROM:-jobs@example.com}
       STORAGE_PATH: /app/storage
       LIMITER_STORE: database
+      # A language model, see docs/llm.md. Empty: add one on /admin/llm.
+      LLM_KIND: ${LLM_KIND:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-}
+      LLM_THINKING_TOKENS: ${LLM_THINKING_TOKENS:-}
       # Creates demo companies, adverts and accounts on first start.
       SEED_DEMO: ${SEED_DEMO:-true}
     volumes:
       - uploads:/app/storage
+    # Lets the app reach a model on the host; Docker on Linux needs this line.
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     depends_on:
       db:
         condition: service_healthy
@@ -93,7 +103,16 @@ services:
       MAIL_FROM: ${MAIL_FROM:-jobs@example.com}
       STORAGE_PATH: /app/storage
       LIMITER_STORE: database
+      # A language model, see docs/llm.md. Empty: add one on /admin/llm.
+      LLM_KIND: ${LLM_KIND:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-}
+      LLM_THINKING_TOKENS: ${LLM_THINKING_TOKENS:-}
       RUN_MIGRATIONS: 'false'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     depends_on:
       app:
         condition: service_healthy
