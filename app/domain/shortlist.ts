@@ -23,7 +23,11 @@ export function parseShortlistPart(value: unknown): ShortlistPart {
 export function poolMatchProfile(source: TalentSource, now: Date): MatchProfile {
   const { skills, experienceYears } = publicFacts(source, now)
   return {
-    skills: skills.map(({ name, years }) => ({ slug: tagSlug(name), years })),
+    skills: skills.map(({ name, years, testPassed }) => ({
+      slug: tagSlug(name),
+      years,
+      ...(testPassed ? { testPassed } : {}),
+    })),
     experiences: [],
     experienceYears,
   }

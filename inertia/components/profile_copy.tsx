@@ -7,10 +7,11 @@ import {
   type ProfileExperience,
   type ProfileSkill,
 } from '@domain/profile'
+import TestPassed, { TestPassedNote } from '~/components/skill_test_badge'
 
 export type ProfileCopyData = {
   experienceMonths: number
-  skills: Array<Pick<ProfileSkill, 'name' | 'level' | 'years'>>
+  skills: Array<Pick<ProfileSkill, 'name' | 'level' | 'years' | 'testPassed'>>
   experiences: Array<Omit<ProfileExperience, 'id' | 'source'>>
   educations: Array<Omit<ProfileEducation, 'id' | 'source'>>
 }
@@ -64,10 +65,12 @@ export default function ProfileCopy({ profile }: { profile: ProfileCopyData }) {
                 <li key={skill.name} className="rounded bg-slate-100 px-2 py-1 break-words">
                   {skill.name}
                   {detail ? <span className="text-slate-600"> ({detail})</span> : null}
+                  <TestPassed when={skill.testPassed} />
                 </li>
               )
             })}
           </ul>
+          <TestPassedNote skills={profile.skills} />
         </section>
       ) : null}
       {profile.experiences.length > 0 ? (

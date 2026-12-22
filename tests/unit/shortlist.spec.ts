@@ -85,6 +85,14 @@ test.group('poolMatchProfile', () => {
     })
   })
 
+  test('a passed test counts as the pool shows it: without its month', ({ assert }) => {
+    const person = source('2020-01', [['C++', 3]])
+    person.profile.skills[0].testPassed = '2026-11'
+    assert.deepEqual(poolMatchProfile(person, now).skills, [
+      { slug: tagSlug('C++'), years: 3, testPassed: true },
+    ])
+  })
+
   test('no jobs are unknown years, not none', ({ assert }) => {
     const match = matchScore(job, poolMatchProfile(source(null, [['C++', 3]]), now), now)
     assert.include(match, { known: true, coverage: 'partial' })

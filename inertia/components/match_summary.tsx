@@ -19,6 +19,8 @@ function reasonText(reason: MatchReason) {
       return `${reason.skill}: ${
         reason.years === null ? 'years not given' : yearsText(reason.years)
       }, ${reason.minYears} asked for`
+    case 'tests':
+      return `passed the skill test in ${reason.skills.join(', ')}`
     case 'experience': {
       if (reason.months === null) return 'years of experience not given'
       // Only full years are known of somebody from the talent pool.
@@ -86,8 +88,8 @@ export function ApplicantMatch({ match }: { match: Match }) {
         </p>
       )}
       <p className="mt-3 text-xs text-slate-500">
-        Counted from skills and years, the same way for everybody. Location, age and gaps are left
-        out. A help for reading, not a decision.
+        Counted from skills, years and passed skill tests, the same way for everybody. Location, age
+        and gaps are left out. A help for reading, not a decision.
       </p>
     </>
   )
@@ -137,8 +139,8 @@ export function RankingNote(props: { ranking: Ranking; editHref: string; unknown
   }
   return (
     <p className="mb-3 text-sm text-slate-600">
-      Sorted by the skills and years on the application. Nobody is left out, and no stage changes
-      because of it.
+      Sorted by the skills, years and passed skill tests on the application. Nobody is left out, and
+      no stage changes because of it.
       {ranking.unknown > 0 ? (
         <>
           {' '}

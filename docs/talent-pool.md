@@ -18,6 +18,7 @@ allow-list, and a test fails when a field is added to it.
 | ------------------------------------------------- | ------------------------------------ |
 | Headline and the text about themselves            | Name, email, phone, CV, user id      |
 | Skills with level and years                       | City, and where a job was            |
+| "Test passed", if the candidate shows the test    | Any other skill test, and the date   |
 | Job titles, years (not months) and descriptions   | Education                            |
 | Country, if chosen                                | Whether they hide from a company     |
 | Names of employers, if the candidate allows them  | Names of employers, unless allowed   |

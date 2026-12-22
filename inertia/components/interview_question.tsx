@@ -34,7 +34,7 @@ export const drafts = {
  * Counts down from what the server said was left. The server decides; this
  * only shows it.
  */
-function useSecondsLeft(secondsLeft: number) {
+export function useSecondsLeft(secondsLeft: number) {
   const [left, setLeft] = useState(secondsLeft)
   useEffect(() => {
     const end = Date.now() + secondsLeft * 1000

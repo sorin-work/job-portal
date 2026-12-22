@@ -108,6 +108,17 @@ test.group('publicCandidate', () => {
     })
   })
 
+  test('a passed skill test shows, without its month', ({ assert }) => {
+    const [skill] = source.profile.skills
+    const passed = {
+      ...source,
+      profile: { ...source.profile, skills: [{ ...skill, testPassed: '2026-05' }] },
+    }
+    assert.deepEqual(publicCandidate(passed, now).skills, [
+      { name: 'TypeScript', level: 4, years: 6, testPassed: true },
+    ])
+  })
+
   test('a field added to the source does not slip through', ({ assert }) => {
     const deep = (value: unknown): unknown => {
       if (Array.isArray(value)) return value.map(deep)

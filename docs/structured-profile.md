@@ -63,3 +63,8 @@ with `readSnapshot`: it answers null for applications from before the
 column, for anonymised ones and for an empty profile. Employers see the copy
 without ids and without `source`, and the total experience as of the day of
 applying.
+
+A skill can carry `testPassed`, the month of a passed
+[skill test](skill-tests.md), when the candidate shows it and it was valid on
+that day. `loadStructuredProfile` puts it there; it is not a column. Copies
+from before the tests do not have it.

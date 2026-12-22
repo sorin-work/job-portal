@@ -20,8 +20,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * profile copy, cover letter, answers, interviews, work preferences and CV are
  * removed. Profile, skills, experience, education, preferences, saved jobs and
  * alerts go with the account, and so do their general interviews and where
- * those were shown, the tags that only their skills used,
- * the entry in the talent pool, every contact request with the details a
+ * those were shown, the skill tests they took, the tags that only their skills
+ * used, the entry in the talent pool, every contact request with the details a
  * company got through one, and the identity checks, which the provider is
  * asked to delete as well.
  * Notes and ratings the company wrote are kept; they are the company's records

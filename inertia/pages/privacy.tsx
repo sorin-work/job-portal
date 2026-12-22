@@ -73,17 +73,18 @@ export default function Privacy() {
             about you.
           </li>
           <li>
-            The app can compare the skills and years on your application with what the advert asks
-            for, and the company can sort its applicants by that. It is a fixed calculation that
-            leaves out your name, age, location and gaps in your CV. It decides nothing, and it is
-            not stored. On an advert you see how your own profile fits; nobody else sees that, and
-            you never see how others fit.
+            The app can compare the skills, years and passed skill tests on your application with
+            what the advert asks for, and the company can sort its applicants by that. It is a fixed
+            calculation that leaves out your name, age, location and gaps in your CV. It decides
+            nothing, and it is not stored. On an advert you see how your own profile fits; nobody
+            else sees that, and you never see how others fit.
           </li>
           <li>
             If companies can find you, the same calculation compares you with their adverts and puts
             you on a list next to the people who applied. It uses only what the preview shows, so
-            your skills and full years, and your name is not on it. If you applied as well, you are
-            on it twice and the company is not told, but it may recognise you.
+            your skills, full years and the skill tests you show, and your name is not on it. If you
+            applied as well, you are on it twice and the company is not told, but it may recognise
+            you.
           </li>
           <li>
             A company can invite you to a written interview in which an AI model asks the questions.
@@ -136,6 +137,16 @@ export default function Privacy() {
             the day you last started, because you can take it once a month.
           </li>
           <li>
+            If you take a skill test, we store when, which questions you got, how many answers were
+            right and whether you passed. What you ticked is deleted once it is counted. You see the
+            result; companies do not, and neither do the pages for the admins of this site. If you
+            passed, you can show that: companies then see "Test passed" next to the skill, with the
+            month on applications and without it in the talent pool, for a year at most, and it adds
+            a little to your match. If you did not pass or keep it to yourself, nothing says so
+            anywhere and your match stays as it was. An application you sent keeps what it was sent
+            with.
+          </li>
+          <li>
             You can withdraw an application at any time before a decision. The company sees that you
             withdrew.
           </li>
@@ -148,13 +159,13 @@ export default function Privacy() {
             and whether the names are the same; they are never told about a check that failed.
           </li>
           <li>
-            Deleting your account removes your profile, work preferences, CV files, saved jobs,
-            alerts, general interviews and contact requests, with what you shared through them, and
-            removes your details, the copy of your profile, CV, cover letter, answers, interviews
-            with their scores, and preferences from every application. The company keeps only that
-            an anonymous application existed and how far it went. If you had your identity checked,
-            we also ask the provider to delete what it collected, and keep the number of that check
-            until the provider confirms.
+            Deleting your account removes your profile, skill tests, work preferences, CV files,
+            saved jobs, alerts, general interviews and contact requests, with what you shared
+            through them, and removes your details, the copy of your profile, CV, cover letter,
+            answers, interviews with their scores, and preferences from every application. The
+            company keeps only that an anonymous application existed and how far it went. If you had
+            your identity checked, we also ask the provider to delete what it collected, and keep
+            the number of that check until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>
@@ -175,7 +186,8 @@ export default function Privacy() {
         <p>
           One session cookie keeps you signed in and one cookie protects forms against cross-site
           requests. There are no tracking or advertising cookies. While you write an answer in an
-          interview, the unsent text is kept in your browser until it is sent.
+          interview or tick answers in a skill test, what is not sent yet is kept in your browser
+          until it is sent.
         </p>
       </article>
     </AppLayout>
