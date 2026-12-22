@@ -13,6 +13,9 @@ import { escapeLike } from '#services/job_search_service'
 import { toCsv } from '#domain/csv'
 import { STAGE_LABELS } from '#domain/pipeline'
 import { slugify } from '#domain/slug'
+import { applyAvailabilityFilter } from '#services/availability_filter'
+import { serializeSharedPreferences } from '#presenters/availability_presenter'
+import { hasAvailabilityFilter, parseAvailabilityFilter } from '#domain/availability'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -32,6 +35,9 @@ export default class ApplicantsController {
     if ([...STAGES, 'withdrawn'].includes(stage)) query.where('status', stage)
     const name = String(request.input('q', '')).trim().slice(0, 120)
     if (name) query.whereRaw("candidate_name ILIKE ? ESCAPE '\\'", [`%${escapeLike(name)}%`])
+    const availability = parseAvailabilityFilter(request.qs())
+    const unfiltered = query.clone()
+    applyAvailabilityFilter(query, availability)
     if (sort === 'rating') {
       query.orderByRaw(
         '(select avg(score) from application_ratings r where r.application_id = applications.id) desc nulls last'
@@ -40,6 +46,9 @@ export default class ApplicantsController {
     query.orderBy('created_at', 'desc').orderBy('id', 'desc')
     const result = await query.preload('ratings').paginate(page, 50)
     const applications = result.all()
+    const leftOut = hasAvailabilityFilter(availability)
+      ? Number((await unfiltered.count('* as total').first())!.$extras.total) - result.total
+      : 0
 
     const counts = await db
       .from('applications')
@@ -53,6 +62,7 @@ export default class ApplicantsController {
       stage: stage ?? null,
       sort,
       q: name,
+      availability: { ...availability, leftOut },
       meta: { currentPage: result.currentPage, lastPage: result.lastPage },
       counts: Object.fromEntries(counts.map((row) => [row.status, Number(row.total)])),
       applications: applications.map((application) => ({
@@ -61,6 +71,8 @@ export default class ApplicantsController {
         headline: application.candidateHeadline,
         status: application.status,
         createdAt: application.createdAt.toISO(),
+        availableFrom: application.preferences?.availableFrom ?? null,
+        hoursPerWeek: application.preferences?.hoursPerWeek ?? null,
         rating: summariseRatings(application.ratings.map((r) => r.score)).average,
       })),
     })
@@ -82,6 +94,7 @@ export default class ApplicantsController {
         phone: application.candidatePhone,
         headline: application.candidateHeadline,
         coverLetter: application.coverLetter,
+        preferences: serializeSharedPreferences(application.preferences),
         createdAt: application.createdAt.toISO(),
         withdrawnAt: application.withdrawnAt?.toISO() ?? null,
         anonymised: application.anonymisedAt !== null,
@@ -115,7 +128,11 @@ export default class ApplicantsController {
           at: change.createdAt.toISO(),
         })),
       },
-      job: { id: application.job.id, title: application.job.title },
+      job: {
+        id: application.job.id,
+        title: application.job.title,
+        salaryPeriod: application.job.salaryPeriod,
+      },
     })
   }
 
@@ -149,8 +166,8 @@ export default class ApplicantsController {
 
 /**
  * The applicants of one advert as CSV: contact details, stage, dates and
- * the team's average rating. No CVs, cover letters or notes; those stay in
- * the app.
+ * the team's average rating, start date and hours. No CVs, cover letters or
+ * notes, and no minimum pay even where it is shared; those stay in the app.
  */
 export async function exportApplicants(ctx: HttpContext) {
   const { params, response, company } = ctx
@@ -164,7 +181,17 @@ export async function exportApplicants(ctx: HttpContext) {
     .orderBy('created_at', 'asc')
 
   const csv = toCsv(
-    ['Name', 'Email', 'Phone', 'Headline', 'Stage', 'Applied', 'Team rating'],
+    [
+      'Name',
+      'Email',
+      'Phone',
+      'Headline',
+      'Stage',
+      'Applied',
+      'Team rating',
+      'Can start',
+      'Hours per week',
+    ],
     applications.map((a) => [
       a.candidateName,
       a.candidateEmail,
@@ -173,6 +200,8 @@ export async function exportApplicants(ctx: HttpContext) {
       STAGE_LABELS[a.status],
       a.createdAt.toISODate(),
       summariseRatings(a.ratings.map((r) => r.score)).average,
+      a.preferences?.availableFrom,
+      a.preferences?.hoursPerWeek,
     ])
   )
   await audit(ctx, 'application.export', {
