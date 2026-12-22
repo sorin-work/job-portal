@@ -1,11 +1,12 @@
 import type Application from '#models/application'
 import { SCORING_BLOCKS, scorecardStatus } from '#domain/scorecard'
-import { llmAvailable } from '#services/llm/index'
+import { errorOfBlock, llmBlock } from '#services/llm/index'
 import {
   blockOf,
   findScorecard,
   isCurrent,
   isRunning,
+  modelContext,
   problemOf,
   triesOf,
 } from '#services/scorecard_service'
@@ -19,7 +20,8 @@ export async function scorecardForEmployer(application: Application) {
   if (!found) return null
   const { interview, card } = found
   const block = blockOf(interview)
-  const available = await llmAvailable('scoring')
+  const modelBlock = await llmBlock('scoring', modelContext(interview))
+  const available = modelBlock !== 'unavailable'
   const status = scorecardStatus({
     interview: interview.status,
     block,
@@ -35,6 +37,11 @@ export async function scorecardForEmployer(application: Application) {
   return {
     status,
     canScore: available && block === null && status !== 'running',
+    // Said instead of when the next try is: there is none before that.
+    paused:
+      modelBlock === 'budget' && (status === 'waiting' || status === 'retrying')
+        ? `${errorOfBlock(modelBlock).message} The scorecard is made by itself after that.`
+        : null,
     note: status === 'unscored' ? SCORING_BLOCKS.terms : null,
     problem: problemOf(card, interview),
     nextTryAt: status === 'retrying' ? (card?.nextTryAt?.toISO() ?? null) : null,

@@ -106,7 +106,7 @@ export default class JobsController {
       job: serializeForForm(job),
       identityChecks: identityProvider() !== null,
       canDraft: await this.canDraft(ctx),
-      interviewsAvailable: await llmAvailable('interview'),
+      interviewsAvailable: await llmAvailable('interview', { companyId: company.id }),
     })
   }
 
@@ -371,7 +371,8 @@ export default class JobsController {
 
   /** Whether the form offers drafts and checks by a language model. */
   private async canDraft({ auth, company }: HttpContext) {
-    return auth.user!.isVerified && !company.isSuspended && (await llmAvailable('drafting'))
+    if (!auth.user!.isVerified || company.isSuspended) return false
+    return llmAvailable('drafting', { companyId: company.id })
   }
 
   private attributes(data: Awaited<ReturnType<typeof jobValidator.validate>>) {

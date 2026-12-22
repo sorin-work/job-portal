@@ -34,9 +34,11 @@ export default class InterviewsController {
       session.flash('error', 'Please agree first, or ask to talk to a person.')
       return this.#back(ctx, interview.id)
     }
-    // A page that was open since before the explanation changed does not say
-    // which one it showed: that was the first.
-    const terms = request.input('terms') === INTERVIEW_TERMS ? INTERVIEW_TERMS : 1
+    // A page can be open since before the explanation changed: what counts is
+    // the one it showed. The first one did not say which it was.
+    const shown = Number(request.input('terms'))
+    const known = Number.isInteger(shown) && shown >= 1 && shown <= INTERVIEW_TERMS
+    const terms = known ? shown : 1
     await this.#refusable(ctx, () => start(interview, terms))
     return this.#back(ctx, interview.id)
   }

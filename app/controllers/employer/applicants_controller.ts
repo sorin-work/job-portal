@@ -68,7 +68,7 @@ export default class ApplicantsController {
 
     return inertia.render('employer/applicants/index', {
       job: { id: job.id, title: job.title, status: job.status, path: job.path },
-      interviewsAvailable: await llmAvailable('interview'),
+      interviewsAvailable: await llmAvailable('interview', { companyId: company.id }),
       stage: stage ?? null,
       sort,
       q: name,

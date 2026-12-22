@@ -25,6 +25,7 @@ type Topic = TopicScore & {
 export type Scorecard = {
   status: ScorecardStatus
   canScore: boolean
+  paused: string | null
   note: string | null
   problem: string | null
   nextTryAt: string | null
@@ -38,7 +39,8 @@ export type Scorecard = {
 
 const time = (value: string) => new Date(value).toLocaleString()
 
-function describe({ status, note, nextTryAt }: Scorecard): string | null {
+function describe({ status, note, nextTryAt, paused }: Scorecard): string | null {
+  if (paused) return paused
   switch (status) {
     case 'unscored':
       return note
