@@ -3,18 +3,47 @@ import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import TalentProfile from '~/components/talent_profile'
 import { Button, Card, Field, Select, TextArea } from '~/components/ui'
-import { CONTACT_LIMITS } from '@domain/contact_requests'
+import { CONTACT_LIMITS, REQUEST_KINDS, type RequestKind } from '@domain/contact_requests'
 import type { PublicCandidate } from '@domain/talent'
 
 type Props = {
   candidate: PublicCandidate
   /** Why this company cannot ask at all. */
   problem: string | null
-  adverts: Array<{ id: number; title: string }>
+  adverts: Array<{ id: number; title: string; interview: boolean }>
+  /** The advert whose shortlist led here. */
+  invitingTo: number | null
 }
 
-function AskForm(props: { candidateId: string; adverts: Props['adverts'] }) {
-  const form = useForm({ jobId: String(props.adverts[0].id), message: '' })
+const KINDS: Record<RequestKind, { label: string; hint: string }> = {
+  talk: { label: 'Talk to us', hint: 'A yes gives you their name and email.' },
+  apply: {
+    label: 'Apply for it',
+    hint: 'A yes is an application with a copy of their profile. They answer the questions of the advert with it.',
+  },
+  interview: {
+    label: 'Apply and take the interview',
+    hint: 'The same, and they can start the written interview of the advert right away.',
+  },
+}
+
+function AskForm(props: Omit<Props, 'candidate' | 'problem'> & { candidateId: string }) {
+  const form = useForm<{ jobId: string; kind: RequestKind; message: string }>({
+    jobId: String(props.invitingTo ?? props.adverts[0].id),
+    kind: props.invitingTo ? 'apply' : 'talk',
+    message: '',
+  })
+  const advert = props.adverts.find((job) => String(job.id) === form.data.jobId)
+  const kinds = REQUEST_KINDS.filter((kind) => kind !== 'interview' || advert?.interview)
+
+  function chooseAdvert(jobId: string) {
+    const offers = props.adverts.find((job) => String(job.id) === jobId)?.interview
+    form.setData((data) => ({
+      ...data,
+      jobId,
+      kind: data.kind === 'interview' && !offers ? 'apply' : data.kind,
+    }))
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -24,11 +53,7 @@ function AskForm(props: { candidateId: string; adverts: Props['adverts'] }) {
   return (
     <form onSubmit={submit} className="space-y-4">
       <Field label="About which advert" name="jobId" error={form.errors.jobId}>
-        <Select
-          name="jobId"
-          value={form.data.jobId}
-          onChange={(e) => form.setData('jobId', e.target.value)}
-        >
+        <Select name="jobId" value={form.data.jobId} onChange={(e) => chooseAdvert(e.target.value)}>
           {props.adverts.map((job) => (
             <option key={job.id} value={job.id}>
               {job.title}
@@ -36,6 +61,26 @@ function AskForm(props: { candidateId: string; adverts: Props['adverts'] }) {
           ))}
         </Select>
       </Field>
+      <fieldset className="space-y-2 text-sm">
+        <legend className="mb-1 font-medium text-slate-700">What do you ask them</legend>
+        {kinds.map((kind) => (
+          <label key={kind} className="flex items-start gap-2">
+            <input
+              type="radio"
+              name="kind"
+              value={kind}
+              className="mt-0.5"
+              checked={form.data.kind === kind}
+              onChange={() => form.setData('kind', kind)}
+            />
+            <span>
+              {KINDS[kind].label}
+              <span className="block text-xs text-slate-500">{KINDS[kind].hint}</span>
+            </span>
+          </label>
+        ))}
+        {form.errors.kind ? <p className="text-red-700">{form.errors.kind}</p> : null}
+      </fieldset>
       <Field
         label="Your message"
         name="message"
@@ -52,16 +97,18 @@ function AskForm(props: { candidateId: string; adverts: Props['adverts'] }) {
         />
       </Field>
       <p className="text-xs text-slate-500">
-        They have {CONTACT_LIMITS.answerDays} days to answer. If they say yes, you see their name
-        and email. Your company can send {CONTACT_LIMITS.perDay} requests a day, one per person and
-        advert, and none for half a year after a no.
+        They have {CONTACT_LIMITS.answerDays} days to answer. Before a yes you do not learn who they
+        are, also if they are among your applicants. Your company can send {CONTACT_LIMITS.perDay}{' '}
+        requests a day, one per person and advert, and none for half a year after a no.
       </p>
-      <Button disabled={form.processing}>Ask to talk</Button>
+      <Button disabled={form.processing}>
+        {form.data.kind === 'talk' ? 'Ask to talk' : 'Invite to apply'}
+      </Button>
     </form>
   )
 }
 
-export default function TalentShow({ candidate, problem, adverts }: Props) {
+export default function TalentShow({ candidate, problem, adverts, invitingTo }: Props) {
   return (
     <AppLayout title={candidate.headline ?? 'Talent pool'} wide>
       <Link href="/employer/talent" className="text-sm text-brand-700 hover:underline">
@@ -76,7 +123,7 @@ export default function TalentShow({ candidate, problem, adverts }: Props) {
         </div>
         <aside>
           <Card>
-            <h2 className="mb-3 font-semibold">Ask to talk</h2>
+            <h2 className="mb-3 font-semibold">Ask or invite</h2>
             {problem || adverts.length === 0 ? (
               <p className="text-sm text-slate-700">
                 {problem ?? 'Your company asked them about every open advert already.'}{' '}
@@ -85,7 +132,7 @@ export default function TalentShow({ candidate, problem, adverts }: Props) {
                 </Link>
               </p>
             ) : (
-              <AskForm candidateId={candidate.id} adverts={adverts} />
+              <AskForm candidateId={candidate.id} adverts={adverts} invitingTo={invitingTo} />
             )}
           </Card>
           <p className="mt-3 text-xs text-slate-500">

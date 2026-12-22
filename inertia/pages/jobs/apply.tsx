@@ -1,6 +1,7 @@
 import { Link, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import ScreeningQuestions from '~/components/screening_questions'
 import { Button, Card, Field, TextArea } from '~/components/ui'
 import {
   ApplicationPreferences,
@@ -10,8 +11,7 @@ import {
 } from '~/components/work_preferences'
 import type { PreferenceAnswers } from '@domain/availability'
 import type { SalaryRange } from '@domain/salary'
-
-type Question = { id: number; prompt: string; kind: 'text' | 'yes_no'; required: boolean }
+import type { QuestionSpec } from '@domain/screening'
 
 type Props = {
   job: {
@@ -20,7 +20,7 @@ type Props = {
     path: string
     company: string
     salary: SalaryRange
-    questions: Question[]
+    questions: QuestionSpec[]
   }
   profileCv: { name: string; url: string } | null
   profileComplete: boolean
@@ -57,9 +57,6 @@ export default function Apply(props: Props) {
     }))
     form.post(`${job.path}/apply`, { forceFormData: true })
   }
-
-  const setAnswer = (id: number, value: string) =>
-    form.setData('answers', { ...form.data.answers, [`q${id}`]: value })
 
   return (
     <AppLayout title={`Apply: ${job.title}`}>
@@ -139,44 +136,13 @@ export default function Apply(props: Props) {
           </Field>
         </Card>
 
-        {job.questions.length > 0 ? (
-          <Card className="space-y-4">
-            <h2 className="font-semibold">Questions from {job.company}</h2>
-            {job.questions.map((question) => {
-              const name = `answers.${question.id}`
-              const label = question.prompt + (question.required ? '' : ' (optional)')
-              return question.kind === 'yes_no' ? (
-                <fieldset key={question.id}>
-                  <legend className="text-sm font-medium text-slate-700">{label}</legend>
-                  <div className="mt-1 flex gap-6 text-sm">
-                    {['yes', 'no'].map((value) => (
-                      <label key={value} className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name={name}
-                          value={value}
-                          checked={form.data.answers[`q${question.id}`] === value}
-                          onChange={() => setAnswer(question.id, value)}
-                        />
-                        {value === 'yes' ? 'Yes' : 'No'}
-                      </label>
-                    ))}
-                  </div>
-                  {errors[name] ? <p className="text-sm text-red-700">{errors[name]}</p> : null}
-                </fieldset>
-              ) : (
-                <Field key={question.id} label={label} name={name} error={errors[name]}>
-                  <TextArea
-                    name={name}
-                    rows={3}
-                    value={form.data.answers[`q${question.id}`] ?? ''}
-                    onChange={(e) => setAnswer(question.id, e.target.value)}
-                  />
-                </Field>
-              )
-            })}
-          </Card>
-        ) : null}
+        <ScreeningQuestions
+          company={job.company}
+          questions={job.questions}
+          answers={form.data.answers}
+          errors={errors}
+          onChange={(answers) => form.setData('answers', answers)}
+        />
 
         <ApplicationPreferences
           company={job.company}

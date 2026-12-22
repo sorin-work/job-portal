@@ -3,11 +3,18 @@ import AppLayout from '~/layouts/app_layout'
 import Pagination from '~/components/pagination'
 import StatusBadge from '~/components/status_badge'
 import { Card } from '~/components/ui'
-import { COMPANY_CONTACT_LABELS, type ContactStatus } from '@domain/contact_requests'
+import {
+  COMPANY_CONTACT_LABELS,
+  REQUEST_KIND_LABELS,
+  type ContactStatus,
+  type RequestKind,
+} from '@domain/contact_requests'
 
 type Row = {
   id: number
+  kind: RequestKind
   status: ContactStatus
+  applicationId: number | null
   createdAt: string
   message: string
   job: { id: number; title: string }
@@ -74,7 +81,8 @@ export default function ContactRequests({ requests, meta }: Props) {
                         ))}
                     </p>
                     <p className="text-sm break-words text-slate-600">
-                      {request.job.title} · asked {new Date(request.createdAt).toLocaleDateString()}
+                      {request.job.title} · {REQUEST_KIND_LABELS[request.kind]}{' '}
+                      {new Date(request.createdAt).toLocaleDateString()}
                     </p>
                   </div>
                   <StatusBadge
@@ -83,6 +91,14 @@ export default function ContactRequests({ requests, meta }: Props) {
                   />
                 </div>
                 {request.shared ? <Shared shared={request.shared} /> : null}
+                {request.applicationId ? (
+                  <Link
+                    href={`/employer/applications/${request.applicationId}`}
+                    className="text-sm text-brand-700 underline"
+                  >
+                    Open the application
+                  </Link>
+                ) : null}
                 <details className="text-sm">
                   <summary className="cursor-pointer text-slate-600">Your message</summary>
                   <p className="mt-1 break-words whitespace-pre-line text-slate-800">
