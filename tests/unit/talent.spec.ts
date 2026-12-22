@@ -25,6 +25,8 @@ const source: TalentSource = {
   summary: 'I am Casey. Based in Secretcity, Netherlands. Write to me@secretmail.com.',
   country: 'NL',
   showEmployers: false,
+  showInterviews: false,
+  generalInterviews: ['backend'],
   profile: {
     skills: [
       {
@@ -93,6 +95,7 @@ test.group('publicCandidate', () => {
           description: 'The API of [removed]. Ask [removed].',
         },
       ],
+      generalInterviews: [],
     })
     assert.deepEqual(talentCard(source, now), {
       id: 'public-id',
@@ -129,6 +132,15 @@ test.group('publicCandidate', () => {
     own.showEmployers = true
     own.profile.experiences[0].company = 'Casey Secretname Consulting'
     assert.equal(publicCandidate(own, now).experiences[0].company, '[removed] Consulting')
+  })
+
+  test('a general interview is mentioned only when the candidate wants it, and only by field', ({
+    assert,
+  }) => {
+    const shown = publicCandidate({ ...source, showInterviews: true }, now)
+    assert.deepEqual(shown.generalInterviews, ['Backend development'])
+    assert.deepEqual({ ...shown, generalInterviews: [] }, publicCandidate(source, now))
+    assert.notProperty(talentCard({ ...source, showInterviews: true }, now), 'generalInterviews')
   })
 
   test('the search finds what is shown and not what is hidden', ({ assert }) => {
