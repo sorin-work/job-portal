@@ -22,6 +22,7 @@ import { storageRoot } from '#services/cv_storage'
 import { seedDemoProfiles } from '#database/demo/profile_data'
 import { seedDemoMatching } from '#database/demo/match_data'
 import { seedDemoInterviews } from '#database/demo/demo_interviews'
+import { seedDemoExercises } from '#database/demo/demo_exercises'
 import { demoCvLines } from '#database/demo/cv_data'
 import { seedTalentPool } from '#database/demo/talent_data'
 import { seedDemoScorecard } from '#database/demo/demo_scorecards'
@@ -251,6 +252,7 @@ export default class DemoSeeder extends BaseSeeder {
       await seedDemoProfiles(trx)
       await seedDemoMatching(trx)
       await seedDemoInterviews(jobsByTitle.get('Senior Backend Engineer (TypeScript)')!, demo, trx)
+      await seedDemoExercises(jobsByTitle.get('Senior Backend Engineer (TypeScript)')!, demo, trx)
       await seedTalentPool(trx)
       await seedDemoScorecard(
         jobsByTitle.get('Senior Backend Engineer (TypeScript)')!,
