@@ -1,4 +1,5 @@
 import { BaseMail } from '@adonisjs/mail'
+import { isInvitation, type RequestKind } from '#domain/contact_requests'
 import { absoluteUrl } from '#services/links'
 
 /**
@@ -10,14 +11,21 @@ export default class ContactAcceptedNotification extends BaseMail {
 
   constructor(
     private to: string[],
-    private job: string
+    private job: string,
+    private kind: RequestKind = 'talk'
   ) {
     super()
-    this.subject = `Someone would like to talk about ${job}`
+    this.subject = isInvitation(kind)
+      ? `Someone said yes to your invitation for ${job}`
+      : `Someone would like to talk about ${job}`
   }
 
   prepare() {
-    const data = { job: this.job, url: absoluteUrl('/employer/contact-requests') }
+    const data = {
+      job: this.job,
+      invitation: isInvitation(this.kind),
+      url: absoluteUrl('/employer/contact-requests'),
+    }
     this.message
       .to(this.to[0])
       .bcc(this.to.slice(1))
