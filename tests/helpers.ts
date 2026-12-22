@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon'
+import { getActiveTest } from '@japa/runner'
 import User, { type UserRole } from '#models/user'
 import Company from '#models/company'
 import CompanyMember, { type MemberRole } from '#models/company_member'
@@ -6,6 +7,8 @@ import Job from '#models/job'
 import Application from '#models/application'
 import { renderMarkdown } from '#domain/markdown'
 import { slugify } from '#domain/slug'
+import { LLM_PURPOSE_KEYS, type LlmMessage, type LlmPurpose } from '#domain/llm'
+import { setLlmStandIn } from '#services/llm/index'
 
 let counter = 0
 
@@ -107,4 +110,60 @@ export async function createApplication(
     coverLetter: 'Hello, I would like this job.',
     status,
   })
+}
+
+/**
+ * Answers for the language model until the test ends. Queue one answer per
+ * expected call: a string, an object (sent as JSON) or an error to throw,
+ * such as `new LlmFailed('timeout')`. A call without a queued answer fails
+ * the test's request, so no feature asks more often than the test knows.
+ *
+ *   const llm = fakeLlm()
+ *   llm.answer('interview', 'What did you build?')
+ *   ...
+ *   assert.include(llm.calls[0].prompt, 'Berlin')
+ *
+ * `fakeLlm({ available: false })` is an app without a model; a list of
+ * purposes makes only those available.
+ */
+export function fakeLlm(options: { available?: boolean | LlmPurpose[] } = {}) {
+  const available = options.available ?? true
+  const purposes = Array.isArray(available) ? available : available ? LLM_PURPOSE_KEYS : []
+  const queues = new Map<LlmPurpose, Array<string | object>>()
+  const calls: Array<{
+    purpose: LlmPurpose
+    system: string
+    messages: LlmMessage[]
+    maxTokens: number
+    /** Instructions and messages in one string, for simple assertions. */
+    prompt: string
+  }> = []
+
+  const fake = {
+    calls,
+    answer(purpose: LlmPurpose, ...answers: Array<string | object>) {
+      queues.set(purpose, [...(queues.get(purpose) ?? []), ...answers])
+      return fake
+    },
+    /** Called by itself when the test ends. */
+    restore: () => setLlmStandIn(null),
+  }
+
+  setLlmStandIn({
+    available: (purpose) => purposes.includes(purpose),
+    answer: async (purpose, { system, messages, maxTokens }) => {
+      const prompt = [system, ...messages.map((message) => message.content)].join('\n\n')
+      calls.push({ purpose, system, messages, maxTokens, prompt })
+      const next = queues.get(purpose)?.shift()
+      if (next === undefined) throw new Error(`fakeLlm() has no answer queued for "${purpose}"`)
+      if (next instanceof Error) throw next
+      return {
+        text: typeof next === 'string' ? next : JSON.stringify(next),
+        truncated: false,
+        usage: { inputTokens: 10, outputTokens: 5 },
+      }
+    },
+  })
+  getActiveTest()?.cleanup(fake.restore)
+  return fake
 }

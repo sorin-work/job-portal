@@ -218,3 +218,5 @@ router
   })
   .prefix('/admin')
   .use([middleware.noIndex(), middleware.auth(), middleware.admin()])
+
+import '#start/routes/llm'

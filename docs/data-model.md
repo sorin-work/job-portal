@@ -70,6 +70,17 @@ old slug redirects to the current one.
   company, the action, the subject, short `meta` values and the IP.
 - `rate_limits`: counters of the rate limiter.
 
+## Language models
+
+See [llm.md](llm.md). Neither table holds anything about people.
+
+- `llm_connections`: name, `kind` (`openai_compatible` or `anthropic`),
+  `base_url`, `model`, the `api_key` encrypted with the app key (null when
+  the server needs none), `timeout_seconds`, `thinking_tokens`, `enabled`.
+- `llm_assignments`: which connection serves a `purpose` (the key). No row
+  means the same as `default`; a null `connection_id` is the connection from
+  the `LLM_*` variables. A connection in use cannot be deleted.
+
 ## Deleting an account
 
 Foreign keys decide most of it: a deleted user's profile, saved jobs, alerts,

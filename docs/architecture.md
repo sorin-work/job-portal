@@ -101,6 +101,13 @@ other requests get a plain 429 with `Retry-After`.
 - **Uploads**: PDF only, 5 MB, checked by the first bytes, stored under
   names the app makes up, served as attachments behind signed links.
 
+## Language models
+
+`completeText` and `completeJson` in `app/services/llm` are the only way to
+ask a model. Which one answers is set per purpose on `/admin/llm`; features
+check `llmAvailable(purpose)` and hide themselves without one. The rules for
+prompts, errors and tests are in [llm.md](llm.md).
+
 ## Audit log
 
 `audit(ctx, action, ...)` in `app/services/audit.ts` adds a row to

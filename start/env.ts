@@ -62,4 +62,16 @@ export default await Env.create(new URL('../', import.meta.url), {
   |----------------------------------------------------------
   */
   LIMITER_STORE: Env.schema.enum.optional(['database', 'memory'] as const),
+
+  /*
+  |----------------------------------------------------------
+  | A language model, instead of adding one on /admin/llm
+  |----------------------------------------------------------
+  */
+  LLM_KIND: Env.schema.enum.optional(['openai_compatible', 'anthropic', 'fake'] as const),
+  LLM_BASE_URL: Env.schema.string.optional(),
+  LLM_MODEL: Env.schema.string.optional(),
+  LLM_API_KEY: Env.schema.string.optional(),
+  LLM_TIMEOUT: Env.schema.number.optional(),
+  LLM_THINKING_TOKENS: Env.schema.number.optional(),
 })

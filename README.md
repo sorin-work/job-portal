@@ -101,6 +101,7 @@ Read from the environment (and `.env` in development):
 | `MAIL_FROM`                 | `jobs@example.com`          | Sender address                                               |
 | `STORAGE_PATH`              | `./storage`                 | Where CV files are kept, outside `public/`                   |
 | `LIMITER_STORE`             | `database`                  | Rate limit counters; `memory` in tests                       |
+| `LLM_MODEL` and `LLM_*`     | (none)                      | A language model, see [docs/llm.md](docs/llm.md)             |
 | `SEED_DEMO`                 | `false` (`true` in compose) | Docker only: seed the demo data on start                     |
 | `RUN_MIGRATIONS`            | `true`                      | Docker only: run migrations on start                         |
 
@@ -174,6 +175,8 @@ docs/            architecture, routes, data model, operations
   account does to them
 - [docs/operations.md](docs/operations.md): services, scheduler, files,
   email, backups, demo data
+- [docs/llm.md](docs/llm.md): connecting a language model, and using it from
+  the code
 
 ## Licence
 
