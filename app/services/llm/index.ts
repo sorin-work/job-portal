@@ -24,7 +24,8 @@ export { LlmBadAnswer, LlmError, LlmFailed, LlmUnavailable } from '#services/llm
 /** Enough for a page of text or a CV as JSON. */
 const DEFAULT_MAX_TOKENS = 2000
 
-const JSON_RULE =
+/** Added to the instructions of every call that wants JSON. */
+export const JSON_RULE =
   'Answer with one JSON value and nothing else: no explanation before or after it, no code fence.'
 
 export type LlmCall = {
@@ -83,6 +84,14 @@ async function targetFor(purpose: LlmPurpose): Promise<LlmTarget | null> {
  */
 export async function llmAvailable(purpose: LlmPurpose): Promise<boolean> {
   return (await targetFor(purpose)) !== null
+}
+
+/** Which model answers for a purpose at the moment, or null without one. */
+export async function llmInUse(
+  purpose: LlmPurpose
+): Promise<{ connectionName: string; model: string } | null> {
+  const target = await targetFor(purpose)
+  return target && { connectionName: target.name, model: target.model }
 }
 
 /**
