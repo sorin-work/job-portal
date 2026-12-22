@@ -220,3 +220,4 @@ router
   .use([middleware.noIndex(), middleware.auth(), middleware.admin()])
 
 import '#start/routes/llm'
+import '#start/routes/profile'

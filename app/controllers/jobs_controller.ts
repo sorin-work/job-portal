@@ -13,7 +13,14 @@ export default class JobsController {
   async index({ inertia, request }: HttpContext) {
     const search = parseJobSearch(request.qs())
     const result = await searchJobs(search)
-    const tag = search.tag ? await Tag.findBy('slug', search.tag) : null
+    // Only a tag of an open advert has a page of its own. Others may be
+    // skills from somebody's profile, which are nobody else's business.
+    const tag = search.tag
+      ? await Tag.query()
+          .withScopes((scopes) => scopes.listed())
+          .where('slug', search.tag)
+          .first()
+      : null
 
     return inertia.render(
       'jobs/index',

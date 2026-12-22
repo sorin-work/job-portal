@@ -5,9 +5,9 @@ returns HTML on a full load and the page props as JSON when the request has
 the `X-Inertia` header. Forms post to the routes below and get a redirect
 back, with validation errors in the session (shown as the `errors` prop).
 
-All routes are in `start/routes.ts`. Unsafe methods (POST, PUT, DELETE)
-need the CSRF token: Inertia sends the `XSRF-TOKEN` cookie back as the
-`X-XSRF-TOKEN` header by itself.
+All routes are in `start/routes.ts` and `start/routes/`. Unsafe methods
+(POST, PUT, DELETE) need the CSRF token: Inertia sends the `XSRF-TOKEN`
+cookie back as the `X-XSRF-TOKEN` header by itself.
 
 A handful of routes answer something other than a page:
 
@@ -52,6 +52,9 @@ Need a candidate account. Applying also needs a confirmed email.
 | PUT    | `/profile`                   | Save the profile                                              |
 | POST   | `/profile/cv`                | Upload a PDF (field `cv`, 5 MB)                               |
 | DELETE | `/profile/cv`                | Remove the CV                                                 |
+| POST   | `/profile/skills`            | Add: `name`, `level` 1 to 4, `years`                          |
+| POST   | `/profile/experience`        | Add: `title`, `company`, `startMonth` as `2021-03`, ...       |
+| POST   | `/profile/education`         | Add: `school`, `degree`, `field`, `startYear`, `endYear`      |
 | GET    | `/jobs/:ref/apply`           | Apply form                                                    |
 | POST   | `/jobs/:ref/apply`           | Send: `coverLetter`, `cv` or `useProfileCv`, `answers[q<id>]` |
 | GET    | `/applications`              | Your applications                                             |
@@ -63,6 +66,10 @@ Need a candidate account. Applying also needs a confirmed email.
 | POST   | `/alerts`                    | New alert: `query`, `frequency`                               |
 | PUT    | `/alerts/:id`                | Change `frequency`                                            |
 | DELETE | `/alerts/:id`                | Delete                                                        |
+
+`PUT` and `DELETE` on `/profile/skills/:id`, `/profile/experience/:id` and
+`/profile/education/:id` change and remove an entry. The fields are in
+[structured-profile.md](structured-profile.md).
 
 ## Employers
 

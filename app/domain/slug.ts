@@ -14,3 +14,11 @@ export function slugify(text: string, maxLength = 80): string {
     .replace(/-+$/g, '')
   return slug || 'item'
 }
+
+/**
+ * The slug of a tag, which decides whether two spellings are the same tag.
+ * Spells out "+" and "#", or C, C++ and C# would be one and the same.
+ */
+export function tagSlug(name: string): string {
+  return slugify(name.replace(/\+/g, ' plus ').replace(/#/g, ' sharp '), 40)
+}
