@@ -222,3 +222,4 @@ router
 import '#start/routes/llm'
 import '#start/routes/profile'
 import './routes/work_preferences.js'
+import '#start/routes/identity'

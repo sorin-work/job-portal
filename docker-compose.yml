@@ -57,6 +57,11 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_TIMEOUT: ${LLM_TIMEOUT:-}
       LLM_THINKING_TOKENS: ${LLM_THINKING_TOKENS:-}
+      # Identity checks, off unless set: see docs/identity.md.
+      IDENTITY_PROVIDER: ${IDENTITY_PROVIDER:-}
+      IDENTITY_MOCK_IN_PRODUCTION: ${IDENTITY_MOCK_IN_PRODUCTION:-false}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_IDENTITY_WEBHOOK_SECRET: ${STRIPE_IDENTITY_WEBHOOK_SECRET:-}
       # Creates demo companies, adverts and accounts on first start.
       SEED_DEMO: ${SEED_DEMO:-true}
     volumes:
@@ -110,6 +115,11 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_TIMEOUT: ${LLM_TIMEOUT:-}
       LLM_THINKING_TOKENS: ${LLM_THINKING_TOKENS:-}
+      # Identity checks, off unless set: see docs/identity.md.
+      IDENTITY_PROVIDER: ${IDENTITY_PROVIDER:-}
+      IDENTITY_MOCK_IN_PRODUCTION: ${IDENTITY_MOCK_IN_PRODUCTION:-false}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_IDENTITY_WEBHOOK_SECRET: ${STRIPE_IDENTITY_WEBHOOK_SECRET:-}
       RUN_MIGRATIONS: 'false'
     extra_hosts:
       - 'host.docker.internal:host-gateway'

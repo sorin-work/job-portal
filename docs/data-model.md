@@ -70,6 +70,19 @@ old slug redirects to the current one.
 - `application_notes` and `application_ratings`: the team's notes and one
   score (1 to 5) per member.
 
+## Identity checks
+
+- `identity_verifications`: one row per check of a candidate: `provider`,
+  our random `reference`, the `provider_session_id`, `status` (`pending`,
+  `processing`, `verified`, `failed`, `expired`, `cancelled`), a `reason`
+  code after a failure, `name_match` (`matches`, `differs`, `outdated`,
+  `unknown`, or null before the comparison) and `verified_at`. At most one
+  unfinished check per person. Nothing from the document is stored.
+- `identity_redactions`: provider sessions of deleted accounts that the
+  provider still has to delete. No link to a person; a row goes once the
+  provider confirms.
+- `jobs.asks_identity`: the advert invites applicants to have a check.
+
 ## Candidate tools
 
 - `saved_jobs`: user and advert.
@@ -108,3 +121,6 @@ jobs, alerts, tokens, memberships and ratings are deleted with the row
 (`SET NULL`). Applications are anonymised by `deleteAccount` in
 `app/services/account_deletion.ts` before the user row goes. It also deletes
 tags that only the skills of this user had.
+`app/services/account_deletion.ts` before the user row goes. Identity
+checks go with the account too, and the provider is asked to delete its
+session.

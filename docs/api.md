@@ -19,6 +19,10 @@ A handful of routes answer something other than a page:
 | `POST /employer/jobs/preview` | `{"html": "..."}`: sanitised Markdown preview   |
 | `GET /files/cv/:kind/:id`     | The PDF, with a valid signature and permission  |
 
+`POST /webhooks/identity/:provider` is for the identity provider: it needs a
+valid signature instead of a CSRF token and answers `{"received":true}`, or
+400 without one.
+
 ## Public
 
 | Method | Path                         | What                                   |
@@ -56,6 +60,9 @@ Need a candidate account. Applying also needs a confirmed email.
 | POST   | `/profile/skills`            | Add: `name`, `level` 1 to 4, `years`                          |
 | POST   | `/profile/experience`        | Add: `title`, `company`, `startMonth` as `2021-03`, ...       |
 | POST   | `/profile/education`         | Add: `school`, `degree`, `field`, `startYear`, `endYear`      |
+| POST   | `/profile/identity`          | Start or continue an identity check at the provider           |
+| GET    | `/profile/identity/return`   | Back from the provider; asks it for the result                |
+| POST   | `/profile/identity/refresh`  | Ask for the result, compare the name again                    |
 | GET    | `/jobs/:ref/apply`           | Apply form                                                    |
 | POST   | `/jobs/:ref/apply`           | Send: `coverLetter`, `cv` or `useProfileCv`, `answers[q<id>]` |
 | GET    | `/applications`              | Your applications                                             |
@@ -73,6 +80,9 @@ Need a candidate account. Applying also needs a confirmed email.
 [structured-profile.md](structured-profile.md).
 The apply form can also send `preferences[...]`; see
 [work-preferences.md](work-preferences.md).
+The identity routes answer 404 while no provider is set; with
+`IDENTITY_PROVIDER=mock` there is also `/identity/mock/:session`. See
+[identity.md](identity.md).
 
 ## Employers
 

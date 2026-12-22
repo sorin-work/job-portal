@@ -8,6 +8,7 @@ import { ApplicantPreferences } from '~/components/work_preferences'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
+import { badgeMonth, type IdentityBadge } from '@domain/identity'
 
 type Status = keyof typeof STAGE_LABELS
 
@@ -26,6 +27,7 @@ export type ApplicationDetail = {
   cv: { name: string; url: string } | null
   profile: ProfileCopyData | null
   answers: Array<{ prompt: string; answer: string }>
+  identity: IdentityBadge | null
   moves: Status[]
   history: Array<{ id: number; from: Status | null; to: Status; by: string; at: string }>
   notes: Array<{ id: number; body: string; author: string; mine: boolean; at: string }>
@@ -126,7 +128,7 @@ function Notes(props: { application: ApplicationDetail }) {
 
 type Props = {
   application: ApplicationDetail
-  job: { id: number; title: string; salaryPeriod: SalaryPeriod | null }
+  job: { id: number; title: string; salaryPeriod: SalaryPeriod | null; asksIdentity: boolean }
 }
 
 export default function ApplicantShow({ application, job }: Props) {
@@ -274,6 +276,27 @@ export default function ApplicantShow({ application, job }: Props) {
                 <div>
                   <dt className="text-slate-500">Phone</dt>
                   <dd>{application.phone}</dd>
+                </div>
+              ) : null}
+              {application.identity ? (
+                <div>
+                  <dt className="text-slate-500">Identity</dt>
+                  <dd>
+                    <span className="font-medium text-green-800">Identity verified</span> in{' '}
+                    {badgeMonth(application.identity)}
+                    {application.identity.name === 'differs' ? (
+                      <span className="block text-slate-600">
+                        The name on the document is not the same as on this application. That is
+                        common, for example after a marriage or with another spelling; ask if it
+                        matters to you.
+                      </span>
+                    ) : null}
+                  </dd>
+                </div>
+              ) : job.asksIdentity && !application.anonymised ? (
+                <div>
+                  <dt className="text-slate-500">Identity</dt>
+                  <dd>Not verified so far. This is optional for candidates.</dd>
                 </div>
               ) : null}
               <div>

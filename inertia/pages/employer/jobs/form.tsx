@@ -112,6 +112,7 @@ type JobForm = {
   salaryCurrency: string
   salaryPeriod: string
   advertDays: number
+  asksIdentity: boolean
   tags: string[]
   questions: Question[]
   path: string
@@ -195,7 +196,7 @@ function options(record: Record<string, string>) {
   ))
 }
 
-export default function JobFormPage(props: { job: JobForm | null }) {
+export default function JobFormPage(props: { job: JobForm | null; identityChecks: boolean }) {
   const job = props.job
   const form = useForm({
     title: job?.title ?? '',
@@ -209,6 +210,7 @@ export default function JobFormPage(props: { job: JobForm | null }) {
     salaryCurrency: job?.salaryCurrency ?? 'EUR',
     salaryPeriod: job?.salaryPeriod ?? 'year',
     advertDays: (job?.advertDays ?? ADVERT_DAYS.default).toString(),
+    asksIdentity: job?.asksIdentity ?? false,
     tags: (job?.tags ?? []).join(', '),
     questions: job?.questions ?? ([] as Question[]),
   })
@@ -229,6 +231,7 @@ export default function JobFormPage(props: { job: JobForm | null }) {
         salaryCurrency: hasSalary ? data.salaryCurrency : undefined,
         salaryPeriod: hasSalary ? data.salaryPeriod : undefined,
         advertDays: Number(data.advertDays),
+        asksIdentity: props.identityChecks ? data.asksIdentity : undefined,
         tags: data.tags
           .split(',')
           .map((tag) => tag.trim())
@@ -447,6 +450,28 @@ export default function JobFormPage(props: { job: JobForm | null }) {
             errors={form.errors as Record<string, string>}
           />
         </Card>
+
+        {props.identityChecks ? (
+          <Card>
+            <h2 className="mb-3 text-sm font-semibold text-slate-700">Identity</h2>
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="asksIdentity"
+                className="mt-1"
+                checked={form.data.asksIdentity}
+                onChange={(e) => form.setData('asksIdentity', e.target.checked)}
+              />
+              <span>
+                Ask applicants to have their identity verified
+                <span className="block text-xs text-slate-500">
+                  The advert and the application form mention it. Everyone can still apply; you see
+                  on each application whether an identity provider checked the person.
+                </span>
+              </span>
+            </label>
+          </Card>
+        ) : null}
 
         <Button disabled={form.processing}>{job ? 'Save changes' : 'Save draft'}</Button>
       </form>

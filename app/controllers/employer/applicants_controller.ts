@@ -17,6 +17,8 @@ import { serializeProfileCopy } from '#presenters/profile_presenter'
 import { applyAvailabilityFilter } from '#services/availability_filter'
 import { serializeSharedPreferences } from '#presenters/availability_presenter'
 import { hasAvailabilityFilter, parseAvailabilityFilter } from '#domain/availability'
+import { identityProvider } from '#services/identity/registry'
+import { identityBadgeFor } from '#services/identity/verification_service'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -106,6 +108,7 @@ export default class ApplicantsController {
         answers: application.answers
           .sort((a, b) => a.question.position - b.question.position)
           .map((answer) => ({ prompt: answer.question.prompt, answer: answer.answer })),
+        identity: await identityBadgeFor(application.candidateId, application.candidateName),
         moves: movesFrom(application.status),
         notes: application.notes.map((note) => ({
           id: note.id,
@@ -134,6 +137,7 @@ export default class ApplicantsController {
         id: application.job.id,
         title: application.job.title,
         salaryPeriod: application.job.salaryPeriod,
+        asksIdentity: application.job.asksIdentity && identityProvider() !== null,
       },
     })
   }

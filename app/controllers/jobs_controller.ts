@@ -6,6 +6,7 @@ import { serializeJobCard } from '#presenters/job_presenter'
 import { hasFilters, parseJobSearch } from '#domain/job_search'
 import { jobListMeta, jobMeta } from '#services/page_meta'
 import { searchJobs } from '#services/job_search_service'
+import { identityProvider } from '#services/identity/registry'
 import Tag from '#models/tag'
 import db from '@adonisjs/lucid/services/db'
 
@@ -107,6 +108,7 @@ export default class JobsController {
           hidden: job.hiddenAt !== null,
           hiddenReason: job.hiddenReason,
           isOpen: job.isOpen,
+          asksIdentity: job.asksIdentity && identityProvider() !== null,
           expiresAt: job.expiresAt?.toISO() ?? null,
           saved,
           applicationId: application?.id ?? null,

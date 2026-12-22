@@ -74,4 +74,15 @@ export default await Env.create(new URL('../', import.meta.url), {
   LLM_API_KEY: Env.schema.string.optional(),
   LLM_TIMEOUT: Env.schema.number.optional(),
   LLM_THINKING_TOKENS: Env.schema.number.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Identity checks: off without a provider. The names are in
+  | app/services/identity/registry.ts
+  |----------------------------------------------------------
+  */
+  IDENTITY_PROVIDER: Env.schema.string.optional(),
+  IDENTITY_MOCK_IN_PRODUCTION: Env.schema.boolean.optional(),
+  STRIPE_SECRET_KEY: Env.schema.string.optional(),
+  STRIPE_IDENTITY_WEBHOOK_SECRET: Env.schema.string.optional(),
 })

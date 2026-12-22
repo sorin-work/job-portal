@@ -5,6 +5,8 @@ import User from '#models/user'
 import Tag from '#models/tag'
 import CompanyMember from '#models/company_member'
 import { deleteCv } from '#services/cv_storage'
+import { inBackground } from '#services/identity/background'
+import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
 
 export class DeletionRefused extends Error {}
 
@@ -17,9 +19,10 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * counts and history still add up, but the name, contact details, headline,
  * profile copy, cover letter, answers, work preferences and CV are removed.
  * Profile, skills, experience, education, preferences, saved jobs and alerts
- * go with the account, and so do the tags that only their skills used. Notes
- * and ratings the company wrote are kept; they are the company's records (see
- * the roadmap).
+ * go with the account, and so do the tags that only their skills used and the
+ * identity checks, which the provider is asked to delete as well. Notes and
+ * ratings the company wrote are kept; they are the company's records (see the
+ * roadmap).
  *
  * Employers: the company stays with its other members. The last owner of a
  * company with other members has to hand over first. If nobody is left,
@@ -70,6 +73,7 @@ export async function deleteAccount(user: User) {
 
       const skills = await trx.from('candidate_skills').where('user_id', user.id).select('tag_id')
       skillTags.push(...skills.map((row) => row.tag_id as number))
+      await queueRedactions(trx, user.id)
     }
 
     if (user.isEmployer) {
@@ -98,6 +102,9 @@ export async function deleteAccount(user: User) {
     await trx.from('users').where('id', user.id).delete()
     await Tag.deleteUnused(skillTags, trx)
   })
+
+  // Not awaited: a provider that is down must not hold up the deletion.
+  if (user.isCandidate) inBackground('delete sessions at the provider', sendRedactions)
 
   for (const key of files) {
     try {

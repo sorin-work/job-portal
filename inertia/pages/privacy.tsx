@@ -36,10 +36,20 @@ export default function Privacy() {
             withdrew.
           </li>
           <li>
+            If this copy of the app offers identity checks, they are optional. An outside provider,
+            named on your profile before you start, takes the photos of your document and your face
+            and keeps them. We store that you were checked, when, how it ended and whether the name
+            on the document is the same as on your profile: no photo, document number, date of birth
+            or name from the document. Companies you applied to see that you are verified, the month
+            and whether the names are the same; they are never told about a check that failed.
+          </li>
+          <li>
             Deleting your account removes your profile, work preferences, CV files, saved jobs and
             alerts, and removes your details, the copy of your profile, CV, cover letter, answers
             and preferences from every application. The company keeps only that an anonymous
-            application existed and how far it went.
+            application existed and how far it went. If you had your identity checked, we also ask
+            the provider to delete what it collected, and keep the number of that check until the
+            provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>
