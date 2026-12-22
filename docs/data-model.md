@@ -40,11 +40,17 @@ old slug redirects to the current one.
 - `candidate_profiles`: one row per candidate (`user_id` is the key):
   headline, location, phone, summary and the stored CV (`cv_path`, the
   original `cv_name`, `cv_size`).
+- `candidate_preferences`: one row per candidate (`user_id` is the key):
+  `open_to_work`, `available_from`, `hours_per_week`, minimum pay (`min_pay`,
+  `min_pay_currency`, `min_pay_period`, private unless `share_min_pay`),
+  `employment_types`, `remote_policies`, `time_zone`, `work_permits`. See
+  [work-preferences.md](work-preferences.md).
 - `screening_questions`: up to ten per advert, `text` or `yes_no`, in
   `position` order.
 - `applications`: one per candidate and advert (unique on both). A copy of
-  the candidate's name, email, phone and headline, the cover letter and the
-  path of its own CV copy. `status` is one of `new`, `reviewing`,
+  the candidate's name, email, phone and headline, the cover letter, the
+  path of its own CV copy and `preferences` (JSON, never with a private
+  minimum pay). `status` is one of `new`, `reviewing`,
   `interview`, `offer`, `hired`, `rejected`, `withdrawn`. `candidate_id`
   becomes null and `anonymised_at` is set when the candidate deletes their
   account.
@@ -72,8 +78,8 @@ old slug redirects to the current one.
 
 ## Deleting an account
 
-Foreign keys decide most of it: a deleted user's profile, saved jobs, alerts,
-tokens, memberships and ratings are deleted with the row (`CASCADE`), while
-adverts, notes, history and audit entries keep their row with a null user
+Foreign keys decide most of it: a deleted user's profile, preferences, saved
+jobs, alerts, tokens, memberships and ratings are deleted with the row
+(`CASCADE`), while adverts, notes, history and audit entries keep their row with a null user
 (`SET NULL`). Applications are anonymised by `deleteAccount` in
 `app/services/account_deletion.ts` before the user row goes.
