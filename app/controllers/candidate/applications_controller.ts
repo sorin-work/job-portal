@@ -31,6 +31,7 @@ import { STAGE_LABELS, isActive } from '#domain/pipeline'
 import { identityOf } from '#services/identity/verification_service'
 import { interviewLinkForCandidate, waitingInterviews } from '#presenters/interview_presenter'
 import { inviteOnApplying } from '#services/interview_service'
+import { exerciseLinkForCandidate } from '#presenters/exercise_presenter'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -103,6 +104,7 @@ export default class ApplicationsController {
         },
       },
       interview: await interviewLinkForCandidate(application),
+      exercise: await exerciseLinkForCandidate(application),
     })
   }
 

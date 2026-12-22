@@ -11,7 +11,7 @@ const running = new Set<Promise<void>>()
 export function inBackground(what: string, work: () => Promise<unknown>) {
   const promise: Promise<void> = work()
     .then(() => {})
-    .catch((error) => logger.error({ err: error }, `identity: could not ${what}`))
+    .catch((error) => logger.error({ err: error }, `background work: could not ${what}`))
     .finally(() => running.delete(promise))
   running.add(promise)
 }

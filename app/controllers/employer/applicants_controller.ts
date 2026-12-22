@@ -24,6 +24,8 @@ import { identityBadgeFor } from '#services/identity/verification_service'
 import { llmAvailable } from '#services/llm/index'
 import { interviewForEmployer } from '#presenters/interview_presenter'
 import { scorecardForEmployer } from '#presenters/scorecard_presenter'
+import { exerciseForEmployer } from '#presenters/exercise_presenter'
+import { codeRunner } from '#services/code_runner/registry'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -69,6 +71,7 @@ export default class ApplicantsController {
     return inertia.render('employer/applicants/index', {
       job: { id: job.id, title: job.title, status: job.status, path: job.path },
       interviewsAvailable: await llmAvailable('interview'),
+      exercisesAvailable: codeRunner() !== null,
       stage: stage ?? null,
       sort,
       q: name,
@@ -152,6 +155,7 @@ export default class ApplicantsController {
       },
       interviews: await interviewForEmployer(application),
       scorecard: await scorecardForEmployer(application),
+      exercise: await exerciseForEmployer(application),
     })
   }
 

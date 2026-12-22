@@ -1,0 +1,13 @@
+Hello {{ name }},
+
+@if(started)
+{{ company }} lets you continue your coding exercise for {{ job }}. Your code is still there, and you have {{ minutes }} minutes again.
+@else
+{{ company }} sent you a coding exercise for {{ job }}.
+
+You write and run a small program in your browser, for up to {{ minutes }} minutes, at any hour that suits you. People at {{ company }} read your code. No program decides about your application.
+@end
+
+You can do it until {{ until }}. If you would rather show your work in another way, say so on the same page.
+
+Open the exercise: {{ url }}

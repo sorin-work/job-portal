@@ -17,8 +17,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  *
  * Candidates: every application stays as an anonymous row, so the company's
  * counts and history still add up, but the name, contact details, headline,
- * profile copy, cover letter, answers, interviews, work preferences and CV are
- * removed. Profile, skills, experience, education, preferences, saved jobs and
+ * profile copy, cover letter, answers, interviews, coding exercises, work
+ * preferences and CV are removed. Profile, skills, experience, education, preferences, saved jobs and
  * alerts go with the account, and so do the tags that only their skills used,
  * the entry in the talent pool, every contact request with the details a
  * company got through one, and the identity checks, which the provider is
@@ -56,6 +56,8 @@ export async function deleteAccount(user: User) {
         await trx.from('application_answers').whereIn('application_id', ids).delete()
         // With everything said in them.
         await trx.from('interviews').whereIn('application_id', ids).delete()
+        // With the code and every run of it.
+        await trx.from('coding_attempts').whereIn('application_id', ids).delete()
         await trx.from('applications').whereIn('id', ids).update({
           candidate_id: null,
           candidate_name: ANONYMOUS_NAME,
