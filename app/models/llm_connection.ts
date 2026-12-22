@@ -28,6 +28,13 @@ export default class LlmConnection extends BaseModel {
   @column()
   declare thinkingTokens: number
 
+  /** Millionths of a dollar per million tokens; null when nobody said. */
+  @column()
+  declare inputPrice: number | null
+
+  @column()
+  declare outputPrice: number | null
+
   @column()
   declare enabled: boolean
 
