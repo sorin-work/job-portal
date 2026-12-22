@@ -1,7 +1,9 @@
 import { Link, router } from '@inertiajs/react'
 import { useState } from 'react'
 import { Button, Card } from '~/components/ui'
+import { AnswerSignalsLine, SignalsForTeam } from '~/components/interview_signals'
 import { INTERVIEW_ENDS, type InterviewEnd, type InterviewStatus } from '@domain/interview'
+import type { AnswerSignals } from '@domain/interview_signals'
 
 type Interview = {
   status: InterviewStatus
@@ -17,10 +19,16 @@ type Interview = {
   minutes: number | null
   model: string | null
   answers: number
+  records: boolean
   topics: Array<{
     title: string
     lookFor: string | null
-    exchanges: Array<{ question: string; answer: string | null; followUp: boolean }>
+    exchanges: Array<{
+      question: string
+      answer: string | null
+      followUp: boolean
+      signals?: AnswerSignals
+    }>
   }> | null
 }
 
@@ -129,6 +137,7 @@ export function InterviewTranscript({ interview }: { interview: Interview | null
         The questions were written by an AI model. Only your company and the candidate can read
         this.
       </p>
+      {interview.answers > 0 ? <SignalsForTeam records={interview.records} /> : null}
       <div className="space-y-6">
         {interview.topics.map((topic, index) => (
           <section key={index}>
@@ -151,6 +160,7 @@ export function InterviewTranscript({ interview }: { interview: Interview | null
                     <dd className="mt-1 break-words whitespace-pre-line text-slate-900">
                       {exchange.answer ?? <em className="text-slate-500">No answer.</em>}
                     </dd>
+                    <AnswerSignalsLine signals={exchange.signals} answer={exchange.answer} />
                   </div>
                 ))}
               </dl>
