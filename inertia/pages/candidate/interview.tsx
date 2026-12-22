@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card } from '~/components/ui'
 import InterviewQuestion, { EarlierAnswers, drafts } from '~/components/interview_question'
+import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
+import SpokenAnswer, { speakingFact, type Voice } from '~/components/spoken_answer'
 import { PostFailed, postJson } from '~/lib/post_json'
 import {
   INTERVIEW_BLOCKS,
@@ -26,6 +28,8 @@ type InterviewProps = {
   minutes: number
   maxQuestions: number
   question: { position: number; number: number; body: string } | null
+  voice: Voice | null
+  recordings: KeptRecording[]
   paused: boolean
   waiting: boolean
   secondsLeft: number
@@ -89,6 +93,7 @@ function Introduction({
       'What a program does with your answers',
       `When the interview is over, an AI model may suggest a score from 1 to 5 for each topic, with a reason and quotes from your answers. It is told to ignore spelling and grammar. The team of ${company} sees these suggestions next to your answers and can correct them. They move or reject nobody. You do not see them here, but you can ask the company for them and for an explanation.`,
     ],
+    speakingFact(company),
     [
       'If something goes wrong',
       'Every answer is saved before the next question is asked for. You can reload the page or come back later and go on, but the clock of an open question goes on too.',
@@ -283,6 +288,17 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
           draftKey={`interview-${id}-${question.position}`}
           sending={sending}
           onSend={(body) => send(question.position, body)}
+          tools={(box) =>
+            interview.voice ? (
+              <SpokenAnswer
+                interviewId={id}
+                company={interview.job.company}
+                question={question}
+                voice={interview.voice}
+                box={box}
+              />
+            ) : null
+          }
         />
       ) : busy ? (
         <Card>
@@ -400,6 +416,11 @@ export default function CandidateInterview({ interview }: { interview: Interview
       ) : (
         <Over interview={interview} />
       )}
+      <KeptRecordings
+        recordings={interview.recordings}
+        interviewId={interview.id}
+        note={`You agreed that the team of ${job.company} can listen to these once the interview is over.`}
+      />
     </AppLayout>
   )
 }
