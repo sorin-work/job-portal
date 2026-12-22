@@ -145,7 +145,8 @@ export default function InterviewGuidePage({ job, saved, available, guide }: Pro
       <h1 className="text-2xl font-semibold">Written interview</h1>
       <p className="mt-1 mb-6 text-sm text-slate-600">
         An AI model asks applicants about your topics, one question at a time, and follows up when
-        an answer is vague. You read the answers. It does not score, move or reject anyone.
+        an answer is vague. You read the answers. Afterwards a model suggests a score for each
+        topic, with quotes, which you can correct. Neither of them moves or rejects anyone.
       </p>
 
       {available ? null : (
@@ -194,9 +195,9 @@ export default function InterviewGuidePage({ job, saved, available, guide }: Pro
           <p className="mb-4 text-xs text-slate-500">
             {INTERVIEW_TOPICS.min} to {INTERVIEW_TOPICS.max}, asked in this order. Candidates see
             them before they start, and the interview is held in the language they are written in.
-            What a good answer shows is for your team only: neither the candidate nor the AI model
-            gets it. Leave out age, family, health, origin, religion and the like; the model is told
-            never to ask about them.
+            What a good answer shows is for your team and for the suggested scores: neither the
+            candidate nor the AI model that asks gets it. Leave out age, family, health, origin,
+            religion and the like; the model is told never to ask about them.
           </p>
           <TopicsEditor
             value={form.data.topics}

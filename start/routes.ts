@@ -221,3 +221,4 @@ router
 
 import '#start/routes/llm'
 import '#start/routes/interviews'
+import '#start/routes/scorecards'

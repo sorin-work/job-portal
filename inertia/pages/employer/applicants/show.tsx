@@ -4,6 +4,7 @@ import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card, TextArea, cx } from '~/components/ui'
 import StatusBadge from '~/components/status_badge'
 import InterviewCard, { InterviewTranscript, type Interviews } from '~/components/interview_card'
+import ScorecardCard, { type Scorecard } from '~/components/scorecard'
 import { STAGE_LABELS } from '@domain/pipeline'
 
 type Status = keyof typeof STAGE_LABELS
@@ -123,9 +124,10 @@ type Props = {
   application: ApplicationDetail
   job: { id: number; title: string }
   interviews: Interviews
+  scorecard: Scorecard | null
 }
 
-export default function ApplicantShow({ application, job, interviews }: Props) {
+export default function ApplicantShow({ application, job, interviews, scorecard }: Props) {
   return (
     <AppLayout title={`${application.name}: ${job.title}`} wide>
       <Link
@@ -185,6 +187,7 @@ export default function ApplicantShow({ application, job, interviews }: Props) {
               </dl>
             </Card>
           ) : null}
+          <ScorecardCard applicationId={application.id} scorecard={scorecard} />
           <InterviewTranscript interview={interviews.interview} />
           <Notes application={application} />
         </div>

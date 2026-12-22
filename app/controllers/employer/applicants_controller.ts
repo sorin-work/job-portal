@@ -15,6 +15,7 @@ import { STAGE_LABELS } from '#domain/pipeline'
 import { slugify } from '#domain/slug'
 import { llmAvailable } from '#services/llm/index'
 import { interviewForEmployer } from '#presenters/interview_presenter'
+import { scorecardForEmployer } from '#presenters/scorecard_presenter'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -120,6 +121,7 @@ export default class ApplicantsController {
       },
       job: { id: application.job.id, title: application.job.title },
       interviews: await interviewForEmployer(application),
+      scorecard: await scorecardForEmployer(application),
     })
   }
 
