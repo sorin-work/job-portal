@@ -2,6 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card, TextArea, cx } from '~/components/ui'
+import ProfileCopy, { type ProfileCopyData } from '~/components/profile_copy'
 import StatusBadge from '~/components/status_badge'
 import { STAGE_LABELS } from '@domain/pipeline'
 
@@ -19,6 +20,7 @@ export type ApplicationDetail = {
   withdrawnAt: string | null
   anonymised: boolean
   cv: { name: string; url: string } | null
+  profile: ProfileCopyData | null
   answers: Array<{ prompt: string; answer: string }>
   moves: Status[]
   history: Array<{ id: number; from: Status | null; to: Status; by: string; at: string }>
@@ -181,6 +183,15 @@ export default function ApplicantShow({ application, job }: Props) {
                   </div>
                 ))}
               </dl>
+            </Card>
+          ) : null}
+          {application.profile ? (
+            <Card>
+              <h2 className="mb-1 font-semibold">Profile</h2>
+              <p className="mb-3 text-xs text-slate-500">
+                As it was when they applied, in the candidate's own words.
+              </p>
+              <ProfileCopy profile={application.profile} />
             </Card>
           ) : null}
           <Notes application={application} />
