@@ -19,7 +19,8 @@ import { askFake } from '#services/llm/fake'
 import { demoCandidates, demoCvPdf } from '#database/demo/demo_data'
 import { demoCvLines } from '#database/demo/cv_data'
 import { readAnswer } from '#domain/cv_answer'
-import { createUser, fakeLlm } from '#tests/helpers'
+import { switchOn } from '#services/talent_service'
+import { createCompany, createJob, createUser, fakeLlm } from '#tests/helpers'
 
 const PAGE = '/profile/cv-import'
 
@@ -204,6 +205,25 @@ test.group('Filling in the profile from the CV', (group) => {
     assert.equal(basics.headline, 'Platform engineer')
     assert.isNull(basics.location)
     assert.isNull(await statusOf(candidate))
+  })
+
+  test('the talent pool is searched by what was taken over', async ({ client, assert }) => {
+    fakeLlm().answer('cv_import', ANSWER)
+    const { company, owner } = await createCompany()
+    await createJob(company)
+    const candidate = await candidateWithCv()
+    await addSkill(candidate.id, { name: 'Go' })
+    await switchOn(candidate)
+    const found = async () => {
+      const page = await client.get('/employer/talent?q=platform').withInertia().loginAs(owner)
+      return (page.inertiaProps as any).meta.total
+    }
+
+    await start(client, candidate)
+    const { current } = await propsOf(client, candidate)
+    assert.equal(await found(), 0)
+    await save(client, candidate, { id: current.id, basics: { headline: 'Platform engineer' } })
+    assert.equal(await found(), 1)
   })
 
   test('saving twice adds nothing twice, and neither does a second reading', async ({
