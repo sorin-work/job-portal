@@ -177,6 +177,7 @@ docs/            architecture, routes, data model, operations
   email, backups, demo data
 - [docs/llm.md](docs/llm.md): connecting a language model, and using it from
   the code
+- [docs/cv-import.md](docs/cv-import.md): filling in a profile from the CV
 
 ## Licence
 

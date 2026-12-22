@@ -44,6 +44,8 @@ old slug redirects to the current one.
   original `cv_name`, `cv_size`).
 - `candidate_skills`, `candidate_experiences`, `candidate_educations`: the
   structured profile, see [structured-profile.md](structured-profile.md).
+- `cv_imports`: suggestions from the CV until the candidate has decided, one
+  row per candidate, a week at most. See [cv-import.md](cv-import.md).
 - `screening_questions`: up to ten per advert, `text` or `yes_no`, in
   `position` order.
 - `applications`: one per candidate and advert (unique on both). A copy of
@@ -89,7 +91,7 @@ See [llm.md](llm.md). Neither table holds anything about people.
 ## Deleting an account
 
 Foreign keys decide most of it: a deleted user's profile, skills, experience,
-education, saved jobs, alerts, tokens, memberships and ratings are deleted with the row (`CASCADE`), while
+education, suggestions from the CV, saved jobs, alerts, tokens, memberships and ratings are deleted with the row (`CASCADE`), while
 adverts, notes, history and audit entries keep their row with a null user
 (`SET NULL`). Applications are anonymised by `deleteAccount` in
 `app/services/account_deletion.ts` before the user row goes. It also deletes

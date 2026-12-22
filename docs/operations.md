@@ -25,8 +25,9 @@ database and the uploaded CVs.
 2. `alerts:send`: every alert that is due (a day or a week after its last
    run, with an hour of slack) gets an email with up to 20 new matching
    adverts. Alerts with nothing new send nothing but still move their window.
+3. Suggestions read from CVs that nobody decided on for a week are deleted.
 
-Both commands can also be run by hand, for example from cron:
+The first two can also be run by hand, for example from cron:
 
 ```bash
 docker compose exec app node ace jobs:expire
