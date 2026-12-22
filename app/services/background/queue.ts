@@ -23,6 +23,9 @@ export type JobRun = {
   attempt: number
 }
 
+/** Jobs that share a limit, and how many of them may run at once. */
+export type Lane = { name: string; limit: number }
+
 export type JobOptions<Payload> = {
   /**
    * Minutes to wait before each further try after an error; [] for a single
@@ -34,6 +37,8 @@ export type JobOptions<Payload> = {
    * connection the purpose has when they start.
    */
   purpose?: LlmPurpose
+  /** Instead of a purpose: a limit that only the kinds with this name share. */
+  lane?: Lane
   /**
    * Does the work. Has to cope with a record that is gone, by just returning,
    * and with a second run, because a worker can die after the work and before
@@ -104,12 +109,16 @@ export async function underway(key: string): Promise<'waiting' | 'running' | nul
   return row?.status ?? null
 }
 
-/** Forgets the jobs of a kind that were added with low priority and have not started. */
-export async function dropLowPriority(kind: JobKind) {
+/**
+ * Forgets the jobs of a kind that were added with low priority and have not
+ * started; with `payload`, only those that have these values in theirs.
+ */
+export async function dropLowPriority(kind: JobKind, payload: object = {}) {
   await db
     .from('background_jobs')
     .where({ kind, status: 'waiting' })
     .where('priority', '<', 0)
+    .whereRaw('payload::jsonb @> ?::jsonb', [JSON.stringify(payload)])
     .delete()
 }
 

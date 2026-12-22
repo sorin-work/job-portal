@@ -6,7 +6,7 @@ import { currentGuide, subjectOf } from '#services/interview_subject'
 import { TERMS_WITH_SIGNALS, type InterviewGuideCopy } from '#domain/interview'
 import type { AnswerSignals } from '#domain/interview_signals'
 import { isActive } from '#domain/pipeline'
-import { llmAvailable } from '#services/llm/index'
+import { llmBlock } from '#services/llm/index'
 import {
   blockOf,
   exchangesOf,
@@ -109,9 +109,12 @@ export async function interviewForEmployer(application: Application) {
   const interview = await findForApplication(application.id)
   const active = isActive(application.status) && application.candidateId !== null
   const guide = await InterviewGuide.findBy('jobId', application.jobId)
-  const available = await llmAvailable('interview')
+  await application.loadOnce('job')
+  const modelBlock = await llmBlock('interview', { companyId: application.job.companyId })
+  const available = modelBlock !== 'unavailable'
   const offer = {
     available,
+    paused: modelBlock === 'budget',
     enabled: guide?.enabled ?? false,
     canInvite: available && active && !!guide?.enabled && (!interview || mayInviteAgain(interview)),
   }

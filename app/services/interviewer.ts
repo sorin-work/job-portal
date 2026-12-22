@@ -1,5 +1,11 @@
 import vine from '@vinejs/vine'
-import { LlmBadAnswer, LlmFailed, completeJson, completeText } from '#services/llm/index'
+import {
+  LlmBadAnswer,
+  LlmFailed,
+  completeJson,
+  completeText,
+  type LlmContext,
+} from '#services/llm/index'
 import {
   cleanQuestion,
   planTurn,
@@ -41,13 +47,16 @@ export type NextTurn = {
  * conversation and then without. Throws an LlmError when even that fails.
  * It can take minutes; hold no transaction.
  */
-export async function nextTurn(input: {
-  job: { title: string; description: string }
-  guide: InterviewGuideCopy
-  exchanges: Exchange[]
-  secondsLeft: number
-  followUps?: boolean
-}): Promise<NextTurn> {
+export async function nextTurn(
+  input: {
+    job: { title: string; description: string }
+    guide: InterviewGuideCopy
+    exchanges: Exchange[]
+    secondsLeft: number
+    followUps?: boolean
+  },
+  context: LlmContext = {}
+): Promise<NextTurn> {
   const { guide, exchanges } = input
   const material: InterviewMaterial = {
     jobTitle: input.job.title,
@@ -64,9 +73,9 @@ export async function nextTurn(input: {
   })
   const about = { badVerdict: false, connectionName: null, model: null }
   if (plan.kind === 'end') return { ...about, ...plan }
-  if (plan.kind === 'ask') return { ...about, ...(await openTopic(material, plan.topic)) }
+  if (plan.kind === 'ask') return { ...about, ...(await openTopic(material, plan.topic, context)) }
 
-  const judged = await judge(material, plan.topic, plan.next)
+  const judged = await judge(material, plan.topic, plan.next, context)
   const by = {
     badVerdict: judged === null,
     connectionName: judged?.connectionName ?? null,
@@ -75,18 +84,26 @@ export async function nextTurn(input: {
   const step = resolveTurn(plan, judged?.verdict ?? null)
   if (step.kind === 'end') return { ...by, kind: 'end', reason: 'complete' }
   if (step.text) return { ...by, ...step, text: step.text }
-  return { ...by, ...(await openTopic(material, step.topic, judged === null)) }
+  return { ...by, ...(await openTopic(material, step.topic, context, judged === null)) }
 }
 
-async function judge(material: InterviewMaterial, topic: number, next: number | null) {
+async function judge(
+  material: InterviewMaterial,
+  topic: number,
+  next: number | null,
+  context: LlmContext
+) {
   try {
-    const result = await completeJson({
-      purpose: 'interview',
-      system: interviewSystemPrompt(),
-      messages: judgePrompt(material, topic, next),
-      validator: verdictValidator,
-      maxTokens: 800,
-    })
+    const result = await completeJson(
+      {
+        purpose: 'interview',
+        system: interviewSystemPrompt(),
+        messages: judgePrompt(material, topic, next),
+        validator: verdictValidator,
+        maxTokens: 800,
+      },
+      context
+    )
     const verdict: TurnVerdict = result.data
     return { verdict, connectionName: result.connectionName, model: result.model }
   } catch (error) {
@@ -95,14 +112,22 @@ async function judge(material: InterviewMaterial, topic: number, next: number | 
   }
 }
 
-async function openTopic(material: InterviewMaterial, topic: number, withoutConversation = false) {
+async function openTopic(
+  material: InterviewMaterial,
+  topic: number,
+  context: LlmContext,
+  withoutConversation = false
+) {
   const ask = async (conversation: boolean) => {
-    const result = await completeText({
-      purpose: 'interview',
-      system: interviewSystemPrompt(),
-      messages: openingPrompt(material, topic, { conversation }),
-      maxTokens: 500,
-    })
+    const result = await completeText(
+      {
+        purpose: 'interview',
+        system: interviewSystemPrompt(),
+        messages: openingPrompt(material, topic, { conversation }),
+        maxTokens: 500,
+      },
+      context
+    )
     const text = cleanQuestion(result.text)
     if (!text) throw new LlmFailed('empty')
     return {

@@ -87,13 +87,14 @@ export async function blockOf(attempt: CodingAttempt): Promise<ExerciseBlock | n
   const { application } = attempt
   const started = attempt.startedAt !== null
   const exercise = started ? null : await CodingExercise.findBy('jobId', application.jobId)
+  // It is told of no budget, so it does not answer with 'paused'.
   return interviewBlock({
     started,
     applicationActive: isActive(application.status) && application.candidateId !== null,
     onHold: isOnHold(application.job),
     guideEnabled: started || !!exercise?.enabled,
     modelAvailable: started || codeRunner() !== null,
-  })
+  }) as ExerciseBlock | null
 }
 
 function isOnHold(job: Job) {

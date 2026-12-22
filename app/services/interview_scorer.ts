@@ -1,5 +1,11 @@
 import vine from '@vinejs/vine'
-import { LlmBadAnswer, LlmFailed, completeJson, type LlmError } from '#services/llm/index'
+import {
+  LlmBadAnswer,
+  LlmFailed,
+  completeJson,
+  type LlmContext,
+  type LlmError,
+} from '#services/llm/index'
 import { gapBeforeAsking, judgeTopic, noScore, type TopicScore } from '#domain/scorecard'
 import { scoringPrompt, scoringSystemPrompt } from '#domain/scorecard_prompt'
 import { redactor, type Person } from '#domain/redaction'
@@ -34,12 +40,14 @@ export type Scored = {
 export async function scoreInterview(
   interview: { topics: InterviewTopic[]; exchanges: Exchange[] },
   person: Person,
-  goOn: () => Promise<boolean> = async () => true
+  goOn: () => Promise<boolean> = async () => true,
+  context: LlmContext = {}
 ): Promise<Scored | null> {
   const redact = redactor(person)
   const topics: TopicScore[] = []
   let by: { connectionName: string; model: string } | null = null
   let problem: LlmError | null = null
+  let asked = false
 
   for (const [index, topic] of interview.topics.entries()) {
     const exchanges = interview.exchanges.filter((exchange) => exchange.topic === index)
@@ -54,13 +62,18 @@ export async function scoreInterview(
       answer: redact(answer ?? ''),
     }))
     try {
-      const { data, connectionName, model } = await completeJson({
-        purpose: 'scoring',
-        system: scoringSystemPrompt(),
-        messages: scoringPrompt(topic, said),
-        validator: verdictValidator,
-        maxTokens: 1000,
-      })
+      const { data, connectionName, model } = await completeJson(
+        {
+          purpose: 'scoring',
+          system: scoringSystemPrompt(),
+          messages: scoringPrompt(topic, said),
+          validator: verdictValidator,
+          maxTokens: 1000,
+        },
+        // Only the first question can be too much for the budget: a card that
+        // stops in the middle is thrown away and paid for again.
+        { ...context, underway: context.underway || asked }
+      )
       topics.push(judgeTopic(topic, data, said))
       by = { connectionName, model }
     } catch (error) {
@@ -68,6 +81,7 @@ export async function scoreInterview(
       problem = error
       topics.push(noScore(topic, 'failed'))
     }
+    asked = true
   }
 
   // Not one usable answer: that is the model, not the topics.

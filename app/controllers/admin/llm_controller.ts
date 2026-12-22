@@ -3,6 +3,7 @@ import { errors as vineErrors } from '@vinejs/vine'
 import LlmAssignment from '#models/llm_assignment'
 import LlmConnection from '#models/llm_connection'
 import { LLM_PURPOSES, LLM_PURPOSE_KEYS, type LlmPurpose } from '#domain/llm'
+import { pricesInDollars, pricesFrom } from '#domain/llm_usage'
 import { audit } from '#services/audit'
 import { llmAvailable, testConnection } from '#services/llm/index'
 import { encryptKey, envConnection, toTarget } from '#services/llm/connections'
@@ -143,7 +144,8 @@ export default class AdminLlmController {
   async #sayHello(ctx: HttpContext, target: ReturnType<typeof toTarget>) {
     const { ok, text, durationMs } = await testConnection(target)
     await audit(ctx, 'admin.llm_test', {
-      subject: target.id === 'env' ? undefined : { type: 'llm_connection', id: target.id },
+      subject:
+        typeof target.id === 'number' ? { type: 'llm_connection', id: target.id } : undefined,
       meta: { name: target.name, ok },
     })
     if (ok) {
@@ -195,8 +197,8 @@ export default class AdminLlmController {
   }
 
   #columns(fields: Fields) {
-    const { apiKey, removeKey, enabled, ...columns } = fields
-    return { ...columns, enabled: enabled ?? false }
+    const { apiKey, removeKey, enabled, inputPrice, outputPrice, ...columns } = fields
+    return { ...columns, ...pricesFrom(fields), enabled: enabled ?? false }
   }
 
   #entry(connection: LlmConnection) {
@@ -207,6 +209,7 @@ export default class AdminLlmController {
         server: new URL(connection.baseUrl).host,
         model: connection.model,
         enabled: connection.enabled,
+        ...pricesInDollars(connection),
       },
     }
   }

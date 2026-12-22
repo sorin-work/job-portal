@@ -18,6 +18,7 @@ import {
   GRACE_SECONDS,
   INTERVIEW_BLOCKS,
   INVITATION_DAYS,
+  TERMS_WITH_OWN_MODEL,
   canInviteAgain,
   interviewBlock,
   maxTurns,
@@ -28,13 +29,14 @@ import {
   type InterviewEnd,
 } from '#domain/interview'
 import type { Exchange } from '#domain/interview_prompt'
+import { monthOf, monthRange } from '#domain/llm_usage'
 import { isActive } from '#domain/pipeline'
 import { lockCandidateOf, noteStart, settleAttempt } from '#services/general_interview_attempts'
 import { currentGuide, isOnHold, subjectOf } from '#services/interview_subject'
 import { mailAddressesOf } from '#services/company_people'
 import { nextTurn, type NextTurn } from '#services/interviewer'
 import { recordSignals, type AnswerFacts } from '#services/interview_signals'
-import { LlmUnavailable, llmAvailable } from '#services/llm/index'
+import { LlmUnavailable, llmAvailable, llmBlock, type LlmContext } from '#services/llm/index'
 
 /** Something that cannot be done now; the message is for the person who tried. */
 export class InterviewRefused extends Error {}
@@ -66,7 +68,32 @@ export async function findForCandidate(userId: number, id: unknown): Promise<Int
         .orWhereHas('application', (own) => own.where('candidate_id', userId))
     )
     .firstOrFail()
+  await keepWhilePaused(interview)
   return upToDate(interview)
+}
+
+/**
+ * An invitation must not run out while its company's budget keeps the
+ * candidate from starting. Moved when they look, so that the page is right.
+ */
+async function keepWhilePaused(interview: Interview) {
+  const open = interview.status === 'invited' && interview.expiresAt > DateTime.now()
+  if (!open || (await blockOf(interview)) !== 'paused') return
+  const until = invitationEnd(true)
+  if (until <= interview.expiresAt) return
+  await Interview.query()
+    .where('id', interview.id)
+    .where('status', 'invited')
+    .where('expires_at', '<', until.toJSDate())
+    .update({ expires_at: until.toJSDate() })
+  interview.expiresAt = until
+}
+
+/** From now, or from the day on which the budget starts again. */
+function invitationEnd(paused: boolean) {
+  const now = new Date()
+  const from = paused ? monthRange(monthOf(now)).to : now
+  return DateTime.fromJSDate(from).plus({ days: INVITATION_DAYS })
 }
 
 /** The interview of an application. Whoever calls this has checked the company. */
@@ -86,15 +113,34 @@ export async function blockOf(interview: Interview): Promise<InterviewBlock | nu
   const { open, onHold } = subjectOf(interview)
   const started = interview.startedAt !== null
   const guide = started ? null : await currentGuide(interview)
+  const model = started ? null : await llmBlock('interview', { companyId: companyOf(interview) })
   const block = interviewBlock({
     started,
     applicationActive: open,
     onHold,
     guideEnabled: started || !!guide?.enabled,
-    modelAvailable: started || (await llmAvailable('interview')),
+    modelAvailable: model !== 'unavailable',
+    budgetReached: model === 'budget',
   })
   // No company to speak of.
   return block === 'off' && interview.field ? 'not_offered' : block
+}
+
+/** Whose budget it is. Nobody's for a general interview: no company asked for it. */
+function companyOf(interview: Interview): number | null {
+  return interview.field ? null : interview.application.job.companyId
+}
+
+/**
+ * Whose model may read the answers of this interview: the company's own only
+ * if the candidate agreed to an explanation that said so, and only for an
+ * application to that company.
+ */
+export function modelContext(interview: Interview): LlmContext {
+  return {
+    companyId: companyOf(interview),
+    ownModel: interview.termsVersion >= TERMS_WITH_OWN_MODEL,
+  }
 }
 
 function clockOf(interview: Interview) {
@@ -199,8 +245,8 @@ function stopClock(interview: Interview) {
 /* ------------------------------------------------------------- the guide */
 
 /** Whether an advert's applicants can be invited: a guide, switched on, and a model. */
-export async function interviewsOffered(guide: InterviewGuide | null) {
-  return !!guide?.enabled && (await llmAvailable('interview'))
+export async function interviewsOffered(guide: InterviewGuide | null, companyId: number) {
+  return !!guide?.enabled && (await llmAvailable('interview', { companyId }))
 }
 
 /** For a copy of an advert, which starts with the same guide. */
@@ -233,7 +279,8 @@ export async function invite(application: Application, invitedBy: User | null) {
   await application.load('job', (q) => q.preload('company'))
   const guide = await InterviewGuide.findBy('jobId', application.jobId)
   if (!guide?.enabled) throw new InterviewRefused('Set up and switch on the interview first.')
-  if (!(await llmAvailable('interview'))) {
+  const model = await llmBlock('interview', { companyId: application.job.companyId })
+  if (model === 'unavailable') {
     throw new InterviewRefused('Interviews need an AI model, and none is set up right now.')
   }
   if (isOnHold(application.job)) {
@@ -245,8 +292,10 @@ export async function invite(application: Application, invitedBy: User | null) {
     throw new InterviewRefused('This application is closed, so there is nobody to invite.')
   }
 
-  const expiresAt = DateTime.now().plus({ days: INVITATION_DAYS })
   const existing = await findForApplication(application.id)
+  // With the budget used up they are invited all the same, and start later.
+  // Whoever has started already does not have to wait.
+  const expiresAt = invitationEnd(model === 'budget' && !existing?.startedAt)
   let interview: Interview
   if (existing) {
     const again = await change(existing.id, (row) => {
@@ -304,7 +353,9 @@ export function mayInviteAgain({ status, endReason, expiresAt }: Interview) {
 export async function inviteOnApplying(application: Application) {
   try {
     const guide = await InterviewGuide.findBy('jobId', application.jobId)
-    if (!guide?.inviteEveryone || !(await interviewsOffered(guide))) return false
+    if (!guide?.inviteEveryone) return false
+    await application.load('job')
+    if (!(await interviewsOffered(guide, application.job.companyId))) return false
     await invite(application, null)
     return true
   } catch (error) {
@@ -459,13 +510,17 @@ export async function takeTurn(interview: Interview, stillThere: () => boolean =
 
   let turn: NextTurn
   try {
-    turn = await nextTurn({
-      job: subjectOf(claimed).job,
-      guide: claimed.guide!,
-      exchanges: exchangesOf(claimed),
-      secondsLeft: secondsLeftOf(claimed),
-      followUps: claimed.badVerdicts < BAD_VERDICTS_MAX,
-    })
+    turn = await nextTurn(
+      {
+        job: subjectOf(claimed).job,
+        guide: claimed.guide!,
+        exchanges: exchangesOf(claimed),
+        secondsLeft: secondsLeftOf(claimed),
+        followUps: claimed.badVerdicts < BAD_VERDICTS_MAX,
+      },
+      // The candidate has begun, so a budget does not stop them any more.
+      { ...modelContext(claimed), underway: true }
+    )
   } catch (error) {
     // A try that never reached a model does not count.
     const tried = claimed.turnsTried - (error instanceof LlmUnavailable ? 1 : 0)

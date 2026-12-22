@@ -20,6 +20,7 @@ const KINDS: Record<string, string> = {
   mail: 'Emails',
   cv_import: 'Reading CVs',
   scoring: 'Scoring interviews',
+  scoring_own: "Scoring with a company's own model",
 }
 
 const words = (name: string) => name.replaceAll('_', ' ')

@@ -16,14 +16,25 @@ import {
   scoringBlock,
   type ScoringBlock,
 } from '#domain/scorecard'
-import { TERMS_WITH_SCORING } from '#domain/interview'
+import { TERMS_WITH_OWN_MODEL, TERMS_WITH_SCORING } from '#domain/interview'
 import type { Person } from '#domain/redaction'
 import { counts } from '#domain/general_interview'
-import { exchangesOf, interviewTranscript } from '#services/interview_service'
+import { exchangesOf, interviewTranscript, modelContext } from '#services/interview_service'
 import { subjectOf } from '#services/interview_subject'
 import { defineJob, dropLowPriority, underway } from '#services/background/queue'
 import { scoreInterview } from '#services/interview_scorer'
-import { LlmError, LlmUnavailable, llmAvailable } from '#services/llm/index'
+import { ownTarget } from '#services/llm/company_connection'
+import {
+  LlmBudgetReached,
+  LlmError,
+  LlmUnavailable,
+  errorOfBlock,
+  llmBlock,
+  type LlmBlock,
+  type LlmContext,
+} from '#services/llm/index'
+
+export { modelContext } from '#services/interview_service'
 
 /** Something that cannot be done now; the message is for the person who tried. */
 export class ScoringRefused extends Error {}
@@ -33,6 +44,8 @@ const RUN_STALE_SECONDS = 60
 const RUN_HEARTBEAT_MS = 15_000
 /** What is left waits for the next round of the scheduler. */
 const ROUND_MAX = 20
+/** Interviews scored at once by models that companies brought, all companies together. */
+const OWN_MODELS_AT_ONCE = 3
 
 /* ---------------------------------------------------------------- reading */
 
@@ -133,6 +146,7 @@ type Run = {
   token: string
   finishedAt: DateTime
   person: Person
+  context: LlmContext
   byScheduler: boolean
 }
 
@@ -211,6 +225,7 @@ async function claim(interviewId: number, by: AskedBy): Promise<Run | null> {
       token,
       finishedAt,
       byScheduler: by.scheduler,
+      context: modelContext(interview),
       person: {
         names: [application?.candidateName, user.fullName].filter((name) => !!name) as string[],
         phones: [application?.candidatePhone, profile?.phone].filter(
@@ -225,7 +240,7 @@ async function claim(interviewId: number, by: AskedBy): Promise<Run | null> {
  * Asks the model and stores the card, if the claim still stands by then.
  * Never throws: what went wrong is written on the card for the team.
  */
-async function run(claimed: Run): Promise<'scored' | 'failed' | 'given_up'> {
+async function run(claimed: Run): Promise<'scored' | 'failed' | 'paused' | 'given_up'> {
   const { interviewId, token } = claimed
   const mine = () =>
     InterviewScorecard.query().where('interview_id', interviewId).where('run_token', token)
@@ -246,10 +261,15 @@ async function run(claimed: Run): Promise<'scored' | 'failed' | 'given_up'> {
     const scored =
       transcript &&
       sameTime(transcript.finishedAt, claimed.finishedAt) &&
-      (await scoreInterview(transcript, claimed.person, async () => {
-        const holds = await mine().first()
-        return !!holds && stillWanted(await withCompany().where('id', interviewId).first())
-      }))
+      (await scoreInterview(
+        transcript,
+        claimed.person,
+        async () => {
+          const holds = await mine().first()
+          return !!holds && stillWanted(await withCompany().where('id', interviewId).first())
+        },
+        claimed.context
+      ))
 
     const stored = await change(interviewId, async (interview, card) => {
       if (card?.runToken !== token) return false
@@ -295,29 +315,62 @@ async function run(claimed: Run): Promise<'scored' | 'failed' | 'given_up'> {
       // The claim goes stale by itself.
       logger.error({ err: problem, interview: interviewId }, 'could not release a scorecard')
     }
-    return 'failed'
+    // The model is fine, and other companies have a budget of their own.
+    return error instanceof LlmBudgetReached ? 'paused' : 'failed'
   } finally {
     clearInterval(heartbeat)
   }
+}
+
+type ScoringPayload = { interviewId: number; by: AskedBy; companyId: number | null }
+
+async function scoreOne({ interviewId, by }: ScoringPayload) {
+  const claimed = await claim(interviewId, by)
+  return claimed && run(claimed)
 }
 
 /**
  * One try. Whether there is another one is decided by the tries on the card,
  * not by the queue, which only starts over when a worker died.
  */
-export const scoringJob = defineJob<{ interviewId: number; by: AskedBy }>('scoring', {
+export const scoringJob = defineJob<ScoringPayload>('scoring', {
   purpose: 'scoring',
   retryAfter: [1],
-  async run({ interviewId, by }) {
-    const claimed = await claim(interviewId, by)
-    if (!claimed) return null
-    const result = await run(claimed)
+  async run(payload) {
+    const result = await scoreOne(payload)
     // When the model does not answer for one interview, the others wait for
     // the next round instead of failing as well.
-    if (by.scheduler && result === 'failed') await dropLowPriority('scoring')
+    if (payload.by.scheduler && result === 'failed') await dropLowPriority('scoring')
     return result
   },
 })
+
+/**
+ * The same with a company's own model. A kind of its own, so that a slow or
+ * broken one takes no place from the interviews that the site's model scores.
+ */
+export const ownScoringJob = defineJob<ScoringPayload>('scoring_own', {
+  lane: { name: 'llm:own', limit: OWN_MODELS_AT_ONCE },
+  retryAfter: [1],
+  async run(payload) {
+    const result = await scoreOne(payload)
+    // Only this company's: the others have other models.
+    if (payload.by.scheduler && result === 'failed') {
+      await dropLowPriority('scoring_own', { companyId: payload.companyId })
+    }
+    return result
+  },
+})
+
+/** Which jobs an interview belongs to, and why no model can be asked, if so. */
+type Line = { blocked: LlmBlock | null; job: typeof scoringJob }
+
+async function lineFor(context: LlmContext): Promise<Line> {
+  return {
+    blocked: await llmBlock('scoring', context),
+    job: (await ownTarget('scoring', context)) ? ownScoringJob : scoringJob,
+  }
+}
 
 /**
  * "Score now" and "score again". Only puts it into the queue, ahead of what
@@ -342,14 +395,18 @@ const personOf = (interview: Interview) =>
   interview.candidateId ?? interview.application?.candidateId ?? null
 
 async function startScoring(interviewId: number, replaces: string | null) {
-  if (!(await llmAvailable('scoring'))) throw new ScoringRefused(new LlmUnavailable().message)
+  const found = await withCompany().where('id', interviewId).first()
+  if (!found) return { started: false }
+  const context = modelContext(found)
+  const line = await lineFor(context)
+  if (line.blocked) throw new ScoringRefused(errorOfBlock(line.blocked).message)
   const by: AskedBy = { scheduler: false, replaces }
   const started = await change(interviewId, async (interview, card, trx) => {
     const block = blockOf(interview)
     if (block) throw new ScoringRefused(SCORING_BLOCKS[block])
     if (!isWanted(interview, card, by)) return false
-    return scoringJob.add(
-      { interviewId, by },
+    return line.job.add(
+      { interviewId, by, companyId: context.companyId ?? null },
       { client: trx, userId: personOf(interview), key: askedKey(interviewId) }
     )
   })
@@ -358,7 +415,6 @@ async function startScoring(interviewId: number, replaces: string | null) {
 
 /** Queues what has finished and has no card. Returns how many were added. */
 export async function queueFinishedInterviews(): Promise<number> {
-  if (!(await llmAvailable('scoring'))) return 0
   const started = DateTime.now()
   const stale = started.minus({ seconds: RUN_STALE_SECONDS }).toJSDate()
   // Only a list to try: claim() decides, with the row locked.
@@ -403,14 +459,21 @@ export async function queueFinishedInterviews(): Promise<number> {
     // Those that failed before come after those nobody has tried.
     .orderByRaw('cards.next_try_at asc nulls first')
     .orderBy('interviews.finished_at')
-    .limit(ROUND_MAX)
-    .select('interviews.id')
+    .select('interviews.id', 'interviews.terms_version', 'jobs.company_id')
     .select(db.raw('coalesce(interviews.candidate_id, applications.candidate_id) as "candidateId"'))
 
+  // A company that has used up its budget does not take the places of others.
+  const lines = new Map<string, Line>()
   let added = 0
-  for (const { id, candidateId } of due) {
-    const isNew = await scoringJob.add(
-      { interviewId: id, by: { scheduler: true } },
+  for (const { id, company_id: companyId, terms_version: termsVersion, candidateId } of due) {
+    if (added >= ROUND_MAX) break
+    const ownModel = termsVersion >= TERMS_WITH_OWN_MODEL
+    const key = `${companyId} ${ownModel}`
+    const line = lines.get(key) ?? (await lineFor({ companyId, ownModel }))
+    lines.set(key, line)
+    if (line.blocked) continue
+    const isNew = await line.job.add(
+      { interviewId: id, by: { scheduler: true }, companyId },
       { userId: candidateId, key: `scoring:${id}`, priority: 'low' }
     )
     if (isNew) added += 1

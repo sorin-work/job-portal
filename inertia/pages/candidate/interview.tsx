@@ -98,7 +98,7 @@ function Introduction({
     ],
     [
       'What is stored',
-      'The questions, your answers and when you gave them. To write the next question, and to suggest scores, your answers are sent to the AI models this site is set up with, which may be run by another company.',
+      `The questions, your answers and when you gave them. To write the next question, and to suggest scores, your answers are sent to the AI models that ${general ? 'this site' : `this site or ${company}`} has set up, which may be run by another company.`,
     ],
     ['What is noted about how you write', signalsNotice(general ? null : company)],
     [

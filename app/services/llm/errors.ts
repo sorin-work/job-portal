@@ -1,4 +1,5 @@
 import { Exception } from '@adonisjs/core/exceptions'
+import type { LlmUsage } from '#domain/llm'
 
 /**
  * What can go wrong with a model. Every `message` is safe to show to anyone,
@@ -14,8 +15,23 @@ export class LlmUnavailable extends LlmError {
   static code = 'E_LLM_UNAVAILABLE'
   readonly retryable = false
 
+  constructor(message = 'This needs an AI model, and none is set up right now.') {
+    super(message)
+  }
+}
+
+/**
+ * There is a model, but the company has used up its budget for this month.
+ * Like LlmUnavailable it means that no model was asked, so whoever handles
+ * that one handles this one too.
+ */
+export class LlmBudgetReached extends LlmUnavailable {
+  static code = 'E_LLM_BUDGET_REACHED'
+
   constructor() {
-    super('This needs an AI model, and none is set up right now.')
+    super(
+      'The AI budget of your company for this month is used up. The owners can see more under Company, AI usage.'
+    )
   }
 }
 
@@ -38,17 +54,25 @@ export class LlmFailed extends LlmError {
   readonly retryable: boolean
   readonly reason: LlmFailureReason
   readonly httpStatus: number | null
+  /** What the server counted before it failed: thinking is paid for as well. */
+  readonly usage: LlmUsage | null
   #detail: string | null
   #retryAfterMs: number | null
 
   constructor(
     reason: LlmFailureReason,
-    options: { detail?: string; httpStatus?: number; retryAfterMs?: number | null } = {}
+    options: {
+      detail?: string
+      httpStatus?: number
+      retryAfterMs?: number | null
+      usage?: LlmUsage
+    } = {}
   ) {
     super(REASONS[reason][0])
     this.reason = reason
     this.retryable = REASONS[reason][1]
     this.httpStatus = options.httpStatus ?? null
+    this.usage = options.usage ?? null
     this.#detail = options.detail ?? null
     this.#retryAfterMs = options.retryAfterMs ?? null
   }

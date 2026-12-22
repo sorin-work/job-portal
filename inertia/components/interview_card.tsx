@@ -35,7 +35,7 @@ type Interview = {
 }
 
 export type Interviews = {
-  offer: { available: boolean; enabled: boolean; canInvite: boolean }
+  offer: { available: boolean; paused: boolean; enabled: boolean; canInvite: boolean }
   interview: Interview | null
 }
 
@@ -100,6 +100,12 @@ export default function InterviewCard(props: {
           </Link>
         </p>
       )}
+      {offer.canInvite && offer.paused ? (
+        <p className="mt-2 text-sm text-slate-600">
+          Your company's AI budget for this month is used up. You can invite {props.name} now; a new
+          interview can start next month, or once there is more budget.
+        </p>
+      ) : null}
       {offer.canInvite ? (
         <Button
           type="button"

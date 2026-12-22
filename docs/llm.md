@@ -43,6 +43,8 @@ model is chosen there.
 | `LLM_API_KEY`         | (none)                                     |                                       |
 | `LLM_TIMEOUT`         | `60`                                       | Seconds to wait, 5 to 300             |
 | `LLM_THINKING_TOKENS` | `4000`                                     | Room for thinking, see below          |
+| `LLM_INPUT_PRICE`     | (unknown)                                  | Dollars per million tokens sent       |
+| `LLM_OUTPUT_PRICE`    | (unknown)                                  | Dollars per million tokens written    |
 
 ```bash
 # Ollama
@@ -115,6 +117,9 @@ includes the compose setup.
   another server asks for the key again as well.
 - **Addresses** are requests from the server to wherever an admin says,
   including localhost and your network. Redirects are not followed.
+- **Costs.** Every call is counted, without what was said. Enter prices to see
+  what it costs and to give companies a budget. A company can also bring a
+  model of its own. See [llm-usage.md](llm-usage.md).
 - **The log** has purpose, model, duration, token counts and the kind of
   failure, never prompts, answers or what a server said.
 
@@ -137,6 +142,9 @@ const { data, model, connectionName } = await completeJson({
 
 - **Purposes** are listed in `app/domain/llm.ts`: `default`, `interview`,
   `scoring`, `cv_import`, `drafting`.
+- **For whom**: calls on behalf of a company pass `{ companyId }` as the second
+  argument. That finds the company's own model and counts towards its budget,
+  see [llm-usage.md](llm-usage.md#using-it-from-the-code).
 - **Text from people** goes into `messages` through `untrusted(label, text)`,
   never into `system`. The rule that fenced text is not an instruction is
   added by itself. It lowers the risk and does not remove it, so check what
@@ -152,7 +160,8 @@ const { data, model, connectionName } = await completeJson({
 - **`maxTokens`** is for the answer alone (2000 if you leave it out).
 - **Errors** extend `LlmError`; their `message` can be shown to anyone and
   `retryable` says whether trying again can help. `LlmUnavailable`: nothing
-  set up. `LlmFailed`: no answer, with a `reason` such as `timeout`, `busy`,
+  set up, or, as `LlmBudgetReached`, the company's budget is used up.
+  `LlmFailed`: no answer, with a `reason` such as `timeout`, `busy`,
   `setup`, `token_limit` or `refused`. `LlmBadAnswer`: twice not the JSON
   asked for. Timeouts, 429 and 5xx have had their second try by then.
 - **Waiting** can take minutes, twice the timeout at worst and twice that

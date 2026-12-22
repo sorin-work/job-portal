@@ -80,7 +80,7 @@ export default class TalentController {
     await audit(ctx, 'talent.view', { companyId: company.id, meta: { profile: row.publicId } })
 
     const free = adverts.filter((job) => !problemFor(job.id))
-    const guides = (await llmAvailable('interview'))
+    const guides = (await llmAvailable('interview', { companyId: company.id }))
       ? await InterviewGuide.query()
           .where('enabled', true)
           .whereIn(

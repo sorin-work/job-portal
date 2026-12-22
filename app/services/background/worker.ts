@@ -13,7 +13,7 @@ import {
   pauseAfter,
 } from '#domain/background_jobs'
 import { loadKinds, type JobKind } from '#services/background/kinds'
-import { forgetOldJobs, type JobDefinition } from '#services/background/queue'
+import { forgetOldJobs, type JobDefinition, type Lane } from '#services/background/queue'
 import { connectionFor } from '#services/llm/connections'
 
 /**
@@ -45,9 +45,6 @@ export type JobResult = {
   /** What `run` returned. */
   result?: unknown
 }
-
-/** Jobs that ask the same connection, and how many of them may do so at once. */
-type Lane = { name: string; limit: number }
 
 async function laneFor(purpose: LlmPurpose): Promise<Lane> {
   const target = await connectionFor(purpose)
@@ -202,8 +199,9 @@ async function run(job: Claimed): Promise<JobResult> {
 async function lanesOf(definitions: JobDefinition[]) {
   const lanes = new Map<string, { lane: Lane; definitions: JobDefinition[] }>()
   for (const definition of definitions) {
-    if (!definition.purpose) continue
-    const lane = await laneFor(definition.purpose)
+    const { purpose } = definition
+    const lane = definition.lane ?? (purpose && (await laneFor(purpose)))
+    if (!lane) continue
     const found = lanes.get(lane.name) ?? { lane, definitions: [] }
     found.definitions.push(definition)
     lanes.set(lane.name, found)
@@ -211,7 +209,7 @@ async function lanesOf(definitions: JobDefinition[]) {
   return [...lanes.values()]
 }
 
-const isQuick = ({ purpose }: JobDefinition) => !purpose
+const isQuick = ({ purpose, lane }: JobDefinition) => !purpose && !lane
 
 export class Worker {
   #definitions: JobDefinition[] | undefined

@@ -51,12 +51,16 @@ export default function CompanyPage(props: Props) {
     <AppLayout title="Company">
       <div className="mb-6 flex items-baseline justify-between">
         <h1 className="text-2xl font-semibold">Company</h1>
-        <a
-          href={`/companies/${props.company.slug}`}
-          className="text-sm text-brand-700 hover:underline"
-        >
-          See the public page
-        </a>
+        <span className="flex gap-4 text-sm text-brand-700">
+          {props.canManage ? (
+            <a href="/employer/usage" className="hover:underline">
+              AI usage
+            </a>
+          ) : null}
+          <a href={`/companies/${props.company.slug}`} className="hover:underline">
+            See the public page
+          </a>
+        </span>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">

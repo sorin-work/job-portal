@@ -72,7 +72,8 @@ export async function askToTalk(
   data: { jobId: number; message: string; kind?: RequestKind }
 ) {
   const kind = data.kind ?? 'talk'
-  const canInterview = kind === 'interview' && (await llmAvailable('interview'))
+  const canInterview =
+    kind === 'interview' && (await llmAvailable('interview', { companyId: company.id }))
   const request = await db.transaction(async (trx) => {
     // The company's row first, so colleagues asking at the same moment
     // cannot get past the daily limit together. Then the candidate's, so

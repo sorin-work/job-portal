@@ -59,6 +59,8 @@ export default class SchedulerWork extends BaseCommand {
       if (unfinished) this.logger.info(`${unfinished} unfinished coding exercises closed`)
       const tested = await exercises.checkHandIns()
       if (tested) this.logger.info(`${tested} coding exercises tested`)
+      const { deleteOldCalls } = await import('#services/llm/calls')
+      await deleteOldCalls()
       const { closeOverdueAttempts } = await import('#services/skill_test_service')
       const tests = await closeOverdueAttempts()
       if (tests) this.logger.info(`${tests} skill tests closed whose time was up`)

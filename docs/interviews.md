@@ -91,6 +91,7 @@ copes with that: it looks every two seconds whether the question is there.
 | Company suspended, advert hidden by moderators | On hold, no new invitations. The time of an open question goes on           |
 | Guide edited                                   | One that has started keeps its topics; an invitation follows the change     |
 | Guide switched off                             | No invitations and no starts; one that has started goes on                  |
+| The company's AI budget is used up             | No starts until next month; invitations stay open, a started one goes on    |
 | Invitation not taken up in 14 days             | Runs out; the team can invite again                                         |
 | Ended before it was complete                   | The team can let the candidate continue where it stopped, with a new clock  |
 | Candidate asks for a person                    | Over. The team gets an email and sees it as a fact, answers so far are kept |

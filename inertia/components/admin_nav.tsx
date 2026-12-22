@@ -9,6 +9,7 @@ const links = [
   { href: '/admin/score-checks', label: 'Score checks' },
   { href: '/admin/interviews', label: 'Interviews' },
   { href: '/admin/skill-tests', label: 'Skill tests' },
+  { href: '/admin/usage', label: 'AI usage' },
   { href: '/admin/audit', label: 'Audit log' },
   { href: '/admin/house', label: 'Our own company' },
   { href: '/admin/background', label: 'Background work' },

@@ -37,6 +37,8 @@ export const INTERVIEW_TERMS = 5
 export const TERMS_WITH_SCORING = 2
 /** The first version that says what is recorded about how an answer is written. */
 export const TERMS_WITH_SIGNALS = 3
+/** The first version that says that the company may use a model of its own. */
+export const TERMS_WITH_OWN_MODEL = 5
 /**
  * The first version with an explanation for general interviews, whose readers
  * the candidate picks.
@@ -241,7 +243,7 @@ export function overdue(
 }
 
 /** Why a candidate cannot go on right now, although nothing is over. */
-export type InterviewBlock = 'closed' | 'hold' | 'off' | 'not_offered' | 'unavailable'
+export type InterviewBlock = 'closed' | 'hold' | 'off' | 'not_offered' | 'unavailable' | 'paused'
 
 export const INTERVIEW_BLOCKS: Record<InterviewBlock, string> = {
   closed: 'This application is closed, so its interview is too.',
@@ -250,13 +252,17 @@ export const INTERVIEW_BLOCKS: Record<InterviewBlock, string> = {
   // For a general interview, which no company holds.
   not_offered: 'This interview is not offered at the moment.',
   unavailable: 'Interviews are not possible at the moment. Please come back later.',
+  // The company's budget. Nothing the candidate can do, so nothing about it.
+  paused:
+    'New interviews are paused until the beginning of next month at the latest. Your invitation stays open until after that, so please come back then.',
 }
 
 /**
  * - A withdrawn, rejected or filled application has no interview any more.
  * - A suspended company or a hidden advert must not collect more answers.
  * - A guide that is switched off stops what has not started. A running
- *   interview keeps its own copy and goes on.
+ *   interview keeps its own copy and goes on. A budget that is used up does
+ *   the same.
  * - A closed or expired advert changes nothing: it stops new applications, and
  *   the interviews are about those that are there.
  */
@@ -266,12 +272,14 @@ export function interviewBlock(facts: {
   onHold: boolean
   guideEnabled: boolean
   modelAvailable: boolean
+  budgetReached?: boolean
 }): Exclude<InterviewBlock, 'not_offered'> | null {
   if (!facts.applicationActive) return 'closed'
   if (facts.onHold) return 'hold'
   if (facts.started) return null
   if (!facts.guideEnabled) return 'off'
-  return facts.modelAvailable ? null : 'unavailable'
+  if (!facts.modelAvailable) return 'unavailable'
+  return facts.budgetReached ? 'paused' : null
 }
 
 /**

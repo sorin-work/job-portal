@@ -35,6 +35,7 @@ export type MailName =
   | 'interview_invitation'
   | 'interview_update'
   | 'job_alert'
+  | 'llm_budget'
   | 'moderation'
   | 'new_application'
   | 'password_reset'
@@ -53,6 +54,7 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   interview_invitation: () => import('#mails/interview_invitation_notification'),
   interview_update: () => import('#mails/interview_update_notification'),
   job_alert: () => import('#mails/job_alert_digest'),
+  llm_budget: () => import('#mails/llm_budget_notification'),
   moderation: () => import('#mails/moderation_notification'),
   new_application: () => import('#mails/new_application_notification'),
   password_reset: () => import('#mails/password_reset_notification'),

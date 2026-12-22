@@ -196,8 +196,8 @@ export function passedOf(results: TestResult[]) {
   return results.filter((result) => result.status === 'passed').length
 }
 
-/** The one left out is for interviews that no company asked for. */
-export type ExerciseBlock = Exclude<InterviewBlock, 'not_offered'>
+/** Those left out are for interviews that no company asked for, and for what a model costs. */
+export type ExerciseBlock = Exclude<InterviewBlock, 'not_offered' | 'paused'>
 
 /** Why a candidate cannot go on right now. The rules are those of the interviews. */
 export const EXERCISE_BLOCKS: Record<ExerciseBlock, string> = {

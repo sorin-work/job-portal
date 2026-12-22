@@ -28,6 +28,8 @@ import ContactRequestNotification from '#mails/contact_request_notification'
 import InterviewInvitationNotification from '#mails/interview_invitation_notification'
 import InterviewUpdateNotification from '#mails/interview_update_notification'
 import JobAlertDigest from '#mails/job_alert_digest'
+import LlmBudgetNotification from '#mails/llm_budget_notification'
+import { budgetOf, setBudget } from '#services/llm/budget'
 import ModerationNotification from '#mails/moderation_notification'
 import NewApplicationNotification from '#mails/new_application_notification'
 import PasswordResetNotification from '#mails/password_reset_notification'
@@ -405,6 +407,9 @@ test.group('Background jobs: emails', (group) => {
       expiresAt: DateTime.now().plus({ days: 7 }),
     })
 
+    await setBudget(company.id, 0)
+    const budget = await budgetOf(company.id)
+
     const originals: QueuedMail[] = [
       new AdvertEndingNotification(everyone, {
         id: job.id,
@@ -443,6 +448,7 @@ test.group('Background jobs: emails', (group) => {
       }),
       new InterviewUpdateNotification(everyone, job.title, application.id, 'finished'),
       new JobAlertDigest(alert, candidate.email, [job], true),
+      new LlmBudgetNotification([owner.email], company, budget),
       new ModerationNotification([owner.email], company, { kind: 'job_restored', job: 'Cook' }),
       new NewApplicationNotification(everyone, job, application.id),
       new PasswordResetNotification(candidate, resetToken),
