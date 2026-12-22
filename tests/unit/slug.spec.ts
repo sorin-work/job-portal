@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { slugify } from '#domain/slug'
+import { slugify, tagSlug } from '#domain/slug'
 
 test.group('slugify', () => {
   test('lower case words joined by dashes', ({ assert }) => {
@@ -18,5 +18,18 @@ test.group('slugify', () => {
 
   test('never returns an empty slug', ({ assert }) => {
     assert.equal(slugify('!!!'), 'item')
+  })
+})
+
+test.group('tagSlug', () => {
+  test('spells out the symbols that tell languages apart', ({ assert }) => {
+    assert.equal(tagSlug('C'), 'c')
+    assert.equal(tagSlug('C++'), 'c-plus-plus')
+    assert.equal(tagSlug('C#'), 'c-sharp')
+  })
+
+  test('other spellings stay one tag', ({ assert }) => {
+    assert.equal(tagSlug('PostgreSQL'), tagSlug(' postgresql '))
+    assert.equal(tagSlug('Node.js'), 'node-js')
   })
 })

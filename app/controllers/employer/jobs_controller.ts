@@ -71,7 +71,7 @@ export default class JobsController {
         },
         { client: trx }
       )
-      const tags = await Tag.findOrCreateMany(data.tags ?? [], trx)
+      const tags = await Tag.findOrCreateMany(data.tags ?? [], trx, { forAdvert: true })
       await created.related('tags').sync(tags.map((tag) => tag.id))
       created.tagsText = tags.map((tag) => tag.name).join(' ')
       await created.save()
@@ -110,7 +110,7 @@ export default class JobsController {
 
     await db.transaction(async (trx) => {
       job.useTransaction(trx)
-      const tags = await Tag.findOrCreateMany(data.tags ?? [], trx)
+      const tags = await Tag.findOrCreateMany(data.tags ?? [], trx, { forAdvert: true })
       job.merge({ ...this.attributes(data), tagsText: tags.map((tag) => tag.name).join(' ') })
       await job.save()
       await job.related('tags').sync(tags.map((tag) => tag.id))
