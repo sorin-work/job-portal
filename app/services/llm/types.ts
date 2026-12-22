@@ -11,6 +11,8 @@ export type LlmTarget = LlmPrices & {
   apiKey: string | null
   timeoutSeconds: number
   thinkingTokens: number
+  /** For reading aloud only; null is the usual one. */
+  voice?: string | null
   /**
    * A company brought it. Its address comes from a stranger, so requests go
    * through safeFetch(), and the company pays for it.

@@ -12,6 +12,8 @@ This is about the interview of one advert. There are also
 [general interviews](general-interviews.md) about a field, which a candidate
 takes once and attaches to applications. They use the same turns, clock and
 page.
+Where a model for it is set up, an answer can also be spoken and then
+corrected as text, see [spoken-interviews.md](spoken-interviews.md).
 
 It needs a model for the purpose `interview` (see [llm.md](llm.md)). Without
 one the links and buttons are hidden, finished interviews stay readable, and
@@ -95,7 +97,7 @@ copes with that: it looks every two seconds whether the question is there.
 | Invitation not taken up in 14 days             | Runs out; the team can invite again                                         |
 | Ended before it was complete                   | The team can let the candidate continue where it stopped, with a new clock  |
 | Candidate asks for a person                    | Over. The team gets an email and sees it as a fact, answers so far are kept |
-| Account deleted                                | Deleted with every question and answer                                      |
+| Account deleted                                | Deleted with every question, answer and recording                           |
 
 ## What the model gets
 

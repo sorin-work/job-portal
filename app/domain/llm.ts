@@ -8,10 +8,23 @@ export const LLM_PURPOSES = {
   scoring: 'Scoring interviews',
   cv_import: 'Reading CVs',
   drafting: 'Drafting adverts',
+  transcription: 'Writing down spoken answers',
+  speech: 'Reading questions aloud',
 } as const
 
 export type LlmPurpose = keyof typeof LLM_PURPOSES
 export const LLM_PURPOSE_KEYS = Object.keys(LLM_PURPOSES) as LlmPurpose[]
+
+/**
+ * Purposes that send or get sound. They need a model of their own kind, so
+ * they have no default: a chat model cannot stand in for one.
+ */
+export type AudioPurpose = 'transcription' | 'speech'
+export type TextPurpose = Exclude<LlmPurpose, AudioPurpose>
+
+export function isAudioPurpose(purpose: LlmPurpose): purpose is AudioPurpose {
+  return purpose === 'transcription' || purpose === 'speech'
+}
 
 /**
  * The formats a connection can speak. `fake` exists only as LLM_KIND=fake:
@@ -24,6 +37,19 @@ export const LLM_KINDS = {
 
 export type LlmPageKind = keyof typeof LLM_KINDS
 export type LlmKind = LlmPageKind | 'fake'
+
+/**
+ * Whether a format has an endpoint for this purpose at all. Anthropic's API
+ * has none for sound. The canned answers can pretend to have listened, but
+ * have no voice; the browser's own is used then.
+ */
+export function kindServes(kind: LlmKind, purpose: LlmPurpose): boolean {
+  if (!isAudioPurpose(purpose)) return true
+  return kind === 'openai_compatible' || (kind === 'fake' && purpose === 'transcription')
+}
+
+/** The voice of a connection for speech that names none. OpenAI knows it. */
+export const LLM_DEFAULT_VOICE = 'alloy'
 
 export const LLM_DEFAULT_URLS: Record<LlmPageKind, string> = {
   openai_compatible: 'https://api.openai.com/v1',
@@ -213,6 +239,12 @@ function endpoint(baseUrl: string, path: string, known: RegExp) {
 /** People paste the base address or the whole endpoint; both work. */
 export function chatCompletionsUrl(baseUrl: string) {
   return endpoint(baseUrl, '/chat/completions', /\/chat\/completions$/)
+}
+
+/** Next to the chat endpoint, whichever of them was pasted. */
+export function audioUrl(baseUrl: string, purpose: AudioPurpose) {
+  const known = /\/(chat\/completions|audio\/(transcriptions|speech))$/
+  return endpoint(baseUrl, purpose === 'speech' ? '/audio/speech' : '/audio/transcriptions', known)
 }
 
 /** With or without the /v1 at the end. */

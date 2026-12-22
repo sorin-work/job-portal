@@ -167,6 +167,17 @@ export default function Privacy() {
             network. No result decides about your application.
           </li>
           <li>
+            If this site is set up for it, you can speak an answer in an interview instead of typing
+            it. The recording is sent to an AI model that writes it down, which may be run by
+            another company, and you correct the text before you send it. We delete the recording as
+            soon as it is written down, or after about a day if that does not work, and the
+            uncorrected text when you send your answer. Only if you tick that a recording may be
+            kept, the company's team can listen to it once the interview is over. You can delete it
+            on the page of the interview at any time. Nobody analyses your voice. If you have a
+            question read aloud, its text is sent to such a model, or read by a voice that is on
+            your own device.
+          </li>
+          <li>
             You can withdraw an application at any time before a decision. The company sees that you
             withdrew.
           </li>
@@ -182,10 +193,11 @@ export default function Privacy() {
             Deleting your account removes your profile, skill tests, work preferences, CV files,
             saved jobs, alerts, general interviews and contact requests, with what you shared
             through them, and removes your details, the copy of your profile, CV, cover letter,
-            answers, interviews with their scores, coding exercises with every run, and preferences
-            from every application. The company keeps only that an anonymous application existed and
-            how far it went. If you had your identity checked, we also ask the provider to delete
-            what it collected, and keep the number of that check until the provider confirms.
+            answers, interviews with their recordings and scores, coding exercises with every run,
+            and preferences from every application. The company keeps only that an anonymous
+            application existed and how far it went. If you had your identity checked, we also ask
+            the provider to delete what it collected, and keep the number of that check until the
+            provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>

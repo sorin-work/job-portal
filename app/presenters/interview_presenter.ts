@@ -6,6 +6,7 @@ import { currentGuide, subjectOf } from '#services/interview_subject'
 import { TERMS_WITH_SIGNALS, type InterviewGuideCopy } from '#domain/interview'
 import type { AnswerSignals } from '#domain/interview_signals'
 import { isActive } from '#domain/pipeline'
+import { recordingsForCandidate, voiceForCandidate } from '#presenters/recording_presenter'
 import { llmBlock } from '#services/llm/index'
 import {
   blockOf,
@@ -59,6 +60,10 @@ export async function interviewForCandidate(interview: Interview) {
     question: question
       ? { position: question.position, number: exchanges.length, body: question.body }
       : null,
+    // A general interview is typed, see recording_service.ts.
+    voice:
+      question && !interview.field ? await voiceForCandidate(interview, question.position) : null,
+    recordings: await recordingsForCandidate(interview),
     paused,
     waiting: isWaiting(interview),
     secondsLeft: Math.max(0, Math.round(secondsLeftOf(interview))),

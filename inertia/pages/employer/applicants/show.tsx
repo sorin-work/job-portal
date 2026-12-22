@@ -11,6 +11,7 @@ import InvitationNote, { type Invitation } from '~/components/invitation_note'
 import ExerciseCard, { type ExerciseState } from '~/components/exercise_card'
 import ScorecardCard, { type Scorecard } from '~/components/scorecard'
 import GeneralInterviews, { type TeamGeneralInterview } from '~/components/general_interviews_team'
+import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
@@ -139,6 +140,7 @@ type Props = {
   job: { id: number; title: string; salaryPeriod: SalaryPeriod | null; asksIdentity: boolean }
   interviews: Interviews
   scorecard: Scorecard | null
+  recordings: KeptRecording[]
   invitation: Invitation | null
   exercise: ExerciseState
   generalInterviews: TeamGeneralInterview[]
@@ -215,6 +217,10 @@ export default function ApplicantShow(props: Props) {
           <ScorecardCard applicationId={application.id} scorecard={scorecard} />
           <InterviewTranscript interview={interviews.interview} />
           <GeneralInterviews applicationId={application.id} interviews={props.generalInterviews} />
+          <KeptRecordings
+            recordings={props.recordings}
+            note="The candidate agreed that your company can listen to these. The written answer is the one that counts."
+          />
           <Notes application={application} />
         </div>
 

@@ -1,4 +1,4 @@
-import type { LlmPurpose } from '#domain/llm'
+import type { TextPurpose } from '#domain/llm'
 import { demoCvAnswer } from '#database/demo/cv_data'
 import type { LlmAnswer, LlmRequest } from '#services/llm/types'
 
@@ -6,7 +6,7 @@ import type { LlmAnswer, LlmRequest } from '#services/llm/types'
  * What LLM_KIND=fake answers, for trying a feature on your own machine
  * without a model. A feature that expects JSON puts an example of it here.
  */
-const CANNED_ANSWERS: Record<LlmPurpose, (request: LlmRequest) => string> = {
+const CANNED_ANSWERS: Record<TextPurpose, (request: LlmRequest) => string> = {
   default: () => 'Hello! This is a canned answer, no model was asked.',
   interview: fakeInterviewer,
   scoring: fakeScorer,
@@ -109,7 +109,7 @@ function fakeScorer({ messages }: LlmRequest): string {
   })
 }
 
-export async function askFake(purpose: LlmPurpose, request: LlmRequest): Promise<LlmAnswer> {
+export async function askFake(purpose: TextPurpose, request: LlmRequest): Promise<LlmAnswer> {
   const text = CANNED_ANSWERS[purpose](request)
   const sent = [request.system, ...request.messages.map((message) => message.content)].join('')
   return {

@@ -10,6 +10,7 @@ import {
 } from '#services/interview_service'
 import { LlmError } from '#services/llm/index'
 import { INTERVIEW_ANSWER_MAX, TERMS_WITH_GENERAL, agreedTerms } from '#domain/interview'
+import { tidyRecordings, wasSpoken } from '#services/recording_service'
 import { interviewAnswerValidator } from '#validators/interview'
 
 /**
@@ -55,12 +56,16 @@ export default class InterviewsController {
       return this.#back(ctx, interview.id)
     }
     await this.#refusable(ctx, async () => {
+      // What the browser noted about typing says nothing about speaking. Asked
+      // first, because the recordings go with the answer.
+      const spoken = await wasSpoken(interview, data.question)
       const result = await saveAnswer(
         interview,
         data.question,
         data.body ?? '',
-        request.input('signals')
+        spoken ? undefined : request.input('signals')
       )
+      await tidyRecordings(interview.id)
       if (result === 'over' && data.body) {
         session.flash('error', 'The time was up before this answer arrived.')
       }
@@ -93,6 +98,7 @@ export default class InterviewsController {
     const interview = await findForCandidate(auth.user!.id, params.id)
     await this.#refusable(ctx, async () => {
       if (await askForPerson(interview)) {
+        await tidyRecordings(interview.id)
         session.flash('success', 'The team knows that you would rather talk to a person.')
       }
     })

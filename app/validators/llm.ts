@@ -53,6 +53,7 @@ export const llmConnectionValidator = vine.compile(
     ...fields(),
     name: vine.string().trim().minLength(2).maxLength(80),
     baseUrl: vine.string().trim().maxLength(500).use(modelAddress()),
+    voice: vine.string().trim().maxLength(100).optional(),
     enabled: vine.boolean().optional(),
   })
 )

@@ -2,15 +2,19 @@ import { test } from '@japa/runner'
 import {
   addUsage,
   anthropicMessagesUrl,
+  audioUrl,
   baseUrlProblem,
   chatCompletionsUrl,
   extractJson,
   hasUntrusted,
+  isAudioPurpose,
   keyHint,
+  kindServes,
   shorten,
   stripThinking,
   tidyMessages,
   untrusted,
+  LLM_PURPOSE_KEYS,
 } from '#domain/llm'
 
 test.group('extractJson', () => {
@@ -202,5 +206,32 @@ test.group('small helpers', () => {
   test('shorten puts text on one line', ({ assert }) => {
     assert.equal(shorten(' a\n b ', 10), 'a b')
     assert.equal(shorten('abcdef', 4), 'abc…')
+  })
+})
+
+test.group('Models for sound', () => {
+  test('the address, from the base or any endpoint', ({ assert }) => {
+    for (const address of [
+      'http://localhost:8000/v1',
+      'http://localhost:8000/v1/',
+      'http://localhost:8000/v1/chat/completions',
+      'http://localhost:8000/v1/audio/transcriptions',
+      'http://localhost:8000/v1/audio/speech',
+    ]) {
+      assert.equal(audioUrl(address, 'speech'), 'http://localhost:8000/v1/audio/speech')
+      assert.equal(
+        audioUrl(address, 'transcription'),
+        'http://localhost:8000/v1/audio/transcriptions'
+      )
+    }
+  })
+
+  test('Anthropic has no endpoint for them, and nothing else changes', ({ assert }) => {
+    for (const purpose of LLM_PURPOSE_KEYS) {
+      assert.isTrue(kindServes('openai_compatible', purpose))
+      assert.equal(kindServes('anthropic', purpose), !isAudioPurpose(purpose))
+    }
+    assert.isTrue(kindServes('fake', 'transcription'))
+    assert.isFalse(kindServes('fake', 'speech'))
   })
 })

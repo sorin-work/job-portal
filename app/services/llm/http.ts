@@ -1,6 +1,6 @@
 import { shorten } from '#domain/llm'
 import { LlmFailed } from '#services/llm/errors'
-import { SafeFetchError, safeFetch, type SafeResponse } from '#services/safe_fetch'
+import { SafeFetchError, safeFetch } from '#services/safe_fetch'
 
 const MAX_ANSWER_BYTES = 4 * 1024 * 1024
 const RETRY_AFTER_MS = 500
@@ -16,44 +16,85 @@ const LONGEST_WAIT_MS = 5000
  */
 export async function postToModel(
   url: string,
-  options: {
-    headers: Record<string, string>
-    body: unknown
-    timeoutSeconds: number
-    secret: string | null
-    publicOnly: boolean
-  }
+  options: PostOptions & { body: unknown }
 ): Promise<Record<string, any>> {
-  const headers = {
+  const bytes = await send(url, options, JSON.stringify(options.body), {
     'content-type': 'application/json',
     'accept': 'application/json',
-    ...options.headers,
-  }
-  const sent = JSON.stringify(options.body)
+  })
+  return jsonAnswer(bytes)
+}
+
+/** The same with a file in it, as forms on the web send one. */
+export async function postFormToModel(
+  url: string,
+  options: PostOptions & { form: FormData }
+): Promise<Record<string, any>> {
+  // Fetch writes the content type, because only it knows the boundary.
+  const bytes = await send(url, options, options.form, {
+    accept: 'application/json',
+  })
+  return jsonAnswer(bytes)
+}
+
+/** The same for an answer that is a file. */
+export async function postForFile(
+  url: string,
+  options: PostOptions & { body: unknown; maxBytes: number }
+): Promise<Buffer> {
+  const bytes = await send(
+    url,
+    options,
+    JSON.stringify(options.body),
+    { 'content-type': 'application/json' },
+    options.maxBytes
+  )
+  return bytes
+}
+
+type Answered = Pick<Response, 'status' | 'headers'>
+
+type PostOptions = {
+  headers: Record<string, string>
+  timeoutSeconds: number
+  secret: string | null
+  publicOnly: boolean
+}
+
+async function send(
+  url: string,
+  options: PostOptions,
+  body: string | FormData,
+  headers: Record<string, string>,
+  maxBytes = MAX_ANSWER_BYTES
+): Promise<Buffer> {
+  const all = { ...headers, ...options.headers }
   const timeoutMs = options.timeoutSeconds * 1000
-  let response: SafeResponse
+  let response: Answered
+  let bytes: Buffer
   try {
     if (options.publicOnly) {
-      response = await safeFetch(url, {
+      // A company's own model is only ever asked in JSON.
+      if (typeof body !== 'string') throw new LlmFailed('setup')
+      const answer = await safeFetch(url, {
         method: 'POST',
-        headers,
-        body: sent,
+        headers: all,
+        body,
         timeoutMs,
-        maxBytes: MAX_ANSWER_BYTES,
+        maxBytes,
       })
+      response = answer
+      bytes = Buffer.from(answer.text)
     } else {
       const answer = await fetch(url, {
         method: 'POST',
         redirect: 'manual',
-        headers,
-        body: sent,
+        headers: all,
+        body,
         signal: AbortSignal.timeout(timeoutMs),
       })
-      response = {
-        status: answer.status,
-        headers: answer.headers,
-        text: await readLimited(answer),
-      }
+      response = answer
+      bytes = await readLimited(answer, maxBytes)
     }
   } catch (error) {
     throw fromNetworkError(error, options.timeoutSeconds)
@@ -65,10 +106,15 @@ export async function postToModel(
       detail: `The server answered with a redirect (HTTP ${response.status}), which is not followed.`,
     })
   }
-  const body = parseObject(response.text)
   if (response.status < 200 || response.status >= 300) {
-    throw fromStatus(response, serverMessage(body) ?? response.text, options.secret)
+    const text = bytes.toString('utf8')
+    throw fromStatus(response, serverMessage(parseObject(text)) ?? text, options.secret)
   }
+  return bytes
+}
+
+function jsonAnswer(bytes: Buffer): Record<string, any> {
+  const body = parseObject(bytes.toString('utf8'))
   if (!body) {
     throw new LlmFailed('setup', {
       detail: 'The server answered, but not with JSON. Is this the address of the API?',
@@ -77,20 +123,20 @@ export async function postToModel(
   return body
 }
 
-async function readLimited(response: Response) {
-  if (!response.body) return ''
+async function readLimited(response: Response, maxBytes: number): Promise<Buffer> {
+  if (!response.body) return Buffer.alloc(0)
   const chunks: Uint8Array[] = []
   let size = 0
   // Node can iterate a web stream, the browser types do not know it.
   for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
     size += chunk.byteLength
     // Leaving the loop cancels the stream.
-    if (size > MAX_ANSWER_BYTES) {
+    if (size > maxBytes) {
       throw new LlmFailed('rejected', { detail: 'The answer of the server was too large.' })
     }
     chunks.push(chunk)
   }
-  return Buffer.concat(chunks).toString('utf8')
+  return Buffer.concat(chunks)
 }
 
 function parseObject(text: string): Record<string, any> | null {
@@ -142,7 +188,7 @@ function fromSafeFetch({ reason, message }: SafeFetchError) {
   }
 }
 
-function fromStatus(response: SafeResponse, said: string, secret: string | null) {
+function fromStatus(response: Answered, said: string, secret: string | null) {
   const { status } = response
   const clean = secret ? said.replaceAll(secret, '[key]') : said
   const options = {
@@ -166,7 +212,7 @@ function fromStatus(response: SafeResponse, said: string, secret: string | null)
  * How long to wait before the second try, or null when there should be none:
  * the server says so, or asks for more patience than a waiting page has.
  */
-function retryWait(response: SafeResponse): number | null {
+function retryWait(response: Answered): number | null {
   if (response.headers.get('x-should-retry') === 'false') return null
   const header = response.headers.get('retry-after')
   if (!header) return RETRY_AFTER_MS

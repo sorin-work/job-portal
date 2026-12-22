@@ -68,7 +68,7 @@ test.group('What an admin did as what', () => {
     const areas = new Set(Object.keys(AUDIT_ACTIONS).map((action) => action.split('.')[0]))
     assert.sameMembers(
       [...areas],
-      ['job', 'application', 'interview', 'talent', 'company', 'member', 'admin']
+      ['job', 'application', 'interview', 'talent', 'company', 'member', 'llm', 'admin']
     )
   })
 })

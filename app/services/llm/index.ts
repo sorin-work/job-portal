@@ -11,6 +11,7 @@ import {
   type LlmMessage,
   type LlmPurpose,
   type LlmUsage,
+  type TextPurpose,
 } from '#domain/llm'
 import { isFree } from '#domain/llm_usage'
 import { askAnthropic } from '#services/llm/anthropic'
@@ -40,7 +41,7 @@ export const JSON_RULE =
   'Answer with one JSON value and nothing else: no explanation before or after it, no code fence.'
 
 export type LlmCall = {
-  purpose: LlmPurpose
+  purpose: TextPurpose
   /** Instructions. Text written by people does not belong here. */
   system: string
   /** The conversation. Text written by people goes in through `untrusted()`. */
@@ -64,10 +65,15 @@ export type LlmResult = {
 /** Replaces the models in tests; see `fakeLlm()` in tests/helpers.ts. */
 export type LlmStandIn = {
   available: (purpose: LlmPurpose) => boolean
-  answer: (purpose: LlmPurpose, request: LlmRequest) => Promise<LlmAnswer>
+  answer: (purpose: TextPurpose, request: LlmRequest) => Promise<LlmAnswer>
+  /** What a recording says, and the sound for a text; without them both fail. */
+  listen?: (fileName: string) => Promise<string>
+  speak?: (text: string) => Promise<Buffer>
 }
 
 let standIn: LlmStandIn | null = null
+
+export const currentStandIn = () => standIn
 
 export function setLlmStandIn(replacement: LlmStandIn | null) {
   standIn = replacement
@@ -87,7 +93,11 @@ const STAND_IN_TARGET: LlmTarget = {
   own: false,
 }
 
-async function targetFor(purpose: LlmPurpose, context: LlmContext): Promise<LlmTarget | null> {
+/** For app/services/llm/audio.ts; features ask `llmAvailable`. */
+export async function targetFor(
+  purpose: LlmPurpose,
+  context: LlmContext
+): Promise<LlmTarget | null> {
   if (!standIn) return connectionFor(purpose, context)
   const own = await ownTarget(purpose, context)
   return own ?? (standIn.available(purpose) ? STAND_IN_TARGET : null)
@@ -223,7 +233,8 @@ async function checkJson<Data>(
  */
 export async function testConnection(
   target: LlmTarget,
-  context: LlmContext = {}
+  context: LlmContext = {},
+  work: () => Promise<string> = () => sayHello(target, context)
 ): Promise<{ ok: boolean; text: string; durationMs: number }> {
   const started = performance.now()
   const done = (ok: boolean, text: string) => ({
@@ -232,25 +243,29 @@ export async function testConnection(
     durationMs: Math.round(performance.now() - started),
   })
   try {
-    const { text } = await ask(
-      target,
-      {
-        purpose: 'default',
-        system: 'You are being tested. Answer in one short sentence.',
-        messages: [{ role: 'user', content: 'Say hello.' }],
-        maxTokens: 100,
-      },
-      context,
-      { tries: 1 }
-    )
-    return done(true, text)
+    return done(true, await work())
   } catch (error) {
     if (error instanceof LlmFailed) return done(false, error.detail ?? error.message)
     throw error
   }
 }
 
-function adapterFor(target: LlmTarget, purpose: LlmPurpose): LlmAdapter {
+async function sayHello(target: LlmTarget, context: LlmContext) {
+  const { text } = await ask(
+    target,
+    {
+      purpose: 'default',
+      system: 'You are being tested. Answer in one short sentence.',
+      messages: [{ role: 'user', content: 'Say hello.' }],
+      maxTokens: 100,
+    },
+    context,
+    { tries: 1 }
+  )
+  return text
+}
+
+function adapterFor(target: LlmTarget, purpose: TextPurpose): LlmAdapter {
   if (standIn) {
     const { answer } = standIn
     return (_, request) => answer(purpose, request)
@@ -259,12 +274,7 @@ function adapterFor(target: LlmTarget, purpose: LlmPurpose): LlmAdapter {
   return target.kind === 'anthropic' ? askAnthropic : askOpenAiCompatible
 }
 
-/**
- * One question to one connection, with a second try when that may help. The
- * log gets the numbers, never the prompt, the answer or what a server said,
- * and so does the table that the usage pages read. Every try is counted,
- * since every try may cost something.
- */
+/** One question to one connection. */
 async function ask(
   target: LlmTarget,
   call: LlmCall,
@@ -280,29 +290,49 @@ async function ask(
     maxTokens: (call.maxTokens ?? DEFAULT_MAX_TOKENS) + target.thinkingTokens,
   }
 
+  const answer = await withRetry(target, call.purpose, { ...options, context }, async () => {
+    const said = await adapter(target, request)
+    if (!said.text) throw emptyAnswer(said)
+    return { result: said, usage: said.usage }
+  })
+  return { ...answer, model: target.model, connectionName: target.name }
+}
+
+/**
+ * Calls a model, with a second try when that may help. The log gets the
+ * numbers, never the prompt, the answer or what a server said, and so does the
+ * table that the usage pages read. Every try is counted, since every try may
+ * cost something.
+ */
+export async function withRetry<Result>(
+  target: LlmTarget,
+  purpose: LlmPurpose,
+  { tries, context }: { tries: number; context: LlmContext },
+  work: () => Promise<{
+    result: Result
+    /** Left out when the price does not go by tokens. */
+    usage?: LlmUsage
+    /** More for the log. */
+    numbers?: object
+  }>
+): Promise<Result> {
   for (let attempt = 1; ; attempt++) {
     const started = performance.now()
     const spent = () => Math.round(performance.now() - started)
-    const entry = {
-      purpose: call.purpose,
-      connection: target.name,
-      model: target.model,
-      attempt,
-    }
+    const entry = { purpose, connection: target.name, model: target.model, attempt }
     try {
-      const answer = await adapter(target, request)
-      if (!answer.text) throw emptyAnswer(answer)
+      const { result, usage, numbers } = await work()
       const durationMs = spent()
-      logger.info({ ...entry, durationMs, ...answer.usage }, 'llm call')
+      logger.info({ ...entry, durationMs, ...usage, ...numbers }, 'llm call')
       await recordCall({
-        purpose: call.purpose,
+        purpose,
         companyId: context.companyId,
         target,
         outcome: 'answered',
-        usage: answer.usage,
+        usage: usage ?? null,
         durationMs,
       })
-      return { ...answer, model: target.model, connectionName: target.name }
+      return result
     } catch (error) {
       if (!(error instanceof LlmFailed)) throw error
       const durationMs = spent()
@@ -311,7 +341,7 @@ async function ask(
         'llm call failed'
       )
       await recordCall({
-        purpose: call.purpose,
+        purpose,
         companyId: context.companyId,
         target,
         outcome: error.reason,
@@ -321,7 +351,7 @@ async function ask(
       if (target.own && error.reason === 'setup') {
         error.message = 'The AI model of this company is not set up correctly.'
       }
-      if (attempt >= options.tries || error.retryAfterMs === null) throw error
+      if (attempt >= tries || error.retryAfterMs === null) throw error
       await sleep(error.retryAfterMs)
     }
   }

@@ -37,6 +37,8 @@ export const INTERVIEW_TERMS = 5
 export const TERMS_WITH_SCORING = 2
 /** The first version that says what is recorded about how an answer is written. */
 export const TERMS_WITH_SIGNALS = 3
+/** The first version that says what happens to a spoken answer. */
+export const TERMS_WITH_RECORDING = 4
 /** The first version that says that the company may use a model of its own. */
 export const TERMS_WITH_OWN_MODEL = 5
 /**

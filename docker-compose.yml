@@ -142,6 +142,8 @@ services:
       RUN_MIGRATIONS: 'false'
     volumes:
       - code-runner:/run/code-runner:ro
+      # It deletes forgotten recordings.
+      - uploads:/app/storage
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     depends_on:

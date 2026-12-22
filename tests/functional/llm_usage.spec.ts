@@ -640,7 +640,8 @@ test.group("AI usage: a company's own model", (group) => {
     await ownModel(broken.company)
     await interviewed('finished')
     await broken.interview.merge({ finishedAt: DateTime.now().minus({ days: 1 }) }).save()
-    fakeLlm().answer('scoring', new LlmFailed('setup'), SCORE)
+    // The site's model has its turn first, and its own jobs do not wait for the other.
+    fakeLlm().answer('scoring', SCORE, new LlmFailed('setup'))
     assert.equal(await scoreFinishedInterviews(), 1)
     const card = await db
       .from('interview_scorecards')
@@ -726,8 +727,10 @@ test.group('AI usage: the page of the owners', (group) => {
     await ownModel(company)
     const member = await addMember(company)
     for (const user of [member, await createUser(), await createUser({ role: 'admin' })]) {
+      // Without a company of the site's own an admin is asked to set one up.
+      const status = user.isAdmin ? 302 : 403
       const page = await client.get('/employer/usage').loginAs(user).redirects(0)
-      page.assertStatus(403)
+      page.assertStatus(status)
       const responses = [
         await save(client, user, form({ model: 'stolen' })),
         await client
@@ -741,7 +744,7 @@ test.group('AI usage: the page of the owners', (group) => {
           .loginAs(user)
           .redirects(0),
       ]
-      for (const response of responses) response.assertStatus(403)
+      for (const response of responses) response.assertStatus(status)
     }
     const connection = await CompanyLlmConnection.findOrFail(company.id)
     assert.equal(connection.model, 'own-model')
