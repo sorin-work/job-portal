@@ -363,7 +363,7 @@ export default function EmployerUsage(props: Props) {
             </section>
           ) : null}
           <p className="text-xs text-slate-500">
-            Costs are worked out from the tokens and the price entered here. The bill of the
+            Costs are worked out from the tokens and the price set for each model. The bill of the
             provider is what counts. Months are in UTC.
           </p>
         </div>
