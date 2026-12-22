@@ -2,26 +2,44 @@ import { Link, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Button, Card, Field, TextArea } from '~/components/ui'
+import {
+  ApplicationPreferences,
+  applicationPreferencesPayload,
+  preferencesForm,
+  type PreferencesForm,
+} from '~/components/work_preferences'
+import type { PreferenceAnswers } from '@domain/availability'
+import type { SalaryRange } from '@domain/salary'
 
 type Question = { id: number; prompt: string; kind: 'text' | 'yes_no'; required: boolean }
 
 type Props = {
-  job: { id: number; title: string; path: string; company: string; questions: Question[] }
+  job: {
+    id: number
+    title: string
+    path: string
+    company: string
+    salary: SalaryRange
+    questions: Question[]
+  }
   profileCv: { name: string; url: string } | null
   profileComplete: boolean
+  preferences: PreferenceAnswers | null
 }
 
-export default function Apply({ job, profileCv, profileComplete }: Props) {
+export default function Apply({ job, profileCv, profileComplete, preferences }: Props) {
   const form = useForm<{
     coverLetter: string
     useProfileCv: boolean
     cv: File | null
     answers: Record<string, string>
+    preferences: PreferencesForm
   }>({
     coverLetter: '',
     useProfileCv: !!profileCv,
     cv: null,
     answers: {},
+    preferences: preferencesForm(preferences),
   })
   const errors = form.errors as Record<string, string>
 
@@ -32,6 +50,7 @@ export default function Apply({ job, profileCv, profileComplete }: Props) {
       useProfileCv: data.cv ? false : data.useProfileCv,
       ...(data.cv ? { cv: data.cv } : {}),
       answers: data.answers,
+      preferences: applicationPreferencesPayload(data.preferences),
     }))
     form.post(`${job.path}/apply`, { forceFormData: true })
   }
@@ -146,9 +165,17 @@ export default function Apply({ job, profileCv, profileComplete }: Props) {
           </Card>
         ) : null}
 
+        <ApplicationPreferences
+          company={job.company}
+          salary={job.salary}
+          value={form.data.preferences}
+          errors={errors}
+          onChange={(value) => form.setData('preferences', value)}
+        />
+
         <p className="text-xs text-slate-500">
-          {job.company} sees your name, email, phone, headline, CV, cover letter and answers. You
-          can withdraw the application later.
+          {job.company} sees your name, email, phone, headline, CV, cover letter, answers and the
+          preferences above. You can withdraw the application later.
         </p>
         <Button disabled={form.processing}>Send application</Button>
       </form>

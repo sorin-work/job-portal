@@ -2,10 +2,13 @@ import { router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Button, Card, Field, TextArea, TextInput } from '~/components/ui'
+import { WorkPreferencesForm } from '~/components/work_preferences'
+import type { PreferenceAnswers } from '@domain/availability'
 
 type Props = {
   profile: { fullName: string; headline: string; location: string; phone: string; summary: string }
   cv: { name: string; size: number; uploadedAt: string | null; url: string } | null
+  preferences: { openToWork: boolean; answers: PreferenceAnswers | null }
 }
 
 function CvCard(props: { cv: Props['cv'] }) {
@@ -145,6 +148,7 @@ export default function ProfilePage(props: Props) {
         </form>
       </Card>
       <CvCard cv={props.cv} />
+      <WorkPreferencesForm preferences={props.preferences} />
     </AppLayout>
   )
 }

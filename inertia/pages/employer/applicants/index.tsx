@@ -4,7 +4,9 @@ import { Card, Select, cx } from '~/components/ui'
 import Pagination from '~/components/pagination'
 import { router } from '@inertiajs/react'
 import StatusBadge from '~/components/status_badge'
+import { AvailabilityFilters, AvailabilityNote } from '~/components/work_preferences'
 import { STAGE_LABELS, STAGES } from '@domain/pipeline'
+import { availabilityParams, type AvailabilityFilter } from '@domain/availability'
 
 type Row = {
   id: number
@@ -13,6 +15,8 @@ type Row = {
   status: keyof typeof STAGE_LABELS
   createdAt: string
   rating: number | null
+  availableFrom: string | null
+  hoursPerWeek: number | null
 }
 
 type Props = {
@@ -20,6 +24,7 @@ type Props = {
   stage: string | null
   sort: 'newest' | 'rating'
   q: string
+  availability: AvailabilityFilter & { leftOut: number }
   meta: { currentPage: number; lastPage: number }
   counts: Record<string, number>
   applications: Row[]
@@ -35,10 +40,19 @@ export default function Applicants(props: Props) {
   const base = `/employer/jobs/${props.job.id}/applicants`
   const href = (changes: Record<string, string | number | null>) => {
     const params = new URLSearchParams()
-    const values = { stage: props.stage, sort: props.sort, q: props.q, page: 1, ...changes }
+    const values = {
+      stage: props.stage,
+      sort: props.sort,
+      q: props.q,
+      page: 1,
+      ...availabilityParams(props.availability),
+      ...changes,
+    }
     if (values.stage) params.set('stage', String(values.stage))
     if (values.sort === 'rating') params.set('sort', 'rating')
     if (values.q) params.set('q', String(values.q))
+    if (values.start_by) params.set('start_by', String(values.start_by))
+    if (values.min_hours) params.set('min_hours', String(values.min_hours))
     if (Number(values.page) > 1) params.set('page', String(values.page))
     const query = params.toString()
     return query ? `${base}?${query}` : base
@@ -116,6 +130,8 @@ export default function Applicants(props: Props) {
         </label>
       </div>
 
+      <AvailabilityFilters filter={props.availability} href={href} />
+
       {props.applications.length === 0 ? (
         <Card>
           <p className="text-sm text-slate-600">No applicants here.</p>
@@ -134,6 +150,7 @@ export default function Applicants(props: Props) {
                     {application.headline ? (
                       <span className="block text-sm text-slate-600">{application.headline}</span>
                     ) : null}
+                    <AvailabilityNote applicant={application} filter={props.availability} />
                   </span>
                   <span className="flex items-center gap-4 text-sm text-slate-500">
                     {application.rating !== null ? (
