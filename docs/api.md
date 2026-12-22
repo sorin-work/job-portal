@@ -11,13 +11,15 @@ need the CSRF token: Inertia sends the `XSRF-TOKEN` cookie back as the
 
 A handful of routes answer something other than a page:
 
-| Route                         | Answers                                         |
-| ----------------------------- | ----------------------------------------------- |
-| `GET /healthz`                | `{"ok":true}`, or 503 when the database is down |
-| `GET /sitemap.xml`            | XML sitemap of open adverts and their companies |
-| `GET /robots.txt`             | Crawl rules and the sitemap address             |
-| `POST /employer/jobs/preview` | `{"html": "..."}`: sanitised Markdown preview   |
-| `GET /files/cv/:kind/:id`     | The PDF, with a valid signature and permission  |
+| Route                         | Answers                                                          |
+| ----------------------------- | ---------------------------------------------------------------- |
+| `GET /healthz`                | `{"ok":true}`, or 503 when the database is down                  |
+| `GET /sitemap.xml`            | XML sitemap of open adverts and their companies                  |
+| `GET /robots.txt`             | Crawl rules and the sitemap address                              |
+| `POST /employer/jobs/preview` | `{"html": "..."}`: sanitised Markdown preview                    |
+| `POST /employer/jobs/draft`   | A draft from notes, see [advert-drafting.md](advert-drafting.md) |
+| `POST /employer/jobs/check`   | Remarks on an advert, likewise                                   |
+| `GET /files/cv/:kind/:id`     | The PDF, with a valid signature and permission                   |
 
 ## Public
 
@@ -69,31 +71,33 @@ Need a candidate account. Applying also needs a confirmed email.
 Need an employer account with a company. Every record is looked up through
 the member's company; another company's ids answer 404.
 
-| Method | Path                                     | What                          |
-| ------ | ---------------------------------------- | ----------------------------- |
-| GET    | `/employer`                              | Dashboard                     |
-| GET    | `/employer/jobs`                         | Adverts, `?status=` to filter |
-| GET    | `/employer/jobs/new`                     | New advert form               |
-| POST   | `/employer/jobs`                         | Save a draft                  |
-| GET    | `/employer/jobs/:id/edit`                | Edit form                     |
-| PUT    | `/employer/jobs/:id`                     | Save changes                  |
-| POST   | `/employer/jobs/:id/publish`             | Also `close` and `reopen`     |
-| POST   | `/employer/jobs/:id/duplicate`           | Copy as a draft               |
-| DELETE | `/employer/jobs/:id`                     | Delete a draft                |
-| GET    | `/employer/jobs/:id/applicants`          | `?stage=`, `?sort=rating`     |
-| GET    | `/employer/applications/:id`             | One application               |
-| POST   | `/employer/applications/:id/status`      | Move: `status`                |
-| POST   | `/employer/applications/:id/notes`       | Add a note: `body`            |
-| DELETE | `/employer/applications/:id/notes/:note` | Delete your note              |
-| POST   | `/employer/applications/:id/rating`      | Your rating: `score` 1 to 5   |
-| GET    | `/employer/company`                      | Profile and team              |
-| PUT    | `/employer/company`                      | Save the profile (owners)     |
-| POST   | `/employer/company/invitations`          | Invite: `email`, `role`       |
-| DELETE | `/employer/company/invitations/:id`      | Withdraw an invitation        |
-| PUT    | `/employer/company/members/:id/role`     | Change a role (owners)        |
-| DELETE | `/employer/company/members/:id`          | Remove a member (owners)      |
-| POST   | `/employer/company/leave`                | Leave the company             |
-| GET    | `/employer/activity`                     | The company's audit log       |
+| Method | Path                                     | What                                                  |
+| ------ | ---------------------------------------- | ----------------------------------------------------- |
+| GET    | `/employer`                              | Dashboard                                             |
+| GET    | `/employer/jobs`                         | Adverts, `?status=` to filter                         |
+| GET    | `/employer/jobs/new`                     | New advert form                                       |
+| POST   | `/employer/jobs`                         | Save a draft                                          |
+| GET    | `/employer/jobs/:id/edit`                | Edit form                                             |
+| PUT    | `/employer/jobs/:id`                     | Save changes                                          |
+| POST   | `/employer/jobs/:id/publish`             | Also `close` and `reopen`                             |
+| POST   | `/employer/jobs/:id/duplicate`           | Copy as a draft                                       |
+| POST   | `/employer/jobs/draft`                   | Draft from `notes` (JSON)                             |
+| POST   | `/employer/jobs/check`                   | Remarks on `title`, `description`, `questions` (JSON) |
+| DELETE | `/employer/jobs/:id`                     | Delete a draft                                        |
+| GET    | `/employer/jobs/:id/applicants`          | `?stage=`, `?sort=rating`                             |
+| GET    | `/employer/applications/:id`             | One application                                       |
+| POST   | `/employer/applications/:id/status`      | Move: `status`                                        |
+| POST   | `/employer/applications/:id/notes`       | Add a note: `body`                                    |
+| DELETE | `/employer/applications/:id/notes/:note` | Delete your note                                      |
+| POST   | `/employer/applications/:id/rating`      | Your rating: `score` 1 to 5                           |
+| GET    | `/employer/company`                      | Profile and team                                      |
+| PUT    | `/employer/company`                      | Save the profile (owners)                             |
+| POST   | `/employer/company/invitations`          | Invite: `email`, `role`                               |
+| DELETE | `/employer/company/invitations/:id`      | Withdraw an invitation                                |
+| PUT    | `/employer/company/members/:id/role`     | Change a role (owners)                                |
+| DELETE | `/employer/company/members/:id`          | Remove a member (owners)                              |
+| POST   | `/employer/company/leave`                | Leave the company                                     |
+| GET    | `/employer/activity`                     | The company's audit log                               |
 
 ## Admins
 

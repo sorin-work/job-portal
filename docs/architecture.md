@@ -76,6 +76,7 @@ member of the company the application went to.
 | Reset and resend emails | 5 an hour                   | IP           |
 | Applying                | 20 a day                    | account      |
 | Reporting an advert     | 10 an hour                  | account      |
+| Drafts and checks by AI | 20 an hour                  | company      |
 
 Inertia form posts that hit a limit go back to the form with the message;
 other requests get a plain 429 with `Retry-After`.

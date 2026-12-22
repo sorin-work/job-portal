@@ -32,6 +32,9 @@ All tables live in one PostgreSQL database. Migrations are in
   and description, with a GIN index. `tags_text` holds the tag names for it.
 - `tags` and `job_tags`: tags shared by all companies, matched by slug.
 
+Whether an advert has gaps ("[salary range]") is not stored; it is read from
+the text when somebody publishes it, see [advert-drafting.md](advert-drafting.md).
+
 A job's public address is `/jobs/<id>-<slug>`. The id is what counts; an
 old slug redirects to the current one.
 
