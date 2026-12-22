@@ -34,7 +34,9 @@ database and the uploaded CVs.
    accounts. See [identity.md](identity.md).
 
 The commands can also be run by hand, for example from cron:
-The two commands can also be run by hand, for example from cron:
+The two commands can also be run by hand, for example from cron: 3. Suggestions read from CVs that nobody decided on for a week are deleted.
+
+The first two can also be run by hand, for example from cron:
 
 ```bash
 docker compose exec app node ace jobs:expire

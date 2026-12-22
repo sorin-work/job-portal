@@ -17,6 +17,14 @@ export default function Privacy() {
             anyone else.
           </li>
           <li>
+            If this site is set up with an AI model, you can have it read your CV. Only when you ask
+            for that, the text of the CV is sent to the model the site is configured with, which may
+            belong to another company. The file itself is not sent, and lines about age,
+            nationality, gender or family are taken out as far as the software recognises them. What
+            the model suggests is kept until you have chosen, for seven days at most, and nobody
+            else sees it.
+          </li>
+          <li>
             When you apply, the company gets a copy of your name, email, phone, headline, skills,
             experience, education, CV, cover letter and answers, and the availability and work
             preferences you leave in the form. That copy stays the same if you edit your profile

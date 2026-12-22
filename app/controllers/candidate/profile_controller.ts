@@ -10,11 +10,14 @@ import { cvUrl } from '#services/cv_links'
 import { cleanPdfName } from '#domain/pdf'
 import { loadStructuredProfile, skillSuggestions } from '#services/profile_service'
 import { identityOf } from '#services/identity/verification_service'
+import { currentCvImport, discardCvImport } from '#services/cv_import_service'
+import { llmAvailable } from '#services/llm/index'
 
 export default class ProfileController {
   async show({ inertia, auth }: HttpContext) {
     const user = auth.getUserOrFail()
     const profile = await CandidateProfile.forUser(user)
+    const cvImport = await currentCvImport(user.id)
     return inertia.render('candidate/profile', {
       profile: {
         fullName: user.fullName,
@@ -31,6 +34,10 @@ export default class ProfileController {
             url: cvUrl('profile', user.id),
           }
         : null,
+      cvImport: {
+        available: await llmAvailable('cv_import'),
+        status: cvImport?.status ?? null,
+      },
       structured: await loadStructuredProfile(user.id),
       skillSuggestions: await skillSuggestions(),
       preferences: serializeOwnPreferences(await CandidatePreference.find(user.id)),
@@ -85,6 +92,8 @@ export default class ProfileController {
     })
     await profile.save()
     await deleteCv(previous)
+    // Suggestions from the old file would only confuse.
+    await discardCvImport(user.id)
 
     session.flash('success', 'CV uploaded.')
     return response.redirect().back()
@@ -98,6 +107,7 @@ export default class ProfileController {
       profile.merge({ cvPath: null, cvName: null, cvSize: null, cvUploadedAt: null })
       await profile.save()
       await deleteCv(key)
+      await discardCvImport(user.id)
     }
     session.flash('success', 'CV removed from your profile. Applications you sent keep their copy.')
     return response.redirect().back()

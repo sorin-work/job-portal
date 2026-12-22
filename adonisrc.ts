@@ -107,6 +107,10 @@ export default defineConfig({
   */
   metaFiles: [
     {
+      pattern: 'app/services/pdf_reader.mjs',
+      reloadServer: false,
+    },
+    {
       pattern: 'resources/views/**/*.edge',
       reloadServer: false,
     },

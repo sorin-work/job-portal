@@ -134,3 +134,16 @@ export const throttleInterviewTrial = limiter.define('interview-trial', (ctx) =>
       error.setMessage('That was a lot of trial questions. Try again in an hour.')
     })
 })
+
+/**
+ * Reading a CV costs a call to a language model, so ten a day per account.
+ */
+export const throttleCvImport = limiter.define('cv_import', (ctx) => {
+  return limiter
+    .allowRequests(10)
+    .every('1 day')
+    .usingKey(`cv_import:${ctx.auth.user?.id ?? ctx.request.ip()}`)
+    .limitExceeded((error) => {
+      error.setMessage('Your CV was read ten times today. Try again tomorrow.')
+    })
+})

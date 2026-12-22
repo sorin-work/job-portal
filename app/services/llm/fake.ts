@@ -1,4 +1,5 @@
 import type { LlmPurpose } from '#domain/llm'
+import { demoCvAnswer } from '#database/demo/cv_data'
 import type { LlmAnswer, LlmRequest } from '#services/llm/types'
 
 /**
@@ -9,7 +10,7 @@ const CANNED_ANSWERS: Record<LlmPurpose, (request: LlmRequest) => string> = {
   default: () => 'Hello! This is a canned answer, no model was asked.',
   interview: fakeInterviewer,
   scoring: () => '{}',
-  cv_import: () => '{}',
+  cv_import: ({ messages }) => JSON.stringify(demoCvAnswer(messages[0].content)),
   drafting: (request) => JSON.stringify(cannedDrafting(request)),
 }
 

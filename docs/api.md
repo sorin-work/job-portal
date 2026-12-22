@@ -65,6 +65,10 @@ Need a candidate account. Applying also needs a confirmed email.
 | POST   | `/profile/identity`          | Start or continue an identity check at the provider           |
 | GET    | `/profile/identity/return`   | Back from the provider; asks it for the result                |
 | POST   | `/profile/identity/refresh`  | Ask for the result, compare the name again                    |
+| GET    | `/profile/cv-import`         | Fill in the profile from the CV: progress and suggestions     |
+| POST   | `/profile/cv-import`         | Start reading the CV; needs a confirmed email                 |
+| PUT    | `/profile/cv-import`         | Save: `id`, `basics`, `skills`, `experiences`, `educations`   |
+| DELETE | `/profile/cv-import`         | Throw the suggestions away                                    |
 | GET    | `/jobs/:ref/apply`           | Apply form                                                    |
 | POST   | `/jobs/:ref/apply`           | Send: `coverLetter`, `cv` or `useProfileCv`, `answers[q<id>]` |
 | GET    | `/applications`              | Your applications                                             |
@@ -91,6 +95,8 @@ The apply form can also send `preferences[...]`; see
 The identity routes answer 404 while no provider is set; with
 `IDENTITY_PROVIDER=mock` there is also `/identity/mock/:session`. See
 [identity.md](identity.md).
+[structured-profile.md](structured-profile.md). The import is described in
+[cv-import.md](cv-import.md).
 
 ## Employers
 

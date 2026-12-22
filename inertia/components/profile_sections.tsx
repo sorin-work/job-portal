@@ -17,14 +17,14 @@ import {
 } from '@domain/profile'
 
 /** An empty field is left out, and a number is sent as one when it is one. */
-const optional = (value: string) => value.trim() || undefined
-const optionalNumber = (value: string) => {
+export const optional = (value: string) => value.trim() || undefined
+export const optionalNumber = (value: string) => {
   if (!value.trim()) return undefined
   return Number.isNaN(Number(value)) ? value : Number(value)
 }
 
 /** Points a screen reader from the input to its error. */
-const describedBy = (name: string, error?: string) =>
+export const describedBy = (name: string, error?: string) =>
   error ? { 'aria-invalid': true, 'aria-describedby': `${name}-error` } : {}
 
 /**
@@ -214,7 +214,7 @@ function SkillForm(props: { skill: ProfileSkill | null; onClose: () => void }) {
  * A month list and a year. Browsers disagree on <input type="month">, and
  * some show a bare text field for it.
  */
-function MonthField(props: {
+export function MonthField(props: {
   label: string
   name: string
   value: string

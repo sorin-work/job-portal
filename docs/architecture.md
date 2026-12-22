@@ -81,6 +81,7 @@ member of the company the application went to.
 | Drafts and checks by AI | 20 an hour                  | company      |
 | Interview questions     | 60 requests in 10 minutes   | account      |
 | Trial runs              | 100 questions an hour       | account      |
+| Reading a CV            | 10 a day                    | account      |
 
 Inertia form posts that hit a limit go back to the form with the message;
 other requests get a plain 429 with `Retry-After`.
@@ -105,7 +106,9 @@ other requests get a plain 429 with `Retry-After`.
 - **Markdown**: descriptions are rendered and sanitised on save; the page
   shows the stored HTML only.
 - **Uploads**: PDF only, 5 MB, checked by the first bytes, stored under
-  names the app makes up, served as attachments behind signed links.
+  names the app makes up, served as attachments behind signed links. They
+  are parsed only in a process of its own with limits on time and memory, see
+  [cv-import.md](cv-import.md).
 
 ## Language models
 
