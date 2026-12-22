@@ -69,6 +69,10 @@ export default class Job extends BaseModel {
   @column()
   declare advertDays: number
 
+  /** Applicants are invited to have their identity checked; never required. */
+  @column()
+  declare asksIdentity: boolean
+
   @column.dateTime()
   declare publishedAt: DateTime | null
 
