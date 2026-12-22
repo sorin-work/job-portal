@@ -22,7 +22,8 @@ export default function Privacy() {
             you chose one. They see the names of your employers only if you allow it. They do not
             see your name, email, phone, CV, city or education. We take names, addresses, phone
             numbers and links out of the text as far as we recognise them; the preview shows you the
-            result. A company you applied to may recognise you by it.
+            result. A company you applied to may recognise you by it. If you allow it, they also see
+            that you have a valid general interview and in which field, and nothing more about it.
           </li>
           <li>
             You are hidden from the companies in your experience unless you let them in, and from
@@ -96,6 +97,17 @@ export default function Privacy() {
             and phone number are taken out of your answers wherever the program recognises them.
           </li>
           <li>
+            You can also take a general interview about your field, which no company asked for. The
+            questions, your answers and suggested scores are stored and sent to an AI model in the
+            same way, with the name of the field instead of an advert. A company reads them only on
+            an application you attach the interview to, and only the latest one you finished. If you
+            take it again, the earlier one is deleted with its scores, and companies are not told
+            about it. A company's corrections of the scores are seen by that company alone. After
+            six months it cannot be attached to new applications; where it is attached, it stays
+            until you take it off, delete it or delete your account. After you delete one we keep
+            the day you last started, because you can take it once a month.
+          </li>
+          <li>
             You can withdraw an application at any time before a decision. The company sees that you
             withdrew.
           </li>
@@ -109,12 +121,12 @@ export default function Privacy() {
           </li>
           <li>
             Deleting your account removes your profile, work preferences, CV files, saved jobs,
-            alerts and contact requests, with what you shared through them, and removes your
-            details, the copy of your profile, CV, cover letter, answers, interviews with their
-            scores, and preferences from every application. The company keeps only that an anonymous
-            application existed and how far it went. If you had your identity checked, we also ask
-            the provider to delete what it collected, and keep the number of that check until the
-            provider confirms.
+            alerts, general interviews and contact requests, with what you shared through them, and
+            removes your details, the copy of your profile, CV, cover letter, answers, interviews
+            with their scores, and preferences from every application. The company keeps only that
+            an anonymous application existed and how far it went. If you had your identity checked,
+            we also ask the provider to delete what it collected, and keep the number of that check
+            until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>

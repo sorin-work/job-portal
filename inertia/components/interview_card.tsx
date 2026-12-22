@@ -3,6 +3,12 @@ import { useState } from 'react'
 import { Button, Card } from '~/components/ui'
 import { INTERVIEW_ENDS, type InterviewEnd, type InterviewStatus } from '@domain/interview'
 
+export type InterviewTopicAnswers = {
+  title: string
+  lookFor: string | null
+  exchanges: Array<{ question: string; answer: string | null; followUp: boolean }>
+}
+
 type Interview = {
   status: InterviewStatus
   endReason: InterviewEnd | null
@@ -17,11 +23,7 @@ type Interview = {
   minutes: number | null
   model: string | null
   answers: number
-  topics: Array<{
-    title: string
-    lookFor: string | null
-    exchanges: Array<{ question: string; answer: string | null; followUp: boolean }>
-  }> | null
+  topics: InterviewTopicAnswers[] | null
 }
 
 export type Interviews = {
@@ -119,15 +121,25 @@ export default function InterviewCard(props: {
   )
 }
 
-/** Questions and answers by topic, once the interview is over. */
-export function InterviewTranscript({ interview }: { interview: Interview | null }) {
-  if (!interview?.topics || !interview.startedAt) return null
+/**
+ * Questions and answers by topic, once the interview is over. `shared` is for
+ * a general interview, which other companies may be able to read as well.
+ */
+export function InterviewTranscript(props: {
+  interview: { topics: InterviewTopicAnswers[] | null; startedAt?: string | null } | null
+  title?: string
+  shared?: boolean
+}) {
+  const { interview, title = 'Interview', shared = false } = props
+  if (!interview?.topics || (!shared && !interview.startedAt)) return null
   return (
     <Card>
-      <h2 className="mb-1 font-semibold">Interview</h2>
+      <h2 className="mb-1 font-semibold">{title}</h2>
       <p className="mb-4 text-xs text-slate-500">
-        The questions were written by an AI model. Only your company and the candidate can read
-        this.
+        The questions were written by an AI model.{' '}
+        {shared
+          ? 'You can read this because the candidate attached it.'
+          : 'Only your company and the candidate can read this.'}
       </p>
       <div className="space-y-6">
         {interview.topics.map((topic, index) => (

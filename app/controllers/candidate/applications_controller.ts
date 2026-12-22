@@ -31,6 +31,8 @@ import { STAGE_LABELS, isActive } from '#domain/pipeline'
 import { identityOf } from '#services/identity/verification_service'
 import { interviewLinkForCandidate, waitingInterviews } from '#presenters/interview_presenter'
 import { inviteOnApplying } from '#services/interview_service'
+import { attachTo, attachable } from '#services/general_interview_service'
+import { attachableChoices, attachmentsForCandidate } from '#presenters/general_interview_presenter'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -103,6 +105,7 @@ export default class ApplicationsController {
         },
       },
       interview: await interviewLinkForCandidate(application),
+      generalInterviews: await attachmentsForCandidate(application),
     })
   }
 
@@ -197,6 +200,7 @@ export default class ApplicationsController {
         ? { name: profile.cvName, url: cvUrl('profile', auth.user!.id) }
         : null,
       preferences: serializeOwnPreferences(await CandidatePreference.find(auth.user!.id)).answers,
+      generalInterviews: await attachableChoices(auth.user!.id),
     })
   }
 
@@ -223,6 +227,11 @@ export default class ApplicationsController {
     const useProfileCv = !data.cv && data.useProfileCv !== false && !!profile?.cvPath
     if (!data.cv && !useProfileCv) {
       errors.cv = 'Attach your CV as a PDF.'
+    }
+    const chosen = data.generalInterviews ?? []
+    const attached = await attachable(user.id, chosen)
+    if (attached.length < chosen.length) {
+      errors.generalInterviews = 'An interview you ticked is not valid any more. Please untick it.'
     }
     if (Object.keys(errors).length) {
       session.flashErrors(errors)
@@ -257,6 +266,7 @@ export default class ApplicationsController {
     let applicationId = 0
     try {
       await db.transaction(async (trx) => {
+        const interviews = await attachable(user.id, chosen, trx)
         const application = await Application.create(
           {
             jobId: job.id,
@@ -285,6 +295,7 @@ export default class ApplicationsController {
           { client: trx }
         )
         applicationId = application.id
+        await attachTo(application.id, interviews, trx)
         for (const answer of answers) {
           await ApplicationAnswer.create(
             { applicationId: application.id, ...answer },

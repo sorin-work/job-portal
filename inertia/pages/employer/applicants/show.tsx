@@ -8,6 +8,7 @@ import StatusBadge from '~/components/status_badge'
 import { ApplicantPreferences } from '~/components/work_preferences'
 import InterviewCard, { InterviewTranscript, type Interviews } from '~/components/interview_card'
 import ScorecardCard, { type Scorecard } from '~/components/scorecard'
+import GeneralInterviews, { type TeamGeneralInterview } from '~/components/general_interviews_team'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
@@ -136,9 +137,11 @@ type Props = {
   job: { id: number; title: string; salaryPeriod: SalaryPeriod | null; asksIdentity: boolean }
   interviews: Interviews
   scorecard: Scorecard | null
+  generalInterviews: TeamGeneralInterview[]
 }
 
-export default function ApplicantShow({ application, job, interviews, scorecard }: Props) {
+export default function ApplicantShow(props: Props) {
+  const { application, job, interviews, scorecard } = props
   return (
     <AppLayout title={`${application.name}: ${job.title}`} wide>
       <Link
@@ -207,6 +210,7 @@ export default function ApplicantShow({ application, job, interviews, scorecard 
           ) : null}
           <ScorecardCard applicationId={application.id} scorecard={scorecard} />
           <InterviewTranscript interview={interviews.interview} />
+          <GeneralInterviews applicationId={application.id} interviews={props.generalInterviews} />
           <Notes application={application} />
         </div>
 

@@ -62,6 +62,12 @@ export default function TalentProfile({ candidate }: { candidate: PublicCandidat
           {candidate.summary}
         </p>
       ) : null}
+      {candidate.generalInterviews.length > 0 ? (
+        <p className="text-sm text-slate-800">
+          Has taken a general interview: {candidate.generalInterviews.join(', ')}. It can be
+          attached to an application, and only then a company can read it.
+        </p>
+      ) : null}
       {candidate.skills.length > 0 ? (
         <section>
           <h3 className="mb-2 text-sm font-semibold text-slate-700">Skills</h3>

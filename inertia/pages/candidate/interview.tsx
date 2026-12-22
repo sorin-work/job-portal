@@ -3,6 +3,13 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card } from '~/components/ui'
 import InterviewQuestion, { EarlierAnswers, drafts } from '~/components/interview_question'
+import {
+  GENERAL_READERS,
+  StopGeneral,
+  generalEnd,
+  generalFacts,
+  type GeneralInterview,
+} from '~/components/general_interview'
 import { PostFailed, postJson } from '~/lib/post_json'
 import {
   INTERVIEW_BLOCKS,
@@ -14,7 +21,9 @@ import {
 
 type InterviewProps = {
   id: number
-  applicationId: number
+  applicationId: number | null
+  /** Set for a general interview, which has no application and no company. */
+  general: GeneralInterview | null
   status: InterviewStatus
   endReason: InterviewEnd | null
   block: InterviewBlock | null
@@ -34,6 +43,7 @@ type InterviewProps = {
 
 function PersonInstead({ interview }: { interview: InterviewProps }) {
   const started = interview.status === 'active'
+  if (interview.general) return <StopGeneral general={interview.general} started={started} />
   return (
     <Card>
       <h2 className="mb-1 font-semibold">Would you rather talk to a person?</h2>
@@ -67,7 +77,10 @@ function Introduction({
   const [consent, setConsent] = useState(false)
   const [starting, setStarting] = useState(false)
   const { company } = interview.job
-  // Whoever changes what happens to the answers raises INTERVIEW_TERMS.
+  const { general } = interview
+  const readers = general ? GENERAL_READERS : `the team of ${company} reads them`
+  // Whoever changes what happens to the answers raises INTERVIEW_TERMS. Some
+  // are replaced by their name for a general interview, see generalFacts.
   const facts: Array<[string, string]> = [
     [
       'Who asks',
@@ -118,14 +131,16 @@ function Introduction({
     <div className="space-y-6">
       {interview.introduction ? (
         <Card>
-          <h2 className="mb-2 font-semibold">From {company}</h2>
+          <h2 className="mb-2 font-semibold">
+            {general ? 'About this interview' : `From ${company}`}
+          </h2>
           <p className="text-sm whitespace-pre-line text-slate-800">{interview.introduction}</p>
         </Card>
       ) : null}
       <Card>
         <h2 className="mb-3 font-semibold">Before you start</h2>
         <dl className="space-y-3 text-sm">
-          {facts.map(([term, text]) => (
+          {(general ? generalFacts(facts, general) : facts).map(([term, text]) => (
             <div key={term}>
               <dt className="font-medium text-slate-700">{term}</dt>
               <dd className="text-slate-800">{text}</dd>
@@ -157,15 +172,16 @@ function Introduction({
               />
               <span>
                 I have read this. I agree that an AI model asks me questions and may suggest scores
-                for my answers, that my answers are stored and sent to it, and that the team of{' '}
-                {company} reads them.
+                for my answers, that my answers are stored and sent to it, and that {readers}.
               </span>
             </label>
             <div className="flex flex-wrap items-center gap-3">
               <Button disabled={!consent || starting}>Start the interview</Button>
-              <span className="text-sm text-slate-500">
-                Possible until {new Date(interview.expiresAt).toLocaleDateString()}
-              </span>
+              {general ? null : (
+                <span className="text-sm text-slate-500">
+                  Possible until {new Date(interview.expiresAt).toLocaleDateString()}
+                </span>
+              )}
             </div>
           </form>
         )}
@@ -325,8 +341,9 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
 
 function Over({ interview }: { interview: InterviewProps }) {
   const { company } = interview.job
-  const [title, text] =
-    interview.status === 'person'
+  const [title, text] = interview.general
+    ? generalEnd(interview.general, interview.endReason)
+    : interview.status === 'person'
       ? [
           'You asked to talk to a person',
           `The team of ${company} knows. Nothing else about your application has changed.`,
@@ -375,13 +392,17 @@ export default function CandidateInterview({ interview }: { interview: Interview
   return (
     <AppLayout title={`Interview: ${job.title}`}>
       <Link
-        href={`/applications/${interview.applicationId}`}
+        href={
+          interview.general ? '/profile/interviews' : `/applications/${interview.applicationId}`
+        }
         className="text-sm text-brand-700 hover:underline"
       >
-        Your application
+        {interview.general ? 'Your general interviews' : 'Your application'}
       </Link>
       <h1 className="text-2xl font-semibold">Written interview: {job.title}</h1>
-      <p className="mb-6 text-slate-600">{job.company}</p>
+      <p className="mb-6 text-slate-600">
+        {interview.general ? 'General interview, for the companies you pick' : job.company}
+      </p>
 
       {interview.status === 'invited' && interview.expired ? (
         <Card>
