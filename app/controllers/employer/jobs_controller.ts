@@ -11,6 +11,8 @@ import { renderMarkdown } from '#domain/markdown'
 import { slugify } from '#domain/slug'
 import { canDo, type JobAction } from '#domain/job_lifecycle'
 import { serializeForForm, serializeForList } from '#presenters/employer_job_presenter'
+import { copyGuide } from '#services/interview_service'
+import { llmAvailable } from '#services/llm/index'
 import { ADVERT_DAYS, JOB_STATUSES, type JobStatus } from '#domain/job_options'
 
 export default class JobsController {
@@ -92,7 +94,10 @@ export default class JobsController {
     const job = await this.findJob(company.id, params.id)
     await job.load('tags')
     await job.load('questions')
-    return inertia.render('employer/jobs/form', { job: serializeForForm(job) })
+    return inertia.render('employer/jobs/form', {
+      job: serializeForForm(job),
+      interviewsAvailable: await llmAvailable('interview'),
+    })
   }
 
   async update(ctx: HttpContext) {
@@ -234,6 +239,7 @@ export default class JobsController {
           { client: trx }
         )
       }
+      await copyGuide(original.id, created.id, trx)
       return created
     })
 

@@ -17,7 +17,9 @@ import User from '#models/user'
 import NewApplicationNotification from '#mails/new_application_notification'
 import ApplicationReceivedNotification from '#mails/application_received_notification'
 import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notification'
-import { STAGE_LABELS } from '#domain/pipeline'
+import { STAGE_LABELS, isActive } from '#domain/pipeline'
+import { interviewLinkForCandidate, waitingInterviews } from '#presenters/interview_presenter'
+import { inviteOnApplying } from '#services/interview_service'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -25,12 +27,16 @@ export default class ApplicationsController {
       .where('candidate_id', auth.user!.id)
       .preload('job', (q) => q.preload('company'))
       .orderBy('created_at', 'desc')
+    const interviews = await waitingInterviews(
+      applications.filter((row) => isActive(row.status)).map((row) => row.id)
+    )
 
     return inertia.render('candidate/applications', {
       applications: applications.map((application) => ({
         id: application.id,
         status: application.status,
         createdAt: application.createdAt.toISO(),
+        interviewId: interviews.get(application.id) ?? null,
         job: {
           title: application.job.title,
           path: application.job.path,
@@ -83,6 +89,7 @@ export default class ApplicationsController {
           company: application.job.company.name,
         },
       },
+      interview: await interviewLinkForCandidate(application),
     })
   }
 
@@ -294,7 +301,13 @@ export default class ApplicationsController {
       })
     )
 
-    session.flash('success', `Your application to ${job.company.name} is sent.`)
+    const invited = await inviteOnApplying(await Application.findOrFail(applicationId))
+    session.flash(
+      'success',
+      invited
+        ? `Your application to ${job.company.name} is sent. Next comes a written interview: the invitation is in your email and on the application.`
+        : `Your application to ${job.company.name} is sent.`
+    )
     return response.redirect('/applications')
   }
 

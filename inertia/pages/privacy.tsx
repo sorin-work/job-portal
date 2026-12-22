@@ -21,13 +21,25 @@ export default function Privacy() {
             about you.
           </li>
           <li>
+            A company can invite you to a written interview in which an AI model asks the questions.
+            You are told so and have to agree before it starts, and you can ask for a person
+            instead. The questions, your answers and their times are stored. The company's team
+            reads them when the interview is over, and you can read them as well. No program scores
+            you or decides about your application.
+          </li>
+          <li>
+            To write the next question, the advert, the topics and your answers are sent to the AI
+            model this site is set up with, which may be run by another company. Your name, contact
+            details, CV and profile are not sent.
+          </li>
+          <li>
             You can withdraw an application at any time before a decision. The company sees that you
             withdrew.
           </li>
           <li>
             Deleting your account removes your profile, CV files, saved jobs and alerts, and removes
-            your details, CV, cover letter and answers from every application. The company keeps
-            only that an anonymous application existed and how far it went.
+            your details, CV, cover letter, answers and interviews from every application. The
+            company keeps only that an anonymous application existed and how far it went.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>
@@ -41,7 +53,8 @@ export default function Privacy() {
         <h2 className="pt-2 text-lg font-semibold">Cookies</h2>
         <p>
           One session cookie keeps you signed in and one cookie protects forms against cross-site
-          requests. There are no tracking or advertising cookies.
+          requests. There are no tracking or advertising cookies. While you write an answer in an
+          interview, the unsent text is kept in your browser until it is sent.
         </p>
       </article>
     </AppLayout>

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card, TextArea, cx } from '~/components/ui'
 import StatusBadge from '~/components/status_badge'
+import InterviewCard, { InterviewTranscript, type Interviews } from '~/components/interview_card'
 import { STAGE_LABELS } from '@domain/pipeline'
 
 type Status = keyof typeof STAGE_LABELS
@@ -121,9 +122,10 @@ function Notes(props: { application: ApplicationDetail }) {
 type Props = {
   application: ApplicationDetail
   job: { id: number; title: string }
+  interviews: Interviews
 }
 
-export default function ApplicantShow({ application, job }: Props) {
+export default function ApplicantShow({ application, job, interviews }: Props) {
   return (
     <AppLayout title={`${application.name}: ${job.title}`} wide>
       <Link
@@ -183,6 +185,7 @@ export default function ApplicantShow({ application, job }: Props) {
               </dl>
             </Card>
           ) : null}
+          <InterviewTranscript interview={interviews.interview} />
           <Notes application={application} />
         </div>
 
@@ -239,6 +242,12 @@ export default function ApplicantShow({ application, job }: Props) {
               </p>
             </Card>
           ) : null}
+          <InterviewCard
+            applicationId={application.id}
+            jobId={job.id}
+            name={application.name}
+            interviews={interviews}
+          />
           <Card>
             <dl className="space-y-2 text-sm">
               {application.headline ? (

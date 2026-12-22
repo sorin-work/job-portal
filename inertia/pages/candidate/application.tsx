@@ -16,9 +16,37 @@ type Props = {
     canWithdraw: boolean
     job: { title: string; path: string; company: string }
   }
+  interview: {
+    id: number
+    status: 'invited' | 'active' | 'finished' | 'person'
+    expired: boolean
+    expiresAt: string
+  } | null
 }
 
-export default function CandidateApplication({ application }: Props) {
+function InterviewNote(props: { interview: NonNullable<Props['interview']>; closed: boolean }) {
+  const { id, status, expired, expiresAt } = props.interview
+  const open = !props.closed && !expired && (status === 'invited' || status === 'active')
+  const text = {
+    invited: expired
+      ? 'The invitation to the written interview has run out.'
+      : `You are invited to a written interview. You can take it at any hour until ${new Date(expiresAt).toLocaleDateString()}.`,
+    active: 'You have started the interview. You can go on where you stopped.',
+    finished: 'You have taken the written interview.',
+    person: 'You asked to talk to a person instead of the written interview.',
+  }[status]
+  return (
+    <Card>
+      <h2 className="mb-2 font-semibold">Interview</h2>
+      <p className="mb-3 text-sm text-slate-600">{text}</p>
+      <Link href={`/interviews/${id}`} className="text-sm font-medium text-brand-700 underline">
+        {open ? 'Open the interview' : 'See the interview'}
+      </Link>
+    </Card>
+  )
+}
+
+export default function CandidateApplication({ application, interview }: Props) {
   return (
     <AppLayout title={`Application: ${application.job.title}`}>
       <Link href="/applications" className="text-sm text-brand-700 hover:underline">
@@ -66,6 +94,9 @@ export default function CandidateApplication({ application }: Props) {
           </Card>
         </div>
         <aside className="space-y-6">
+          {interview ? (
+            <InterviewNote interview={interview} closed={!application.canWithdraw} />
+          ) : null}
           <Card>
             <h2 className="mb-3 font-semibold">Progress</h2>
             <ol className="space-y-2 text-sm">

@@ -8,6 +8,7 @@ type Row = {
   id: number
   status: keyof typeof STAGE_LABELS
   createdAt: string
+  interviewId: number | null
   job: { title: string; path: string; company: string; isOpen: boolean }
 }
 
@@ -41,6 +42,14 @@ export default function MyApplications(props: { applications: Row[] }) {
                     {application.job.company} · applied{' '}
                     {new Date(application.createdAt).toLocaleDateString()}
                   </p>
+                  {application.interviewId ? (
+                    <Link
+                      href={`/interviews/${application.interviewId}`}
+                      className="text-sm font-medium text-brand-700 underline"
+                    >
+                      A written interview is waiting for you
+                    </Link>
+                  ) : null}
                 </div>
                 <StatusBadge status={application.status} label={STAGE_LABELS[application.status]} />
               </li>
