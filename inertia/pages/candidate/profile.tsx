@@ -7,6 +7,7 @@ import { Button, Card, Field, TextArea, TextInput } from '~/components/ui'
 import type { StructuredProfile } from '@domain/profile'
 import { WorkPreferencesForm } from '~/components/work_preferences'
 import type { PreferenceAnswers } from '@domain/availability'
+import { GeneralInterviewsLink } from '~/components/general_attachments'
 import IdentityCard, { type Identity } from '~/components/identity_card'
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
   preferences: { openToWork: boolean; answers: PreferenceAnswers | null }
   identity: Identity | null
   inTalentPool: boolean
+  generalInterviews: { valid: string[]; running: boolean } | null
 }
 
 function CvImportBox({ available, status }: Props['cvImport']) {
@@ -185,6 +187,7 @@ export default function ProfilePage(props: Props) {
       <CvCard cv={props.cv} cvImport={props.cvImport} />
       <ProfileSections profile={props.structured} suggestions={props.skillSuggestions} />
       <WorkPreferencesForm preferences={props.preferences} />
+      <GeneralInterviewsLink interviews={props.generalInterviews} />
       <IdentityCard identity={props.identity} />
     </AppLayout>
   )

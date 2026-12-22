@@ -7,6 +7,7 @@ export const talentSettingsValidator = vine.compile(
   vine.object({
     country: vine.enum(COUNTRY_CODES).optional(),
     showEmployers: vine.boolean(),
+    showInterviews: vine.boolean().optional(),
   })
 )
 

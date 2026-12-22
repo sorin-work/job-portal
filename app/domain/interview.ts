@@ -32,11 +32,16 @@ export const MIN_SECONDS_FOR_QUESTION = 30
  * everyone who read it. Raise the number when the page says something new
  * about what happens to the answers.
  */
-export const INTERVIEW_TERMS = 3
+export const INTERVIEW_TERMS = 5
 /** The first version that says that a model may suggest scores. */
 export const TERMS_WITH_SCORING = 2
 /** The first version that says what is recorded about how an answer is written. */
 export const TERMS_WITH_SIGNALS = 3
+/**
+ * The first version with an explanation for general interviews, whose readers
+ * the candidate picks.
+ */
+export const TERMS_WITH_GENERAL = 5
 
 /**
  * The version a page says that it showed. One that was open during an update
@@ -236,12 +241,14 @@ export function overdue(
 }
 
 /** Why a candidate cannot go on right now, although nothing is over. */
-export type InterviewBlock = 'closed' | 'hold' | 'off' | 'unavailable'
+export type InterviewBlock = 'closed' | 'hold' | 'off' | 'not_offered' | 'unavailable'
 
 export const INTERVIEW_BLOCKS: Record<InterviewBlock, string> = {
   closed: 'This application is closed, so its interview is too.',
   hold: 'This interview is on hold. Nothing you wrote is lost, please come back later.',
   off: 'The company is not holding interviews for this job at the moment.',
+  // For a general interview, which no company holds.
+  not_offered: 'This interview is not offered at the moment.',
   unavailable: 'Interviews are not possible at the moment. Please come back later.',
 }
 

@@ -8,6 +8,10 @@ itself.
 
 Next to each answer stands how it was written, see
 [interview-signals.md](interview-signals.md).
+This is about the interview of one advert. There are also
+[general interviews](general-interviews.md) about a field, which a candidate
+takes once and attaches to applications. They use the same turns, clock and
+page.
 
 It needs a model for the purpose `interview` (see [llm.md](llm.md)). Without
 one the links and buttons are hidden, finished interviews stay readable, and

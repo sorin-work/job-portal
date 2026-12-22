@@ -9,7 +9,7 @@ import type { CompanyVisibility, PublicCandidate } from '@domain/talent'
 type Props = {
   visibleSince: string | null
   problem: string | null
-  settings: { country: string; showEmployers: boolean }
+  settings: { country: string; showEmployers: boolean; showInterviews: boolean }
   preview: PublicCandidate
   companies: CompanyVisibility[]
 }
@@ -97,6 +97,7 @@ function SettingsForm(props: { settings: Props['settings'] }) {
     form.transform((data) => ({
       country: data.country || undefined,
       showEmployers: data.showEmployers,
+      showInterviews: data.showInterviews,
     }))
     form.put('/profile/visibility', { preserveScroll: true })
   }
@@ -136,6 +137,21 @@ function SettingsForm(props: { settings: Props['settings'] }) {
           <span className="block text-slate-600">
             The name of a small company, together with a job title, is often enough to work out who
             you are.
+          </span>
+        </span>
+      </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          name="showInterviews"
+          className="mt-0.5"
+          checked={form.data.showInterviews}
+          onChange={(e) => form.setData('showInterviews', e.target.checked)}
+        />
+        <span>
+          Show that I have a valid general interview
+          <span className="block text-slate-600">
+            Only that there is one and its field. Not when you took it, what you wrote or any score.
           </span>
         </span>
       </label>

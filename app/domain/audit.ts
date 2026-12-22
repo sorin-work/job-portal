@@ -40,6 +40,7 @@ export const AUDIT_ACTIONS = {
   'admin.company_suspend': 'suspended the company',
   'admin.company_restore': 'lifted the suspension',
   'admin.reports_dismiss': 'dismissed reports',
+  'admin.interview_guide': 'changed a general interview',
   'admin.llm_create': 'added an AI model',
   'admin.llm_update': 'changed an AI model',
   'admin.llm_delete': 'removed an AI model',

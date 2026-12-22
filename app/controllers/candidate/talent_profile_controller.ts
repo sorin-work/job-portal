@@ -25,7 +25,11 @@ export default class TalentProfileController {
     return inertia.render('candidate/visibility', {
       visibleSince: settings.visibleSince?.toISO() ?? null,
       problem,
-      settings: { country: settings.country ?? '', showEmployers: settings.showEmployers },
+      settings: {
+        country: settings.country ?? '',
+        showEmployers: settings.showEmployers,
+        showInterviews: settings.showInterviews,
+      },
       // The same function that makes the page of the company.
       preview: publicCandidate(source, new Date()),
       companies,
@@ -37,6 +41,7 @@ export default class TalentProfileController {
     await saveTalentSettings(auth.getUserOrFail(), {
       country: data.country ?? null,
       showEmployers: data.showEmployers,
+      showInterviews: data.showInterviews,
     })
     session.flash('success', 'Saved. The preview shows how it looks now.')
     return response.redirect().back()

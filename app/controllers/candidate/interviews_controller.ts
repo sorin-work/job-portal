@@ -9,7 +9,7 @@ import {
   takeTurn,
 } from '#services/interview_service'
 import { LlmError } from '#services/llm/index'
-import { INTERVIEW_ANSWER_MAX, agreedTerms } from '#domain/interview'
+import { INTERVIEW_ANSWER_MAX, TERMS_WITH_GENERAL, agreedTerms } from '#domain/interview'
 import { interviewAnswerValidator } from '#validators/interview'
 
 /**
@@ -35,6 +35,11 @@ export default class InterviewsController {
       return this.#back(ctx, interview.id)
     }
     const terms = agreedTerms(request.input('terms'))
+    // Before that version nobody was told who reads a general interview.
+    if (interview.field && terms < TERMS_WITH_GENERAL) {
+      session.flash('error', 'What happens to your answers has changed. Please read it again.')
+      return this.#back(ctx, interview.id)
+    }
     await this.#refusable(ctx, () => start(interview, terms))
     return this.#back(ctx, interview.id)
   }

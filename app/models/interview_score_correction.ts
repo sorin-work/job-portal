@@ -10,6 +10,10 @@ export default class InterviewScoreCorrection extends BaseModel {
   @column()
   declare scorecardId: number
 
+  /** Whose correction it is. No other company may see it. */
+  @column()
+  declare companyId: number
+
   /** Index into the topics of the interview's guide. */
   @column()
   declare topic: number

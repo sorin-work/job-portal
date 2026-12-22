@@ -9,6 +9,7 @@ import {
   preferencesForm,
   type PreferencesForm,
 } from '~/components/work_preferences'
+import { AttachInterviews, type AttachableInterview } from '~/components/general_attachments'
 import type { PreferenceAnswers } from '@domain/availability'
 import type { SalaryRange } from '@domain/salary'
 import type { QuestionSpec } from '@domain/screening'
@@ -27,6 +28,7 @@ type Props = {
   preferences: PreferenceAnswers | null
   // Null while identity checks are switched off.
   identity: { asked: boolean; verified: boolean } | null
+  generalInterviews: AttachableInterview[]
 }
 
 export default function Apply(props: Props) {
@@ -37,12 +39,14 @@ export default function Apply(props: Props) {
     cv: File | null
     answers: Record<string, string>
     preferences: PreferencesForm
+    generalInterviews: string[]
   }>({
     coverLetter: '',
     useProfileCv: !!profileCv,
     cv: null,
     answers: {},
     preferences: preferencesForm(preferences),
+    generalInterviews: [],
   })
   const errors = form.errors as Record<string, string>
 
@@ -54,6 +58,7 @@ export default function Apply(props: Props) {
       ...(data.cv ? { cv: data.cv } : {}),
       answers: data.answers,
       preferences: applicationPreferencesPayload(data.preferences),
+      generalInterviews: data.generalInterviews,
     }))
     form.post(`${job.path}/apply`, { forceFormData: true })
   }
@@ -150,6 +155,14 @@ export default function Apply(props: Props) {
           value={form.data.preferences}
           errors={errors}
           onChange={(value) => form.setData('preferences', value)}
+        />
+
+        <AttachInterviews
+          company={job.company}
+          choices={props.generalInterviews}
+          value={form.data.generalInterviews}
+          error={errors.generalInterviews}
+          onChange={(value) => form.setData('generalInterviews', value)}
         />
 
         <p className="text-xs text-slate-500">

@@ -77,6 +77,7 @@ export async function seedDemoScorecard(
   await InterviewScoreCorrection.create(
     {
       scorecardId: card.id,
+      companyId: job.companyId,
       topic: 2,
       score: 4,
       reason:

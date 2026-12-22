@@ -84,13 +84,19 @@ export function describeSignals(signals: AnswerSignals, characters: number): str
   return facts
 }
 
-/** For the candidate, before the start. A change of it raises INTERVIEW_TERMS. */
-export function signalsNotice(company: string): string {
+/**
+ * For the candidate, before the start. A change of it raises INTERVIEW_TERMS.
+ * A general interview has no company yet, so there it is null.
+ */
+export function signalsNotice(company: string | null): string {
+  const readers = company
+    ? `The team of ${company} sees these numbers next to your answer, and so do you. `
+    : 'The teams of the companies you attach the interview to see these numbers next to your answer, and so do you. '
   return (
     'For each answer: how long the question was open, when the first text came, how many characters were pasted, ' +
     `and how often this page was in the background for more than ${AWAY_SECONDS} seconds. ` +
     'No camera, no pictures of your screen, and not which keys you press, what you do elsewhere or where a pasted text came from. ' +
-    `The team of ${company} sees these numbers next to your answer, and so do you. ` +
+    readers +
     'They go to no AI model and are no part of a score. ' +
     'You may dictate, use a screen reader or any other aid, take your time, or write in another program and paste: you do not have to explain it.'
   )

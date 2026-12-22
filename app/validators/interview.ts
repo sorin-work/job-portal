@@ -7,10 +7,9 @@ import {
   INTERVIEW_TOPICS,
 } from '#domain/interview'
 
-export const interviewGuideValidator = vine.compile(
+/** What every guide has, of an advert or of a general interview. */
+export const guideFields = () =>
   vine.object({
-    enabled: vine.boolean().optional(),
-    inviteEveryone: vine.boolean().optional(),
     introduction: vine.string().trim().maxLength(2000).optional(),
     topics: vine
       .array(
@@ -26,6 +25,13 @@ export const interviewGuideValidator = vine.compile(
       .number()
       .withoutDecimals()
       .range([INTERVIEW_QUESTIONS.min, INTERVIEW_QUESTIONS.max]),
+  })
+
+export const interviewGuideValidator = vine.compile(
+  vine.object({
+    enabled: vine.boolean().optional(),
+    inviteEveryone: vine.boolean().optional(),
+    ...guideFields().getProperties(),
   })
 )
 

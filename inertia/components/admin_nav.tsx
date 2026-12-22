@@ -7,6 +7,7 @@ const links = [
   { href: '/admin/users', label: 'Accounts' },
   { href: '/admin/llm', label: 'AI models' },
   { href: '/admin/score-checks', label: 'Score checks' },
+  { href: '/admin/interviews', label: 'Interviews' },
   { href: '/admin/audit', label: 'Audit log' },
 ]
 

@@ -120,6 +120,10 @@ person. A correction from before the latest scoring is marked, so that
 somebody looks at it again, above all when the candidate has written more
 since. Taking a correction back brings the suggestion back.
 
+Every correction belongs to a company (`company_id`), and is only ever read
+with it. That matters for [general interviews](general-interviews.md), whose
+scorecard several companies can see.
+
 The activity log has who corrected which topic, the suggestion and the new
 score, but not the reason.
 
@@ -146,7 +150,8 @@ in their country.
 
 - `findScorecard(applicationId)` in `app/services/scorecard_service.ts`
   returns `{ interview, card }`; `isCurrent(card, interview)` says whether the
-  card is about everything the candidate wrote. Use no other.
+  card is about everything the candidate wrote. Use no other. For a general interview it is
+  `findGeneralScorecard({ interviewId, companyId })`.
 - `card.topics` is a list in the order of the guide: `title`, `score` (1 to 5
   or null), `gap` (why there is none), `reason`, `quotes`. `card.corrections`
   has `topic` (an index into it), `score` and `reason`.

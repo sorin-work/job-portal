@@ -16,6 +16,8 @@ function source(startMonth: string | null, skills: Array<[string, number | null]
     location: 'Berlin, Germany',
     country: 'DE',
     showEmployers: false,
+    showInterviews: false,
+    generalInterviews: [],
     profile: {
       skills: skills.map(([name, years], index) => ({
         id: index,

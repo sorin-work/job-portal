@@ -37,6 +37,7 @@ import {
 } from '#database/demo/demo_data'
 import { seedWorkPreferences } from '#database/demo/work_preferences'
 import { seedIdentityDemo } from '#database/demo/identity_demo'
+import { seedGeneralInterviews } from '#database/demo/general_interviews'
 
 export const DEMO_PASSWORD = 'demo-password'
 
@@ -288,6 +289,7 @@ export default class DemoSeeder extends BaseSeeder {
 
       await seedWorkPreferences(trx)
       await seedIdentityDemo(trx)
+      await seedGeneralInterviews(trx)
     })
   }
 }

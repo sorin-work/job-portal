@@ -3,6 +3,7 @@ import AppLayout from '~/layouts/app_layout'
 import { Button, Card } from '~/components/ui'
 import ProfileCopy, { type ProfileCopyData } from '~/components/profile_copy'
 import StatusBadge from '~/components/status_badge'
+import { AttachedInterviews, type AttachedInterview } from '~/components/general_attachments'
 import { PreferenceList } from '~/components/work_preferences'
 import type { SharedPreferences } from '@domain/availability'
 
@@ -27,6 +28,7 @@ type Props = {
     expired: boolean
     expiresAt: string
   } | null
+  generalInterviews: AttachedInterview[]
 }
 
 function InterviewNote(props: { interview: NonNullable<Props['interview']>; closed: boolean }) {
@@ -51,7 +53,8 @@ function InterviewNote(props: { interview: NonNullable<Props['interview']>; clos
   )
 }
 
-export default function CandidateApplication({ application, interview }: Props) {
+export default function CandidateApplication(props: Props) {
+  const { application, interview } = props
   return (
     <AppLayout title={`Application: ${application.job.title}`}>
       <Link href="/applications" className="text-sm text-brand-700 hover:underline">
@@ -116,6 +119,11 @@ export default function CandidateApplication({ application, interview }: Props) 
           {interview ? (
             <InterviewNote interview={interview} closed={!application.canWithdraw} />
           ) : null}
+          <AttachedInterviews
+            applicationId={application.id}
+            company={application.job.company}
+            interviews={props.generalInterviews}
+          />
           <Card>
             <h2 className="mb-3 font-semibold">Progress</h2>
             <ol className="space-y-2 text-sm">

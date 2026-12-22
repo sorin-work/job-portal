@@ -12,7 +12,8 @@ import {
 
 type Topic = { title: string; lookFor: string }
 
-function TopicsEditor(props: {
+/** Also on the admins' page of a general interview. */
+export function TopicsEditor(props: {
   value: Topic[]
   onChange: (value: Topic[]) => void
   errors: Record<string, string>

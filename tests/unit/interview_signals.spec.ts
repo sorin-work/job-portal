@@ -152,6 +152,8 @@ test.group('Interview signals: who is told what', () => {
   test('the notice names everything that is recorded, who sees it and what it is not', ({
     assert,
   }) => {
+    assert.include(signalsNotice(null), 'the companies you attach the interview to')
+    assert.notInclude(signalsNotice(null), 'null')
     const notice = signalsNotice('Northwind')
     for (const part of [
       'how long the question was open',

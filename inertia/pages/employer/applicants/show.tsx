@@ -9,6 +9,7 @@ import { ApplicantPreferences } from '~/components/work_preferences'
 import InterviewCard, { InterviewTranscript, type Interviews } from '~/components/interview_card'
 import InvitationNote, { type Invitation } from '~/components/invitation_note'
 import ScorecardCard, { type Scorecard } from '~/components/scorecard'
+import GeneralInterviews, { type TeamGeneralInterview } from '~/components/general_interviews_team'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
@@ -138,15 +139,11 @@ type Props = {
   interviews: Interviews
   scorecard: Scorecard | null
   invitation: Invitation | null
+  generalInterviews: TeamGeneralInterview[]
 }
 
-export default function ApplicantShow({
-  application,
-  job,
-  interviews,
-  scorecard,
-  invitation,
-}: Props) {
+export default function ApplicantShow(props: Props) {
+  const { application, job, interviews, scorecard, invitation } = props
   return (
     <AppLayout title={`${application.name}: ${job.title}`} wide>
       <Link
@@ -215,6 +212,7 @@ export default function ApplicantShow({
           ) : null}
           <ScorecardCard applicationId={application.id} scorecard={scorecard} />
           <InterviewTranscript interview={interviews.interview} />
+          <GeneralInterviews applicationId={application.id} interviews={props.generalInterviews} />
           <Notes application={application} />
         </div>
 

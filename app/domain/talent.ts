@@ -1,5 +1,6 @@
 import { countryName, guessCountry } from './countries.js'
 import { companyKey, withoutLegalForm } from './company_key.js'
+import { GENERAL_FIELD_LABELS, type GeneralField } from './general_interview.js'
 import { REMOVED, maskPersonal, withoutMarks } from './mask.js'
 import { totalExperienceMonths, type SkillLevel, type StructuredProfile } from './profile.js'
 
@@ -20,6 +21,9 @@ export type TalentSource = {
   /** ISO code, chosen for the pool by the candidate. */
   country: string | null
   showEmployers: boolean
+  showInterviews: boolean
+  /** The fields with a valid general interview. */
+  generalInterviews: GeneralField[]
   profile: StructuredProfile
 }
 
@@ -40,6 +44,11 @@ export type PublicCandidate = {
     endYear: number | null
     description: string | null
   }>
+  /**
+   * That there is a valid general interview, by field and if the candidate
+   * allows it. Never when, how it went or what was said.
+   */
+  generalInterviews: string[]
   // Roadmap items 25 (identity badge) and 29 (availability) add their fields
   // here and in publicCandidate below. Never the pay somebody keeps private.
 }
@@ -84,6 +93,9 @@ export function publicCandidate(source: TalentSource, now: Date): PublicCandidat
       endYear: job.endMonth ? yearOf(job.endMonth) : null,
       description: clean(job.description),
     })),
+    generalInterviews: source.showInterviews
+      ? source.generalInterviews.map((field) => GENERAL_FIELD_LABELS[field])
+      : [],
   }
 }
 

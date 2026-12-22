@@ -3,6 +3,8 @@ import ace from '@adonisjs/core/services/ace'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { DateTime } from 'luxon'
 import Interview from '#models/interview'
+import Job from '#models/job'
+import Application from '#models/application'
 import InterviewScorecard from '#models/interview_scorecard'
 import InterviewScoreCorrection from '#models/interview_score_correction'
 import ScoreCheck from '#models/score_check'
@@ -332,19 +334,25 @@ test.group('Score checks: the page', (group) => {
     return { card, application, at }
   }
 
-  const correct = (
+  /** By the company the interview was for. */
+  const correct = async (
     card: InterviewScorecard,
     place: number,
     score: number | null,
     correctedAt = DateTime.now()
-  ) =>
-    InterviewScoreCorrection.create({
+  ) => {
+    const interview = await Interview.findOrFail(card.interviewId)
+    const application = await Application.findOrFail(interview.applicationId!)
+    const job = await Job.findOrFail(application.jobId)
+    return InterviewScoreCorrection.create({
       scorecardId: card.id,
+      companyId: job.companyId,
       topic: place,
       score,
       reason: 'SECRET-REASON',
       correctedAt,
     })
+  }
 
   test('only admins see it', async ({ client }) => {
     const { owner } = await createCompany()

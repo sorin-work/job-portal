@@ -1,6 +1,8 @@
 import type Application from '#models/application'
 import Interview from '#models/interview'
 import InterviewGuide from '#models/interview_guide'
+import { generalForCandidate } from '#presenters/general_interview_presenter'
+import { currentGuide, subjectOf } from '#services/interview_subject'
 import { TERMS_WITH_SIGNALS, type InterviewGuideCopy } from '#domain/interview'
 import type { AnswerSignals } from '#domain/interview_signals'
 import { isActive } from '#domain/pipeline'
@@ -23,9 +25,10 @@ import { signalsOf } from '#services/interview_signals'
  * clock on the candidate's computer does not matter.
  */
 export async function interviewForCandidate(interview: Interview) {
-  const { application } = interview
-  const current = interview.guide ? null : await InterviewGuide.findBy('jobId', application.jobId)
-  const guide: InterviewGuideCopy | null = interview.guide ?? current?.copy() ?? null
+  // A general interview has none, and `general` instead.
+  const application = interview.application as Application | null
+  const current = interview.guide ? null : await currentGuide(interview)
+  const guide: InterviewGuideCopy | null = interview.guide ?? current?.copy ?? null
   const running = interview.status === 'invited' || interview.status === 'active'
   const block = running ? await blockOf(interview) : null
   const paused = isPaused(interview)
@@ -35,16 +38,18 @@ export async function interviewForCandidate(interview: Interview) {
 
   return {
     id: interview.id,
-    applicationId: application.id,
+    applicationId: application?.id ?? null,
+    general: await generalForCandidate(interview),
     status: interview.status,
     endReason: interview.endReason,
     block,
-    expired: interview.status === 'invited' && interview.expiresAt.toJSDate() <= new Date(),
+    expired:
+      interview.status === 'invited' && application && interview.expiresAt.toJSDate() <= new Date(),
     expiresAt: interview.expiresAt.toISO(),
     job: {
-      title: application.job.title,
-      company: application.job.company.name,
-      path: application.job.path,
+      title: application?.job.title ?? subjectOf(interview).job.title,
+      company: application?.job.company.name ?? '',
+      path: application?.job.path ?? '/profile/interviews',
     },
     introduction: guide?.introduction ?? null,
     topics: guide?.topics.map((topic) => topic.title) ?? [],
@@ -80,7 +85,7 @@ export async function waitingInterviews(applicationIds: number[]) {
     .whereIn('application_id', applicationIds)
     .whereIn('status', ['invited', 'active'])
     .where('expires_at', '>', new Date())
-  return new Map(rows.map((row) => [row.applicationId, row.id]))
+  return new Map(rows.map((row) => [row.applicationId!, row.id]))
 }
 
 /** A line about the interview for the candidate's application page. */
@@ -112,9 +117,6 @@ export async function interviewForEmployer(application: Application) {
   if (!interview) return { offer, interview: null }
 
   const over = !active || interview.status === 'finished' || interview.status === 'person'
-  const exchanges = exchangesOf(interview)
-  const signals = over ? await signalsOf(interview) : []
-  const answers = exchanges.filter((exchange) => exchange.answer !== null)
   return {
     offer,
     interview: {
@@ -130,22 +132,28 @@ export async function interviewForEmployer(application: Application) {
       minutesUsed: Math.ceil(interview.secondsUsed / 60),
       minutes: interview.guide?.minutes ?? null,
       model: interview.model,
-      answers: answers.length,
+      answers: exchangesOf(interview).filter((exchange) => exchange.answer !== null).length,
       records: interview.termsVersion >= TERMS_WITH_SIGNALS,
-      topics: over
-        ? (interview.guide?.topics ?? []).map((topic, index) => ({
-            title: topic.title,
-            lookFor: topic.lookFor,
-            exchanges: exchanges
-              .filter((exchange) => exchange.topic === index)
-              .map((exchange) => ({
-                question: exchange.question,
-                answer: exchange.answer,
-                followUp: exchange.followUp,
-                ...withSignals(signals[answers.indexOf(exchange)]),
-              })),
-          }))
-        : null,
+      topics: over ? await transcriptByTopic(interview) : null,
     },
   }
+}
+
+/** Questions and answers under the topic they belong to, for a team. The same for both kinds. */
+export async function transcriptByTopic(interview: Interview) {
+  const exchanges = exchangesOf(interview)
+  const answers = exchanges.filter((exchange) => exchange.answer !== null)
+  const signals = await signalsOf(interview)
+  return (interview.guide?.topics ?? []).map((topic, index) => ({
+    title: topic.title,
+    lookFor: topic.lookFor,
+    exchanges: exchanges
+      .filter((exchange) => exchange.topic === index)
+      .map((exchange) => ({
+        question: exchange.question,
+        answer: exchange.answer,
+        followUp: exchange.followUp,
+        ...withSignals(signals[answers.indexOf(exchange)]),
+      })),
+  }))
 }

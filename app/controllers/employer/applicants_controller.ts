@@ -23,6 +23,7 @@ import { identityProvider } from '#services/identity/registry'
 import { identityBadgeFor } from '#services/identity/verification_service'
 import { llmAvailable } from '#services/llm/index'
 import { interviewForEmployer } from '#presenters/interview_presenter'
+import { generalInterviewsForEmployer } from '#presenters/general_interview_presenter'
 import { scorecardForEmployer } from '#presenters/scorecard_presenter'
 import { invitationBehind } from '#presenters/contact_request_presenter'
 
@@ -154,6 +155,7 @@ export default class ApplicantsController {
       interviews: await interviewForEmployer(application),
       scorecard: await scorecardForEmployer(application),
       invitation: await invitationBehind(application.id),
+      generalInterviews: await generalInterviewsForEmployer(application, company.id),
     })
   }
 

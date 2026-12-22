@@ -20,6 +20,7 @@ import {
   type TalentSource,
 } from '#domain/talent'
 import type { TalentSearch } from '#domain/talent_search'
+import { validFieldsOf } from '#services/general_interview_service'
 import { PER_PAGE } from '#services/job_search_service'
 import { loadStructuredProfile, loadStructuredProfiles } from '#services/profile_service'
 
@@ -108,6 +109,7 @@ export async function loadTalentSources(
   const ids = rows.map((row) => row.userId)
   const users = await User.query({ client: trx }).whereIn('id', ids).preload('profile')
   const profiles = await loadStructuredProfiles(ids, trx)
+  const interviews = await validFieldsOf(ids, trx)
   return rows.map((row) => {
     const user = users.find((other) => other.id === row.userId)!
     return {
@@ -119,6 +121,8 @@ export async function loadTalentSources(
       location: user.profile?.location ?? null,
       country: row.country,
       showEmployers: row.showEmployers,
+      showInterviews: row.showInterviews,
+      generalInterviews: interviews.get(row.userId) ?? [],
       profile: profiles.get(row.userId)!,
     }
   })
@@ -177,6 +181,7 @@ export async function talentSettings(user: User, trx?: TransactionClientContract
     userId: user.id,
     country: guessCountry(profile?.location),
     showEmployers: false,
+    showInterviews: false,
     visibleSince: null,
   })
 }
@@ -196,13 +201,23 @@ export async function talentOverview(user: User) {
 
 export async function saveTalentSettings(
   user: User,
-  data: { country: string | null; showEmployers: boolean },
+  {
+    showInterviews,
+    ...data
+  }: {
+    country: string | null
+    showEmployers: boolean
+    /** Stays what it was when left out. */
+    showInterviews?: boolean
+  },
   client?: TransactionClientContract
 ) {
   await change(user.id, client, async (trx) => {
     const settings = await talentSettings(user, trx)
     settings.useTransaction(trx)
-    await settings.merge(data).save()
+    await settings
+      .merge({ ...data, showInterviews: showInterviews ?? settings.showInterviews })
+      .save()
     await refreshTalentProfile(user.id, trx)
   })
 }

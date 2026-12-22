@@ -5,6 +5,17 @@ import { AnswerSignalsLine, SignalsForTeam } from '~/components/interview_signal
 import { INTERVIEW_ENDS, type InterviewEnd, type InterviewStatus } from '@domain/interview'
 import type { AnswerSignals } from '@domain/interview_signals'
 
+export type InterviewTopicAnswers = {
+  title: string
+  lookFor: string | null
+  exchanges: Array<{
+    question: string
+    answer: string | null
+    followUp: boolean
+    signals?: AnswerSignals
+  }>
+}
+
 type Interview = {
   status: InterviewStatus
   endReason: InterviewEnd | null
@@ -19,17 +30,8 @@ type Interview = {
   minutes: number | null
   model: string | null
   answers: number
+  topics: InterviewTopicAnswers[] | null
   records: boolean
-  topics: Array<{
-    title: string
-    lookFor: string | null
-    exchanges: Array<{
-      question: string
-      answer: string | null
-      followUp: boolean
-      signals?: AnswerSignals
-    }>
-  }> | null
 }
 
 export type Interviews = {
@@ -127,17 +129,33 @@ export default function InterviewCard(props: {
   )
 }
 
-/** Questions and answers by topic, once the interview is over. */
-export function InterviewTranscript({ interview }: { interview: Interview | null }) {
-  if (!interview?.topics || !interview.startedAt) return null
+/**
+ * Questions and answers by topic, once the interview is over. `shared` is for
+ * a general interview, which other companies may be able to read as well.
+ */
+export function InterviewTranscript(props: {
+  interview: {
+    topics: InterviewTopicAnswers[] | null
+    startedAt?: string | null
+    records: boolean
+  } | null
+  title?: string
+  shared?: boolean
+}) {
+  const { interview, title = 'Interview', shared = false } = props
+  if (!interview?.topics || (!shared && !interview.startedAt)) return null
   return (
     <Card>
-      <h2 className="mb-1 font-semibold">Interview</h2>
+      <h2 className="mb-1 font-semibold">{title}</h2>
       <p className="mb-4 text-xs text-slate-500">
-        The questions were written by an AI model. Only your company and the candidate can read
-        this.
+        The questions were written by an AI model.{' '}
+        {shared
+          ? 'You can read this because the candidate attached it.'
+          : 'Only your company and the candidate can read this.'}
       </p>
-      {interview.answers > 0 ? <SignalsForTeam records={interview.records} /> : null}
+      {interview.topics.some(({ exchanges }) => exchanges.some(({ answer }) => answer !== null)) ? (
+        <SignalsForTeam records={interview.records} />
+      ) : null}
       <div className="space-y-6">
         {interview.topics.map((topic, index) => (
           <section key={index}>
