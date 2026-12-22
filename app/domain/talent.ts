@@ -76,12 +76,7 @@ export function publicCandidate(source: TalentSource, now: Date): PublicCandidat
     headline: clean(source.headline),
     summary: clean(source.summary),
     country: source.country ? countryName(source.country) : null,
-    experienceYears: profile.experiences.length
-      ? Math.floor(totalExperienceMonths(profile.experiences, now) / 12)
-      : null,
-    skills: profile.skills
-      .filter((skill) => !isWithheldSkill(skill.name, source))
-      .map(({ name, level, years }) => ({ name, level, years })),
+    ...publicFacts(source, now),
     experiences: profile.experiences.map((job) => ({
       title: clean(job.title) ?? REMOVED,
       company: source.showEmployers ? maskPersonal(job.company, person) : null,
@@ -89,6 +84,22 @@ export function publicCandidate(source: TalentSource, now: Date): PublicCandidat
       endYear: job.endMonth ? yearOf(job.endMonth) : null,
       description: clean(job.description),
     })),
+  }
+}
+
+/** The part of it without free text, which is all that a match score needs. */
+export function publicFacts(
+  source: TalentSource,
+  now: Date
+): Pick<PublicCandidate, 'experienceYears' | 'skills'> {
+  const { skills, experiences } = source.profile
+  return {
+    experienceYears: experiences.length
+      ? Math.floor(totalExperienceMonths(experiences, now) / 12)
+      : null,
+    skills: skills
+      .filter((skill) => !isWithheldSkill(skill.name, source))
+      .map(({ name, level, years }) => ({ name, level, years })),
   }
 }
 

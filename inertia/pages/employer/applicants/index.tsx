@@ -87,6 +87,13 @@ export default function Applicants(props: Props) {
         >
           Edit the advert
         </Link>{' '}
+        ·{' '}
+        <Link
+          href={`/employer/jobs/${props.job.id}/shortlist`}
+          className="text-brand-700 hover:underline"
+        >
+          Shortlist with the talent pool
+        </Link>{' '}
         {props.interviewsAvailable ? (
           <>
             ·{' '}

@@ -23,6 +23,7 @@ export const AUDIT_ACTIONS = {
   'interview.invite_again': 'let an applicant take an interview again or continue it',
   'talent.view': 'opened a profile in the talent pool',
   'talent.ask': 'asked someone from the talent pool to talk',
+  'talent.invite': 'invited someone from the talent pool to apply',
   'interview.score': 'asked the AI model to score an interview',
   'interview.score_correct': 'corrected a score of an interview',
   'interview.score_restore': 'took back a corrected score',

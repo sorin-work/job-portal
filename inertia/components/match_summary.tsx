@@ -21,7 +21,9 @@ function reasonText(reason: MatchReason) {
       }, ${reason.minYears} asked for`
     case 'experience': {
       if (reason.months === null) return 'years of experience not given'
-      const text = `${formatDuration(reason.months)} of experience`
+      // Only full years are known of somebody from the talent pool.
+      const time = reason.months === 0 ? 'less than a year' : formatDuration(reason.months)
+      const text = `${time} of experience`
       return reason.months >= reason.askedYears * 12
         ? text
         : `${text}, ${reason.askedYears} years expected for ${SENIORITIES[reason.seniority]}`

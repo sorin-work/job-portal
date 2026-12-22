@@ -35,6 +35,12 @@ export default function Privacy() {
             If you do not answer, switch the search off or hide from it, it sees "no answer".
           </li>
           <li>
+            A company can also invite you to apply. A yes to that is an application: the company
+            gets the same copy of your profile as when you apply yourself, and your phone and CV if
+            you tick them. If you had applied for that advert already, the company is not told so
+            when it invites you; it learns that the two are the same person only if you say yes.
+          </li>
+          <li>
             Switching off works at once and ends the requests you have not answered. What you shared
             with a yes stays with that company until you delete your account.
           </li>
@@ -71,6 +77,12 @@ export default function Privacy() {
             leaves out your name, age, location and gaps in your CV. It decides nothing, and it is
             not stored. On an advert you see how your own profile fits; nobody else sees that, and
             you never see how others fit.
+          </li>
+          <li>
+            If companies can find you, the same calculation compares you with their adverts and puts
+            you on a list next to the people who applied. It uses only what the preview shows, so
+            your skills and full years, and your name is not on it. If you applied as well, you are
+            on it twice and the company is not told, but it may recognise you.
           </li>
           <li>
             A company can invite you to a written interview in which an AI model asks the questions.

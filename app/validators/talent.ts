@@ -1,6 +1,7 @@
 import vine, { SimpleMessagesProvider } from '@vinejs/vine'
 import { COUNTRY_CODES } from '#domain/countries'
-import { CONTACT_LIMITS } from '#domain/contact_requests'
+import { CONTACT_LIMITS, REQUEST_KINDS } from '#domain/contact_requests'
+import { applicationPreferences, preferenceMessages } from '#validators/work_preferences'
 
 export const talentSettingsValidator = vine.compile(
   vine.object({
@@ -21,17 +22,25 @@ export const companyChoiceValidator = vine.compile(
 export const askValidator = vine.compile(
   vine.object({
     jobId: vine.number().withoutDecimals().positive(),
+    kind: vine.enum(REQUEST_KINDS).optional(),
     message: vine.string().trim().minLength(20).maxLength(CONTACT_LIMITS.message),
   })
 )
 
+/**
+ * The last two are for invitations. Answers to the advert's questions are
+ * checked by checkAnswers, as when applying.
+ */
 export const acceptValidator = vine.compile(
   vine.object({
     phone: vine.boolean().optional(),
     cv: vine.boolean().optional(),
+    coverLetter: vine.string().trim().maxLength(5000).optional(),
+    preferences: applicationPreferences().optional(),
   })
 )
 
+acceptValidator.messagesProvider = preferenceMessages
 switchOnValidator.messagesProvider = new SimpleMessagesProvider({
   'confirm.accepted': 'Read the preview and tick the box first.',
   'confirm.required': 'Read the preview and tick the box first.',

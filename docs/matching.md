@@ -60,6 +60,10 @@ without `requirements` leaves the marks of the tags it keeps alone.
   a part of their own after the others, with a link to it at the top.
 - **One application**: the score with its reasons.
 - **An advert**: candidates see their own fit, from today's profile.
+- **The shortlist of an advert**: applicants and people from the talent pool
+  in one list. Of the pool only what a company can read anyway counts, so
+  full years and no withheld skills; see
+  [talent-invitations.md](talent-invitations.md).
 - **`/for-you`**: up to 20 open adverts that share a skill with the
   profile, without those applied to.
 

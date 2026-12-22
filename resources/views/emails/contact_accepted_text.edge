@@ -1,3 +1,9 @@
+@if(invitation)
+Someone you invited to apply for {{ job }} said yes. They had applied already.
+
+See who it is: {{ url }}
+@else
 Someone you asked about {{ job }} would like to talk.
 
 See how to reach them: {{ url }}
+@end

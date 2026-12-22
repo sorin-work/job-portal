@@ -1,4 +1,13 @@
 @component('components/email_layout')
-  <p>Someone you asked about <strong>{{ job }}</strong> would like to talk.</p>
-  <p><a href="{{ url }}" style="color:#1f5fbf;">See how to reach them</a></p>
+  @if(invitation)
+    <p>
+      Someone you invited to apply for
+      <strong>{{ job }}</strong>
+      said yes. They had applied already.
+    </p>
+    <p><a href="{{ url }}" style="color:#1f5fbf;">See who it is</a></p>
+  @else
+    <p>Someone you asked about <strong>{{ job }}</strong> would like to talk.</p>
+    <p><a href="{{ url }}" style="color:#1f5fbf;">See how to reach them</a></p>
+  @end
 @end

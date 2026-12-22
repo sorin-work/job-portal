@@ -35,6 +35,8 @@ export type MatchJob = {
 export type MatchProfile = {
   skills: Array<Pick<ProfileSkill, 'slug' | 'years'>>
   experiences: Array<Pick<ProfileExperience, 'startMonth' | 'endMonth'>>
+  /** Instead of the jobs, for a reader who may only know the full years. */
+  experienceYears?: number | null
   /** Only known when candidates look at themselves; applications have none. */
   location?: string | null
 }
@@ -163,9 +165,7 @@ export function matchScore(job: MatchJob, profile: MatchProfile | null, now: Dat
   let score = skills * 100
   const askedYears = SENIORITY_YEARS[job.seniority]
   if (askedYears > 0) {
-    const months = profile.experiences.length
-      ? totalExperienceMonths(profile.experiences, now)
-      : null
+    const months = experienceMonths(profile, now)
     if (months === null) unknownYears = true
     const experience =
       months === null ? UNKNOWN_YEARS_SHARE : Math.min(1, months / (askedYears * 12))
@@ -187,6 +187,11 @@ export function matchScore(job: MatchJob, profile: MatchProfile | null, now: Dat
     coverage: unknownYears ? 'partial' : 'full',
     reasons,
   }
+}
+
+function experienceMonths({ experiences, experienceYears }: MatchProfile, now: Date) {
+  if (experienceYears !== undefined) return experienceYears === null ? null : experienceYears * 12
+  return experiences.length ? totalExperienceMonths(experiences, now) : null
 }
 
 /**
