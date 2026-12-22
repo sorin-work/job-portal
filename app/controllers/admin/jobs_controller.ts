@@ -4,7 +4,7 @@ import { DateTime } from 'luxon'
 import Job from '#models/job'
 import JobReport from '#models/job_report'
 import { moderationReasonValidator } from '#validators/moderation'
-import { notifyOwners } from '#services/moderation_service'
+import { notifyOwners, ownAdvert } from '#services/moderation_service'
 
 export default class AdminJobsController {
   async hide(ctx: HttpContext) {
@@ -27,7 +27,7 @@ export default class AdminJobsController {
     await audit(ctx, 'admin.job_hide', {
       companyId: job.companyId,
       subject: { type: 'job', id: job.id },
-      meta: { title: job.title, reason },
+      meta: { title: job.title, reason, ...ownAdvert(job) },
     })
     session.flash('success', `"${job.title}" is hidden.`)
     return response.redirect().back()
@@ -45,7 +45,7 @@ export default class AdminJobsController {
     await audit(ctx, 'admin.job_unhide', {
       companyId: job.companyId,
       subject: { type: 'job', id: job.id },
-      meta: { title: job.title },
+      meta: { title: job.title, ...ownAdvert(job) },
     })
     session.flash('success', `"${job.title}" is visible again.`)
     return response.redirect().back()

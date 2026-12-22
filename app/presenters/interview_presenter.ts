@@ -49,6 +49,7 @@ export async function interviewForCandidate(interview: Interview) {
     job: {
       title: application?.job.title ?? subjectOf(interview).job.title,
       company: application?.job.company.name ?? '',
+      client: application?.job.client ?? null,
       path: application?.job.path ?? '/profile/interviews',
     },
     introduction: guide?.introduction ?? null,

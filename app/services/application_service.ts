@@ -5,11 +5,12 @@ import ApplicationAnswer from '#models/application_answer'
 import ApplicationStatusChange from '#models/application_status_change'
 import type CandidateProfile from '#models/candidate_profile'
 import type Job from '#models/job'
-import User from '#models/user'
+import type User from '#models/user'
 import ApplicationReceivedNotification from '#mails/application_received_notification'
 import NewApplicationNotification from '#mails/new_application_notification'
 import type { SharedPreferences } from '#domain/availability'
 import { makeSnapshot } from '#domain/profile'
+import { mailAddressesOf } from '#services/company_people'
 import { loadStructuredProfile } from '#services/profile_service'
 
 /**
@@ -67,7 +68,7 @@ export async function insertApplication(
 
 /** Tells the team and the candidate. `job` needs its company. */
 export async function announceApplication(applicationId: number, job: Job, user: User) {
-  const team = await teamEmails(job.companyId)
+  const team = await mailAddressesOf(job.companyId, 'applications')
   if (team.length) {
     await mail.sendLater(new NewApplicationNotification(team, job, applicationId))
   }
@@ -79,13 +80,4 @@ export async function announceApplication(applicationId: number, job: Job, user:
       applicationId,
     })
   )
-}
-
-export async function teamEmails(companyId: number) {
-  const team = await User.query()
-    .whereIn('id', (q) =>
-      q.from('company_members').where('company_id', companyId).select('user_id')
-    )
-    .select('email')
-  return team.map((member) => member.email)
 }

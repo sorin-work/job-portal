@@ -1,6 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import Job from '#models/job'
-import CompanyMember from '#models/company_member'
 import { parseJobRef } from '#domain/job_ref'
 import { serializeJobCard } from '#presenters/job_presenter'
 import { hasFilters, parseJobSearch } from '#domain/job_search'
@@ -10,6 +9,7 @@ import { identityProvider } from '#services/identity/registry'
 import Tag from '#models/tag'
 import { matchCandidate } from '#services/match_service'
 import db from '@adonisjs/lucid/services/db'
+import { worksFor } from '#services/company_people'
 
 export default class JobsController {
   async index({ inertia, request }: HttpContext) {
@@ -50,13 +50,7 @@ export default class JobsController {
     // Drafts, hidden adverts and adverts of suspended companies are visible
     // only to the company itself.
     if (job.status === 'draft' || job.hiddenAt || job.company.isSuspended) {
-      const member = auth.user
-        ? await CompanyMember.query()
-            .where('user_id', auth.user.id)
-            .where('company_id', job.companyId)
-            .first()
-        : null
-      if (!member) return response.notFound()
+      if (!auth.user || !(await worksFor(auth.user, job.companyId))) return response.notFound()
     }
 
     if (ref.slug !== job.slug) {
@@ -119,6 +113,7 @@ export default class JobsController {
           company: {
             name: job.company.name,
             slug: job.company.slug,
+            isHouse: job.company.isHouse,
             website: job.company.website,
             about: job.company.about,
             location: job.company.location,

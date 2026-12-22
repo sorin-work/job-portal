@@ -29,7 +29,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  *
  * Employers: the company stays with its other members. The last owner of a
  * company with other members has to hand over first. If nobody is left,
- * published adverts are closed so they stop taking applications.
+ * published adverts are closed so they stop taking applications. Neither is
+ * so for the house company: its admins are always there.
  */
 export async function deleteAccount(user: User) {
   if (user.isAdmin) {
@@ -96,8 +97,9 @@ export async function deleteAccount(user: User) {
     if (user.isEmployer) {
       const membership = await CompanyMember.query({ client: trx })
         .where('user_id', user.id)
+        .preload('company')
         .first()
-      if (membership) {
+      if (membership && !membership.company.isHouse) {
         const others = await CompanyMember.query({ client: trx })
           .where('company_id', membership.companyId)
           .whereNot('id', membership.id)

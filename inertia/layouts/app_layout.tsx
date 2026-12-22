@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react'
 import type { ReactNode } from 'react'
 import type { PageProps } from '~/types'
+import { HouseBar } from '~/components/house'
 import { Alert } from '~/components/ui'
 
 function NavLink(props: { href: string; children: ReactNode; exact?: boolean }) {
@@ -20,7 +21,7 @@ function NavLink(props: { href: string; children: ReactNode; exact?: boolean }) 
 }
 
 export default function AppLayout(props: { title?: string; children: ReactNode; wide?: boolean }) {
-  const { user, flash, companyNotice, openReports } = usePage<PageProps>().props
+  const { user, flash, companyNotice, openReports, workingFor } = usePage<PageProps>().props
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -57,7 +58,10 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
               ) : null}
             </NavLink>
           ) : null}
-          {user?.role === 'employer' ? (
+          {user?.role === 'admin' && !workingFor ? (
+            <NavLink href="/employer">Our adverts</NavLink>
+          ) : null}
+          {user?.role === 'employer' || workingFor ? (
             <>
               <NavLink href="/employer" exact>
                 Dashboard
@@ -95,6 +99,7 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
             )}
           </div>
         </nav>
+        {workingFor ? <HouseBar name={workingFor.name} /> : null}
       </header>
       <main
         className={(props.wide ? 'max-w-6xl' : 'max-w-4xl') + ' mx-auto w-full flex-1 px-4 py-8'}

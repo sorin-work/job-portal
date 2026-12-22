@@ -33,10 +33,15 @@ export function serializeForCandidate(request: ContactRequest) {
     createdAt: request.createdAt.toISO(),
     expiresAt: request.expiresAt.toISO(),
     message: request.message,
-    company: { name: request.company.name, slug: request.company.slug },
+    company: {
+      name: request.company.name,
+      slug: request.company.slug,
+      isHouse: request.company.isHouse,
+    },
     // The page of a hidden advert or of a suspended company is not there.
     job: {
       title: request.job.title,
+      client: request.job.client,
       path:
         request.job.hiddenAt || request.company.isSuspended || request.job.status === 'draft'
           ? null

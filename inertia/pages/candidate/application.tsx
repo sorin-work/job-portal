@@ -5,6 +5,7 @@ import ProfileCopy, { type ProfileCopyData } from '~/components/profile_copy'
 import StatusBadge from '~/components/status_badge'
 import { AttachedInterviews, type AttachedInterview } from '~/components/general_attachments'
 import { PreferenceList } from '~/components/work_preferences'
+import { companyWithClient } from '@domain/house'
 import type { SharedPreferences } from '@domain/availability'
 
 type Props = {
@@ -20,7 +21,7 @@ type Props = {
     answers: Array<{ prompt: string; answer: string }>
     history: Array<{ id: number; label: string; at: string }>
     canWithdraw: boolean
-    job: { title: string; path: string; company: string }
+    job: { title: string; path: string; company: string; client: string | null }
   }
   interview: {
     id: number
@@ -68,7 +69,9 @@ export default function CandidateApplication(props: Props) {
         </h1>
         <StatusBadge status={application.status} label={application.statusLabel} />
       </div>
-      <p className="-mt-4 mb-6 text-slate-600">{application.job.company}</p>
+      <p className="-mt-4 mb-6 text-slate-600">
+        {companyWithClient(application.job.company, application.job.client)}
+      </p>
 
       <div className="grid gap-6 md:grid-cols-3">
         <div className="space-y-6 md:col-span-2">

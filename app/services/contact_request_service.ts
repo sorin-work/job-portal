@@ -22,7 +22,8 @@ import {
   type RequestKind,
 } from '#domain/contact_requests'
 import { checkAnswers } from '#domain/screening'
-import { announceApplication, insertApplication, teamEmails } from '#services/application_service'
+import { announceApplication, insertApplication } from '#services/application_service'
+import { mailAddressesOf } from '#services/company_people'
 import { copyCv, deleteCv } from '#services/cv_storage'
 import { InterviewRefused, invite, inviteOnApplying } from '#services/interview_service'
 import { llmAvailable } from '#services/llm/index'
@@ -184,7 +185,7 @@ export async function acceptRequest(user: User, id: number, yes: Yes) {
   if (isNew) {
     await announceApplication(request.applicationId!, request.job, user)
   } else {
-    const team = await teamEmails(request.companyId)
+    const team = await mailAddressesOf(request.companyId, 'contacts')
     if (team.length) {
       await mail.sendLater(new ContactAcceptedNotification(team, request.job.title, request.kind))
     }

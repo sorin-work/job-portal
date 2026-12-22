@@ -41,6 +41,8 @@ export const AUDIT_ACTIONS = {
   'admin.company_restore': 'lifted the suspension',
   'admin.reports_dismiss': 'dismissed reports',
   'admin.interview_guide': 'changed a general interview',
+  'admin.house_create': 'set up our own company',
+  'admin.house_mail': 'chose which mail about our own adverts to get',
   'admin.llm_create': 'added an AI model',
   'admin.llm_update': 'changed an AI model',
   'admin.llm_delete': 'removed an AI model',
@@ -59,6 +61,23 @@ export type AuditAction = keyof typeof AUDIT_ACTIONS
 
 export function describeAction(action: string) {
   return (AUDIT_ACTIONS as Record<string, string>)[action] ?? action
+}
+
+/**
+ * An admin moderates the board and also hires for the house company. The
+ * name of the action says which of the two it was: everything done as an
+ * admin starts with "admin.". Null for people who are not admins.
+ */
+export type AdminHat = 'moderation' | 'hiring'
+
+export function adminHat(action: string, actorRole: string | null): AdminHat | null {
+  if (actorRole !== 'admin') return null
+  return action.startsWith('admin.') ? 'moderation' : 'hiring'
+}
+
+export const ADMIN_HATS: Record<AdminHat, string> = {
+  moderation: 'as admin',
+  hiring: 'for our own company',
 }
 
 /**

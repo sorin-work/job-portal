@@ -12,6 +12,7 @@ import {
   type GeneralInterview,
 } from '~/components/general_interview'
 import { PostFailed, postJson } from '~/lib/post_json'
+import { companyWithClient } from '@domain/house'
 import {
   INTERVIEW_BLOCKS,
   INTERVIEW_TERMS,
@@ -32,7 +33,7 @@ type InterviewProps = {
   block: InterviewBlock | null
   expired: boolean
   expiresAt: string
-  job: { title: string; company: string; path: string }
+  job: { title: string; company: string; client: string | null; path: string }
   introduction: string | null
   topics: string[]
   minutes: number
@@ -410,7 +411,9 @@ export default function CandidateInterview({ interview }: { interview: Interview
       </Link>
       <h1 className="text-2xl font-semibold">Written interview: {job.title}</h1>
       <p className="mb-6 text-slate-600">
-        {interview.general ? 'General interview, for the companies you pick' : job.company}
+        {interview.general
+          ? 'General interview, for the companies you pick'
+          : companyWithClient(job.company, job.client)}
       </p>
 
       {interview.status === 'invited' && interview.expired ? (

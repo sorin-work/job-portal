@@ -7,6 +7,7 @@ import SkillRequirements, {
   requirementsToSend,
   toRequirements,
 } from '~/components/skill_requirements'
+import { ClientField } from '~/components/house'
 import StatusBadge from '~/components/status_badge'
 import { CheckAdvert, DraftFromNotes } from '~/components/advert_drafting'
 import { gapsInAdvert, listGaps } from '@domain/advert_gaps'
@@ -121,6 +122,7 @@ type JobForm = {
   salaryPeriod: string
   advertDays: number
   asksIdentity: boolean
+  client: string
   tags: string[]
   requirements: JobSkill[]
   questions: Question[]
@@ -225,6 +227,7 @@ export default function JobFormPage(props: {
   job: JobForm | null
   identityChecks: boolean
   canDraft: boolean
+  isHouse: boolean
   interviewsAvailable?: boolean
 }) {
   const job = props.job
@@ -242,6 +245,7 @@ export default function JobFormPage(props: {
     salaryPeriod: job?.salaryPeriod ?? BLANK.salaryPeriod,
     advertDays: (job?.advertDays ?? ADVERT_DAYS.default).toString(),
     asksIdentity: job?.asksIdentity ?? false,
+    client: job?.client ?? '',
     tags: (job?.tags ?? []).join(', '),
     requirements: toRequirements(job?.requirements ?? []),
     questions: job?.questions ?? ([] as Question[]),
@@ -266,6 +270,7 @@ export default function JobFormPage(props: {
         salaryPeriod: hasSalary ? data.salaryPeriod : undefined,
         advertDays: Number(data.advertDays),
         asksIdentity: props.identityChecks ? data.asksIdentity : undefined,
+        client: props.isHouse ? data.client || undefined : undefined,
         tags: splitTags(data.tags),
         requirements: requirementsToSend(data.tags, data.requirements),
         questions: data.questions,
@@ -364,6 +369,13 @@ export default function JobFormPage(props: {
               required
             />
           </Field>
+          {props.isHouse ? (
+            <ClientField
+              value={form.data.client}
+              onChange={(client) => form.setData('client', client)}
+              error={form.errors.client}
+            />
+          ) : null}
           <DescriptionEditor
             // Back to the text when a draft arrives, the preview is of the old one.
             key={draftsTaken}

@@ -12,6 +12,7 @@ export function serializeForList(job: Job) {
     title: job.title,
     status: job.status,
     location: job.location,
+    client: job.client,
     remotePolicy: job.remotePolicy,
     publishedAt: job.publishedAt?.toISO() ?? null,
     expiresAt: job.expiresAt?.toISO() ?? null,
@@ -38,6 +39,7 @@ export function serializeForForm(job: Job) {
     salaryPeriod: job.salaryPeriod ?? 'year',
     advertDays: job.advertDays,
     asksIdentity: job.asksIdentity,
+    client: job.client ?? '',
     tags: job.tags.map((tag) => tag.name),
     requirements: job.skills,
     questions: job.questions.map((q) => ({

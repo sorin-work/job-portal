@@ -1,3 +1,4 @@
+import { clientLine } from './house.js'
 import type { EmploymentType, RemotePolicy, SalaryPeriod } from './job_options.js'
 
 export type PageMeta = {
@@ -22,6 +23,7 @@ export type JobPostingInput = {
   salaryMax: number | null
   salaryCurrency: string | null
   salaryPeriod: SalaryPeriod | null
+  client?: string | null
   company: { name: string; url: string; website: string | null }
 }
 
@@ -39,6 +41,8 @@ const schemaUnit: Record<SalaryPeriod, string> = { year: 'YEAR', month: 'MONTH',
  * schema.org JobPosting, the structured data search engines read for job
  * listings. Remote adverts say so with jobLocationType; a location, when
  * given, is passed as written because adverts do not store a postal address.
+ * The organisation is always the company that posted the advert and takes the
+ * applications; a client it works for is only described.
  */
 export function jobPostingJsonLd(job: JobPostingInput) {
   const data: Record<string, unknown> = {
@@ -54,6 +58,8 @@ export function jobPostingJsonLd(job: JobPostingInput) {
       'sameAs': job.company.website ?? job.company.url,
     },
   }
+  const client = clientLine(job.client ?? null)
+  if (client) data.disambiguatingDescription = client
   if (job.publishedAt) data.datePosted = job.publishedAt.slice(0, 10)
   if (job.expiresAt) data.validThrough = job.expiresAt
   if (job.remotePolicy === 'remote') data.jobLocationType = 'TELECOMMUTE'

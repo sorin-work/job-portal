@@ -10,6 +10,7 @@ const links = [
   { href: '/admin/interviews', label: 'Interviews' },
   { href: '/admin/skill-tests', label: 'Skill tests' },
   { href: '/admin/audit', label: 'Audit log' },
+  { href: '/admin/house', label: 'Our own company' },
 ]
 
 export default function AdminNav() {

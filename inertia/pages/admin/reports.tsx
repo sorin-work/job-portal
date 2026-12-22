@@ -3,6 +3,7 @@ import AppLayout from '~/layouts/app_layout'
 import AdminNav from '~/components/admin_nav'
 import { Button, Card, cx } from '~/components/ui'
 import StatusBadge from '~/components/status_badge'
+import { OwnAdvertNote } from '~/components/house'
 import { askReason } from '~/components/reason_prompt'
 
 type Group = {
@@ -12,7 +13,8 @@ type Group = {
     path: string
     status: string
     hidden: boolean
-    company: { id: number; name: string; suspended: boolean }
+    byYou: boolean
+    company: { id: number; name: string; suspended: boolean; isHouse: boolean }
   }
   reports: Array<{
     id: number
@@ -100,6 +102,9 @@ export default function AdminReports(props: Props) {
                   </Button>
                 ) : null}
               </div>
+              {group.job.company.isHouse ? (
+                <OwnAdvertNote company={group.job.company.name} byYou={group.job.byYou} />
+              ) : null}
               <ul className="mt-3 space-y-2 text-sm">
                 {group.reports.map((report) => (
                   <li key={report.id} className="rounded-md bg-slate-50 p-3">

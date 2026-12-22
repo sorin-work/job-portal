@@ -2,6 +2,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react'
 import type { PageProps } from '~/types'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card, Field, Select, TextArea } from '~/components/ui'
+import { ClientLine, ClientNote, HouseMark } from '~/components/house'
 import { YourMatch } from '~/components/match_summary'
 import SkillList from '~/components/skill_list'
 import type { JobSkill, Match } from '@domain/matching'
@@ -123,6 +124,8 @@ export default function JobShow({ job }: Props) {
           >
             {job.company.name}
           </Link>
+          <HouseMark company={job.company} />
+          <ClientLine client={job.client} />
           <p className="mt-2 text-sm text-slate-600">{jobFacts(job).join(' · ')}</p>
           {job.salary ? <p className="mt-1 font-medium">{job.salary}</p> : null}
 
@@ -203,6 +206,7 @@ export default function JobShow({ job }: Props) {
                 {job.company.name}
               </Link>
             </h2>
+            <ClientNote company={job.company.name} client={job.client} />
             {job.company.location ? (
               <p className="text-sm text-slate-600">{job.company.location}</p>
             ) : null}

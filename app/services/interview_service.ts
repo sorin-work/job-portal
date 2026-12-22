@@ -8,7 +8,7 @@ import type Application from '#models/application'
 import Interview from '#models/interview'
 import InterviewGuide from '#models/interview_guide'
 import InterviewMessage from '#models/interview_message'
-import User from '#models/user'
+import type User from '#models/user'
 import InterviewInvitationNotification from '#mails/interview_invitation_notification'
 import InterviewUpdateNotification, {
   type InterviewUpdate,
@@ -31,6 +31,7 @@ import type { Exchange } from '#domain/interview_prompt'
 import { isActive } from '#domain/pipeline'
 import { lockCandidateOf, noteStart, settleAttempt } from '#services/general_interview_attempts'
 import { currentGuide, isOnHold, subjectOf } from '#services/interview_subject'
+import { mailAddressesOf } from '#services/company_people'
 import { nextTurn, type NextTurn } from '#services/interviewer'
 import { recordSignals, type AnswerFacts } from '#services/interview_signals'
 import { LlmUnavailable, llmAvailable } from '#services/llm/index'
@@ -531,19 +532,10 @@ async function tellTeam(interview: Interview, event: InterviewUpdate) {
   // Nobody is told about a general interview: a company finds it on the
   // applications the candidate attached it to.
   if (interview.field || !isActive(application.status)) return
-  const team = await User.query()
-    .whereIn('id', (q) =>
-      q.from('company_members').where('company_id', application.job.companyId).select('user_id')
-    )
-    .select('email')
+  const team = await mailAddressesOf(application.job.companyId, 'interviews')
   if (team.length === 0) return
   await mail.sendLater(
-    new InterviewUpdateNotification(
-      team.map((member) => member.email),
-      application.job.title,
-      application.id,
-      event
-    )
+    new InterviewUpdateNotification(team, application.job.title, application.id, event)
   )
 }
 

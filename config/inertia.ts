@@ -38,6 +38,11 @@ const inertiaConfig = defineConfig({
           ? `${ctx.company.name} is suspended: ${ctx.company.suspendedReason ?? 'no reason given'}. Adverts are hidden and nothing can be published.`
           : null
       ),
+    // For whom an admin works in the employer area; null everywhere else.
+    workingFor: (ctx) =>
+      ctx.inertia.always(() =>
+        ctx.auth?.user?.isAdmin && ctx.company ? { name: ctx.company.name } : null
+      ),
     flash: (ctx) =>
       ctx.inertia.always(() => ({
         success: (ctx.session?.flashMessages.get('success') as string | undefined) ?? null,

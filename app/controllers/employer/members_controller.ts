@@ -48,7 +48,8 @@ export default class MembersController {
       .preload('user')
       .firstOrFail()
 
-    if (member.role === 'owner' && role === 'member') {
+    // The house company has its admins as owners, so any other may step down.
+    if (member.role === 'owner' && role === 'member' && !company.isHouse) {
       const owners = await CompanyMember.query()
         .where('company_id', company.id)
         .where('role', 'owner')
@@ -76,18 +77,24 @@ export default class MembersController {
 
   /**
    * A member leaves on their own. The last owner cannot leave while others
-   * are still in the company.
+   * are still in the company. An admin has nothing to leave: working for the
+   * house company comes with being an admin.
    */
   async leave(ctx: HttpContext) {
     const { response, company, membership, auth, session } = ctx
+    if (membership.id === null) {
+      session.flash('error', `Admins work for ${company.name} as long as they are admins.`)
+      return response.redirect().back()
+    }
     const others = await CompanyMember.query()
       .where('company_id', company.id)
       .whereNot('id', membership.id)
-    if (membership.isOwner && others.length > 0 && !others.some((m) => m.isOwner)) {
+    const leavesNoOwner = membership.isOwner && !others.some((m) => m.isOwner)
+    if (leavesNoOwner && others.length > 0 && !company.isHouse) {
       session.flash('error', 'You are the only owner. Make someone else owner before you leave.')
       return response.redirect().back()
     }
-    await membership.delete()
+    await CompanyMember.query().where('id', membership.id).delete()
     await audit(ctx, 'member.leave', {
       companyId: company.id,
       subject: { type: 'user', id: auth.user!.id },

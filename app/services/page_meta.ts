@@ -1,6 +1,7 @@
 import type Job from '#models/job'
 import type Company from '#models/company'
 import { markdownToText } from '#domain/markdown'
+import { companyWithClient } from '#domain/house'
 import { jobPostingJsonLd, safeJsonLd, type PageMeta } from '#domain/seo'
 import { formatSalary } from '#domain/salary'
 import { absoluteUrl } from '#services/links'
@@ -16,7 +17,9 @@ export function jobMeta(job: Job): PageMeta {
     currency: job.salaryCurrency,
     period: job.salaryPeriod,
   })
-  const intro = [job.company.name, job.location, salary].filter(Boolean).join(' · ')
+  const intro = [companyWithClient(job.company.name, job.client), job.location, salary]
+    .filter(Boolean)
+    .join(' · ')
   return {
     title: `${job.title} at ${job.company.name}`,
     description: `${intro}. ${markdownToText(job.description, 160)}`,
@@ -40,6 +43,7 @@ export function jobMeta(job: Job): PageMeta {
             salaryMax: job.salaryMax,
             salaryCurrency: job.salaryCurrency,
             salaryPeriod: job.salaryPeriod,
+            client: job.client,
             company: {
               name: job.company.name,
               url: absoluteUrl(`/companies/${job.company.slug}`),

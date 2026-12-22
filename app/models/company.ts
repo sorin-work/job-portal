@@ -30,6 +30,10 @@ export default class Company extends BaseModel {
   @column()
   declare suspendedReason: string | null
 
+  /** Belongs to whoever runs the board; at most one company does. */
+  @column()
+  declare isHouse: boolean
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 
