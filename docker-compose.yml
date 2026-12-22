@@ -50,6 +50,11 @@ services:
       MAIL_FROM: ${MAIL_FROM:-jobs@example.com}
       STORAGE_PATH: /app/storage
       LIMITER_STORE: database
+      # Identity checks, off unless set: see docs/identity.md.
+      IDENTITY_PROVIDER: ${IDENTITY_PROVIDER:-}
+      IDENTITY_MOCK_IN_PRODUCTION: ${IDENTITY_MOCK_IN_PRODUCTION:-false}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_IDENTITY_WEBHOOK_SECRET: ${STRIPE_IDENTITY_WEBHOOK_SECRET:-}
       # Creates demo companies, adverts and accounts on first start.
       SEED_DEMO: ${SEED_DEMO:-true}
     volumes:
@@ -93,6 +98,11 @@ services:
       MAIL_FROM: ${MAIL_FROM:-jobs@example.com}
       STORAGE_PATH: /app/storage
       LIMITER_STORE: database
+      # Identity checks, off unless set: see docs/identity.md.
+      IDENTITY_PROVIDER: ${IDENTITY_PROVIDER:-}
+      IDENTITY_MOCK_IN_PRODUCTION: ${IDENTITY_MOCK_IN_PRODUCTION:-false}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_IDENTITY_WEBHOOK_SECRET: ${STRIPE_IDENTITY_WEBHOOK_SECRET:-}
       RUN_MIGRATIONS: 'false'
     depends_on:
       app:

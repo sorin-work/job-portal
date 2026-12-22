@@ -62,4 +62,15 @@ export default await Env.create(new URL('../', import.meta.url), {
   |----------------------------------------------------------
   */
   LIMITER_STORE: Env.schema.enum.optional(['database', 'memory'] as const),
+
+  /*
+  |----------------------------------------------------------
+  | Identity checks: off without a provider. The names are in
+  | app/services/identity/registry.ts
+  |----------------------------------------------------------
+  */
+  IDENTITY_PROVIDER: Env.schema.string.optional(),
+  IDENTITY_MOCK_IN_PRODUCTION: Env.schema.boolean.optional(),
+  STRIPE_SECRET_KEY: Env.schema.string.optional(),
+  STRIPE_IDENTITY_WEBHOOK_SECRET: Env.schema.string.optional(),
 })
