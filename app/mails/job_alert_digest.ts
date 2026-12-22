@@ -1,6 +1,7 @@
 import { BaseMail } from '@adonisjs/mail'
 import type JobAlert from '#models/job_alert'
 import type Job from '#models/job'
+import { companyWithClient } from '#domain/house'
 import { absoluteUrl } from '#services/links'
 
 export default class JobAlertDigest extends BaseMail {
@@ -26,7 +27,7 @@ export default class JobAlertDigest extends BaseMail {
       alert: { name: this.alert.name },
       jobs: this.jobs.map((job) => ({
         title: job.title,
-        company: job.company.name,
+        company: companyWithClient(job.company.name, job.client),
         facts: [job.location, job.salaryText].filter(Boolean).join(' · '),
         url: absoluteUrl(job.path),
       })),

@@ -41,6 +41,7 @@ export async function interviewForCandidate(interview: Interview) {
     job: {
       title: application.job.title,
       company: application.job.company.name,
+      client: application.job.client,
       path: application.job.path,
     },
     introduction: guide?.introduction ?? null,

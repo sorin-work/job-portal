@@ -25,6 +25,7 @@ export default class CompaniesController {
         company: {
           name: company.name,
           slug: company.slug,
+          isHouse: company.isHouse,
           website: company.website,
           location: company.location,
           about: company.about,

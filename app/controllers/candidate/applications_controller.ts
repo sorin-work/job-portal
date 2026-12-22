@@ -23,7 +23,7 @@ import { CvRejected, copyCv, deleteCv, storeCv } from '#services/cv_storage'
 import { cvUrl } from '#services/cv_links'
 import { DateTime } from 'luxon'
 import mail from '@adonisjs/mail/services/main'
-import User from '#models/user'
+import { mailAddressesOf } from '#services/company_people'
 import NewApplicationNotification from '#mails/new_application_notification'
 import ApplicationReceivedNotification from '#mails/application_received_notification'
 import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notification'
@@ -52,6 +52,7 @@ export default class ApplicationsController {
           title: application.job.title,
           path: application.job.path,
           company: application.job.company.name,
+          client: application.job.client,
           isOpen: application.job.isOpen,
         },
       })),
@@ -100,6 +101,7 @@ export default class ApplicationsController {
           title: application.job.title,
           path: application.job.path,
           company: application.job.company.name,
+          client: application.job.client,
         },
       },
       interview: await interviewLinkForCandidate(application),
@@ -135,18 +137,10 @@ export default class ApplicationsController {
     })
 
     await application.load('job')
-    const team = await User.query()
-      .whereIn('id', (q) =>
-        q.from('company_members').where('company_id', application.job.companyId).select('user_id')
-      )
-      .select('email')
+    const team = await mailAddressesOf(application.job.companyId, 'applications')
     if (team.length) {
       await mail.sendLater(
-        new ApplicationWithdrawnNotification(
-          team.map((member) => member.email),
-          application.job,
-          application.id
-        )
+        new ApplicationWithdrawnNotification(team, application.job, application.id)
       )
     }
 
@@ -178,6 +172,8 @@ export default class ApplicationsController {
         title: job.title,
         path: job.path,
         company: job.company.name,
+        isHouse: job.company.isHouse,
+        client: job.client,
         salary: {
           min: job.salaryMin,
           max: job.salaryMax,
@@ -302,19 +298,9 @@ export default class ApplicationsController {
       throw error
     }
 
-    const team = await User.query()
-      .whereIn('id', (q) =>
-        q.from('company_members').where('company_id', job.companyId).select('user_id')
-      )
-      .select('email')
+    const team = await mailAddressesOf(job.companyId, 'applications')
     if (team.length) {
-      await mail.sendLater(
-        new NewApplicationNotification(
-          team.map((member) => member.email),
-          job,
-          applicationId
-        )
-      )
+      await mail.sendLater(new NewApplicationNotification(team, job, applicationId))
     }
 
     await mail.sendLater(

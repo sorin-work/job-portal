@@ -9,7 +9,7 @@ import type Job from '#models/job'
 import Interview from '#models/interview'
 import InterviewGuide from '#models/interview_guide'
 import InterviewMessage from '#models/interview_message'
-import User from '#models/user'
+import type User from '#models/user'
 import InterviewInvitationNotification from '#mails/interview_invitation_notification'
 import InterviewUpdateNotification, {
   type InterviewUpdate,
@@ -30,6 +30,7 @@ import {
 } from '#domain/interview'
 import type { Exchange } from '#domain/interview_prompt'
 import { isActive } from '#domain/pipeline'
+import { mailAddressesOf } from '#services/company_people'
 import { nextTurn, type NextTurn } from '#services/interviewer'
 import { LlmUnavailable, llmAvailable } from '#services/llm/index'
 
@@ -494,19 +495,10 @@ export async function askForPerson(interview: Interview) {
 async function tellTeam(interview: Interview, event: InterviewUpdate) {
   const { application } = interview
   if (!isActive(application.status)) return
-  const team = await User.query()
-    .whereIn('id', (q) =>
-      q.from('company_members').where('company_id', application.job.companyId).select('user_id')
-    )
-    .select('email')
+  const team = await mailAddressesOf(application.job.companyId, 'interviews')
   if (team.length === 0) return
   await mail.sendLater(
-    new InterviewUpdateNotification(
-      team.map((member) => member.email),
-      application.job.title,
-      application.id,
-      event
-    )
+    new InterviewUpdateNotification(team, application.job.title, application.id, event)
   )
 }
 

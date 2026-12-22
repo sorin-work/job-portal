@@ -10,6 +10,7 @@ import User from '#models/user'
 import ContactAcceptedNotification from '#mails/contact_accepted_notification'
 import ContactRequestNotification from '#mails/contact_request_notification'
 import { CONTACT_LIMITS, askProblem, contactStatus } from '#domain/contact_requests'
+import { mailAddressesOf } from '#services/company_people'
 import { copyCv, deleteCv } from '#services/cv_storage'
 import { visibleTo } from '#services/talent_service'
 
@@ -158,18 +159,9 @@ export async function acceptRequest(
       throw error
     })
 
-  const team = await User.query()
-    .whereIn('id', (q) =>
-      q.from('company_members').where('company_id', request.companyId).select('user_id')
-    )
-    .select('email')
+  const team = await mailAddressesOf(request.companyId, 'contacts')
   if (team.length) {
-    await mail.sendLater(
-      new ContactAcceptedNotification(
-        team.map((member) => member.email),
-        request.job.title
-      )
-    )
+    await mail.sendLater(new ContactAcceptedNotification(team, request.job.title))
   }
   return request
 }

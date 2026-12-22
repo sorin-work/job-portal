@@ -17,6 +17,10 @@ export default class InvitationsController {
     const data = await request.validateUsing(invitationValidator)
 
     const existing = await User.findBy('email', data.email)
+    if (existing?.isAdmin && company.isHouse) {
+      session.flashErrors({ email: 'This person is an admin and works here already.' })
+      return response.redirect().back()
+    }
     if (existing) {
       const member = await CompanyMember.findBy('user_id', existing.id)
       if (member) {

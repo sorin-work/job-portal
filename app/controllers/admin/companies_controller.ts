@@ -26,7 +26,8 @@ export default class AdminCompaniesController {
           .from('company_members')
           .whereColumn('company_members.company_id', 'companies.id')
           .count('*')
-          .as('members')
+          // Not "members": that is the relation, and the number would be lost.
+          .as('member_count')
       )
       .orderBy('companies.name')
     if (q) query.whereRaw("companies.name ILIKE ? ESCAPE '\\'", [`%${escapeLike(q)}%`])
@@ -38,10 +39,11 @@ export default class AdminCompaniesController {
         id: company.id,
         name: company.name,
         slug: company.slug,
+        isHouse: company.isHouse,
         suspended: company.isSuspended,
         suspendedReason: company.suspendedReason,
         publishedJobs: Number(company.$extras.published_jobs ?? 0),
-        members: Number(company.$extras.members ?? 0),
+        members: Number(company.$extras.member_count ?? 0),
         createdAt: company.createdAt.toISO(),
       })),
       meta: { currentPage: result.currentPage, lastPage: result.lastPage, total: result.total },
@@ -51,6 +53,10 @@ export default class AdminCompaniesController {
   async suspend(ctx: HttpContext) {
     const { params, request, response, session } = ctx
     const company = await Company.findOrFail(Number(params.id) || 0)
+    if (company.isHouse) {
+      session.flash('error', `${company.name} runs this site and cannot be suspended.`)
+      return response.redirect().back()
+    }
     const { reason } = await request.validateUsing(moderationReasonValidator)
     company.merge({ suspendedAt: DateTime.now(), suspendedReason: reason })
     await company.save()
