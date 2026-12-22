@@ -31,6 +31,7 @@ import {
 import type { Exchange } from '#domain/interview_prompt'
 import { isActive } from '#domain/pipeline'
 import { nextTurn, type NextTurn } from '#services/interviewer'
+import { recordSignals, type AnswerFacts } from '#services/interview_signals'
 import { LlmUnavailable, llmAvailable } from '#services/llm/index'
 
 /** Something that cannot be done now; the message is for the person who tried. */
@@ -337,16 +338,27 @@ export async function start(interview: Interview, termsVersion: number) {
  * Stores an answer. The model is asked in a request of its own, so whatever
  * happens to it, the answer is safe. An answer to a question that is not
  * open any more comes from a second tab or click and is left out.
+ *
+ * `signals` is what the browser noted about the writing. It is stored after
+ * the answer and on its own, so nothing about it can cost the answer.
  */
-export async function saveAnswer(interview: Interview, position: number, body: string) {
+export async function saveAnswer(
+  interview: Interview,
+  position: number,
+  body: string,
+  signals?: unknown
+) {
   refuseIfBlocked(await blockOf(interview))
-  return change(interview.id, async (row, trx) => {
+  let answered: AnswerFacts | null = null
+  const result = await change(interview.id, async (row, trx) => {
     if (row.status !== 'active') return 'over' as const
     const question = openQuestion(row)
     if (!question || question.position !== position) return 'not_open' as const
     const timeUp = secondsLeftOf(row) <= 0
     if (!body && !timeUp) throw new InterviewRefused('Write an answer first.')
 
+    const wasOpen = row.questionOpenedAt !== null
+    const usedBefore = row.secondsUsed
     stopClock(row)
     if (body) {
       const answer = await InterviewMessage.create(
@@ -361,6 +373,12 @@ export async function saveAnswer(interview: Interview, position: number, body: s
         { client: trx }
       )
       row.messages.push(answer)
+      answered = {
+        id: answer.id,
+        length: body.length,
+        openSeconds: wasOpen ? row.secondsUsed - usedBefore : null,
+        termsVersion: row.termsVersion,
+      }
     }
     // Over whatever a model would say. Said here, so that it does not hang
     // on another request.
@@ -368,6 +386,8 @@ export async function saveAnswer(interview: Interview, position: number, body: s
     if (plan.kind === 'end') finish(row, plan.reason)
     return 'saved' as const
   })
+  if (answered) await recordSignals(answered, signals)
+  return result
 }
 
 function planOf(interview: Interview) {

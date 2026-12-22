@@ -1,7 +1,8 @@
 import type Application from '#models/application'
 import Interview from '#models/interview'
 import InterviewGuide from '#models/interview_guide'
-import type { InterviewGuideCopy } from '#domain/interview'
+import { TERMS_WITH_SIGNALS, type InterviewGuideCopy } from '#domain/interview'
+import type { AnswerSignals } from '#domain/interview_signals'
 import { isActive } from '#domain/pipeline'
 import { llmAvailable } from '#services/llm/index'
 import {
@@ -14,6 +15,7 @@ import {
   openQuestion,
   secondsLeftOf,
 } from '#services/interview_service'
+import { signalsOf } from '#services/interview_signals'
 
 /**
  * What the candidate's page gets. Of the topics only the titles: what a good
@@ -29,6 +31,7 @@ export async function interviewForCandidate(interview: Interview) {
   const paused = isPaused(interview)
   const question = block || paused ? null : openQuestion(interview)
   const exchanges = exchangesOf(interview)
+  const signals = await signalsOf(interview)
 
   return {
     id: interview.id,
@@ -55,8 +58,19 @@ export async function interviewForCandidate(interview: Interview) {
     secondsLeft: Math.max(0, Math.round(secondsLeftOf(interview))),
     answered: exchanges
       .filter((exchange) => exchange.answer !== null)
-      .map(({ question: asked, answer }) => ({ question: asked, answer: answer! })),
+      .map(({ question: asked, answer }, index) => ({
+        question: asked,
+        answer: answer!,
+        // The same as the team sees.
+        ...withSignals(signals[index]),
+      })),
+    records: interview.termsVersion >= TERMS_WITH_SIGNALS,
   }
+}
+
+/** Left out where nothing was recorded. */
+function withSignals(signals: AnswerSignals | null | undefined) {
+  return signals ? { signals } : {}
 }
 
 /** Which of these applications have an interview waiting for the candidate. */
@@ -99,6 +113,8 @@ export async function interviewForEmployer(application: Application) {
 
   const over = !active || interview.status === 'finished' || interview.status === 'person'
   const exchanges = exchangesOf(interview)
+  const signals = over ? await signalsOf(interview) : []
+  const answers = exchanges.filter((exchange) => exchange.answer !== null)
   return {
     offer,
     interview: {
@@ -114,14 +130,20 @@ export async function interviewForEmployer(application: Application) {
       minutesUsed: Math.ceil(interview.secondsUsed / 60),
       minutes: interview.guide?.minutes ?? null,
       model: interview.model,
-      answers: exchanges.filter((exchange) => exchange.answer !== null).length,
+      answers: answers.length,
+      records: interview.termsVersion >= TERMS_WITH_SIGNALS,
       topics: over
         ? (interview.guide?.topics ?? []).map((topic, index) => ({
             title: topic.title,
             lookFor: topic.lookFor,
             exchanges: exchanges
               .filter((exchange) => exchange.topic === index)
-              .map(({ question, answer, followUp }) => ({ question, answer, followUp })),
+              .map((exchange) => ({
+                question: exchange.question,
+                answer: exchange.answer,
+                followUp: exchange.followUp,
+                ...withSignals(signals[answers.indexOf(exchange)]),
+              })),
           }))
         : null,
     },
