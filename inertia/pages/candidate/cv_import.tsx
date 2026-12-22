@@ -10,6 +10,7 @@ type Props = {
   current: {
     id: number
     status: 'reading' | 'asking' | 'ready' | 'failed'
+    inLine: boolean
     error: string | null
     retryable: boolean
     cut: boolean
@@ -17,7 +18,7 @@ type Props = {
   review: CvReview | null
 }
 
-function Working({ status }: { status: 'reading' | 'asking' }) {
+function Working({ status, inLine }: { status: 'reading' | 'asking'; inLine: boolean }) {
   usePoll(2000, { only: ['current', 'review'] })
   return (
     <Card>
@@ -28,7 +29,11 @@ function Working({ status }: { status: 'reading' | 'asking' }) {
         />
         <div className="space-y-1 text-sm text-slate-700">
           <p className="font-medium text-slate-900">
-            {status === 'reading' ? 'Taking the text out of your CV…' : 'The AI model is reading…'}
+            {inLine
+              ? 'Waiting for its turn…'
+              : status === 'reading'
+                ? 'Taking the text out of your CV…'
+                : 'The AI model is reading…'}
           </p>
           <p>
             This can take a minute, with some models several. You can leave this page; the
@@ -53,7 +58,7 @@ export default function CvImportPage({ cvName, current, review }: Props) {
       {cvName ? <p className="mb-6 text-sm break-words text-slate-600">{cvName}</p> : null}
 
       {running ? (
-        <Working status={current.status as 'reading' | 'asking'} />
+        <Working status={current.status as 'reading' | 'asking'} inLine={current.inLine} />
       ) : review && current ? (
         <CvReviewForm key={current.id} id={current.id} review={review} cut={current.cut} />
       ) : (

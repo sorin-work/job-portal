@@ -19,6 +19,7 @@ import {
 import { TERMS_WITH_SCORING } from '#domain/interview'
 import type { Person } from '#domain/redaction'
 import { isActive } from '#domain/pipeline'
+import { defineJob, dropLowPriority, underway } from '#services/background/queue'
 import { interviewTranscript } from '#services/interview_service'
 import { scoreInterview } from '#services/interview_scorer'
 import { LlmError, LlmUnavailable, llmAvailable } from '#services/llm/index'
@@ -29,9 +30,8 @@ export class ScoringRefused extends Error {}
 /** A run that has not been heard of for this long has died. */
 const RUN_STALE_SECONDS = 60
 const RUN_HEARTBEAT_MS = 15_000
-/** The scheduler has other work too; what is left waits for its next round. */
+/** What is left waits for the next round of the scheduler. */
 const ROUND_MAX = 20
-const ROUND_MINUTES = 10
 
 /* ---------------------------------------------------------------- reading */
 
@@ -65,6 +65,13 @@ export function isRunning(card: InterviewScorecard | null) {
     card.runAliveAt !== null &&
     card.runAliveAt > DateTime.now().minus({ seconds: RUN_STALE_SECONDS })
   )
+}
+
+const askedKey = (interviewId: number) => `scoring:${interviewId}:asked`
+
+/** Somebody asked for a card and a worker will come to it. */
+export async function isAskedFor(interview: Interview) {
+  return (await underway(askedKey(interview.id))) !== null
 }
 
 /** How often the scheduler tried since the interview ended the last time. */
@@ -122,25 +129,23 @@ async function change<Result>(
 }
 
 /**
- * Takes the right to score an interview, or returns null when there is
- * nothing to do: another run is at it, or the card is there. `replaces` is
- * the `scoredAt` of the card a person wants a new one for, so a second click
- * and a click on a page from before the card do not ask the model again.
+ * `replaces` is the `scoredAt` of the card a person wants a new one for, so a
+ * second click and a click on a page from before the card do not ask the
+ * model again.
  */
-async function claim(
-  interviewId: number,
-  by: { scheduler: true } | { scheduler: false; replaces: string | null }
-): Promise<Run | null> {
+type AskedBy = { scheduler: true } | { scheduler: false; replaces: string | null }
+
+/** False when another run is at it, or the card is there. */
+function isWanted(interview: Interview, card: InterviewScorecard | null, by: AskedBy) {
+  if (isRunning(card)) return false
+  if (!isCurrent(card, interview)) return true
+  return !by.scheduler && by.replaces === card!.scoredAt!.toISO()
+}
+
+/** Takes the right to score an interview, or returns null when there is nothing to do. */
+async function claim(interviewId: number, by: AskedBy): Promise<Run | null> {
   return change(interviewId, async (interview, found, trx) => {
-    const block = blockOf(interview)
-    if (block) {
-      if (by.scheduler) return null
-      throw new ScoringRefused(SCORING_BLOCKS[block])
-    }
-    if (isRunning(found)) return null
-    if (isCurrent(found, interview)) {
-      if (by.scheduler || by.replaces !== found!.scoredAt!.toISO()) return null
-    }
+    if (blockOf(interview) || !isWanted(interview, found, by)) return null
     const finishedAt = interview.finishedAt!
     const card = found ?? new InterviewScorecard().merge({ interviewId, tries: 0 })
     if (!found) card.useTransaction(trx)
@@ -259,25 +264,46 @@ async function run(claimed: Run): Promise<'scored' | 'failed' | 'given_up'> {
 }
 
 /**
- * "Score now" and "score again". Returns as soon as the work has started:
- * it takes longer than a request should, and the page looks for the result.
- * If this process stops meanwhile, the scheduler takes over. `done` is for
- * those who want to wait.
+ * One try. Whether there is another one is decided by the tries on the card,
+ * not by the queue, which only starts over when a worker died.
+ */
+export const scoringJob = defineJob<{ interviewId: number; by: AskedBy }>('scoring', {
+  purpose: 'scoring',
+  retryAfter: [1],
+  async run({ interviewId, by }) {
+    const claimed = await claim(interviewId, by)
+    if (!claimed) return null
+    const result = await run(claimed)
+    // When the model does not answer for one interview, the others wait for
+    // the next round instead of failing as well.
+    if (by.scheduler && result === 'failed') await dropLowPriority('scoring')
+    return result
+  },
+})
+
+/**
+ * "Score now" and "score again". Only puts it into the queue, ahead of what
+ * the scheduler put there; the page looks for the result.
  */
 export async function scoreNow(application: Application, replaces: string | null) {
   const found = await findScorecard(application.id)
   if (!found) throw new ScoringRefused(SCORING_BLOCKS.not_finished)
   if (!(await llmAvailable('scoring'))) throw new ScoringRefused(new LlmUnavailable().message)
-  const claimed = await claim(found.interview.id, { scheduler: false, replaces })
-  return { started: claimed !== null, done: claimed ? run(claimed) : Promise.resolve(null) }
+  const by: AskedBy = { scheduler: false, replaces }
+  const started = await change(found.interview.id, async (interview, card, trx) => {
+    const block = blockOf(interview)
+    if (block) throw new ScoringRefused(SCORING_BLOCKS[block])
+    if (!isWanted(interview, card, by)) return false
+    return scoringJob.add(
+      { interviewId: interview.id, by },
+      { client: trx, userId: application.candidateId, key: askedKey(interview.id) }
+    )
+  })
+  return { started: started === true }
 }
 
-/**
- * Scores what has finished, one after the other: a model on the same machine
- * can rarely do two things at once. When it does not answer for one
- * interview, the others wait for the next round instead of failing as well.
- */
-export async function scoreFinishedInterviews(): Promise<number> {
+/** Queues what has finished and has no card. Returns how many were added. */
+export async function queueFinishedInterviews(): Promise<number> {
   if (!(await llmAvailable('scoring'))) return 0
   const started = DateTime.now()
   const stale = started.minus({ seconds: RUN_STALE_SECONDS }).toJSDate()
@@ -313,18 +339,17 @@ export async function scoreFinishedInterviews(): Promise<number> {
     .orderByRaw('cards.next_try_at asc nulls first')
     .orderBy('interviews.finished_at')
     .limit(ROUND_MAX)
-    .select('interviews.id')
+    .select('interviews.id', 'applications.candidate_id as candidateId')
 
-  let scored = 0
-  for (const { id } of due) {
-    if (started.plus({ minutes: ROUND_MINUTES }) < DateTime.now()) break
-    const claimed = await claim(id, { scheduler: true })
-    if (!claimed) continue
-    const result = await run(claimed)
-    if (result === 'failed') break
-    if (result === 'scored') scored += 1
+  let added = 0
+  for (const { id, candidateId } of due) {
+    const isNew = await scoringJob.add(
+      { interviewId: id, by: { scheduler: true } },
+      { userId: candidateId, key: `scoring:${id}`, priority: 'low' }
+    )
+    if (isNew) added += 1
   }
-  return scored
+  return added
 }
 
 /* ------------------------------------------------------------ correcting */

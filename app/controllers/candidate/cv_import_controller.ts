@@ -9,6 +9,7 @@ import {
   NoCv,
   currentCvImport,
   discardCvImport,
+  isInLine,
   saveCvImport,
   startCvImport,
 } from '#services/cv_import_service'
@@ -37,6 +38,7 @@ export default class CvImportController {
       current: current && {
         id: current.id,
         status: current.status,
+        inLine: await isInLine(current),
         error: current.error,
         retryable: current.retryable,
         cut: current.cut,

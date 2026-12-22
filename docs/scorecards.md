@@ -76,9 +76,10 @@ guarantee.
 
 ## When it happens
 
-The scheduler scores what has finished, at most twenty interviews or ten
-minutes per round. "Score now" does not wait for it: the request starts the
-work and returns, and the page looks for the result every three seconds.
+The scheduler queues what has finished, at most twenty interviews per round,
+and a worker scores them ([background-jobs.md](background-jobs.md)). "Score
+now" does not wait for the scheduler and goes ahead of what it queued; the
+page looks for the result every three seconds.
 
 Whoever scores holds a claim (`run_token`) that is renewed every 15 seconds.
 After 60 seconds without a sign of life it is free, and the old run cannot
@@ -89,7 +90,8 @@ account nothing more is sent.
 
 When the model does not answer, or not usably for any topic, the scheduler
 tries again after 15 minutes, 1, 4 and 12 hours. After the fifth try only
-"Score now" does.
+"Score now" does. The other interviews it had queued leave the queue until its
+next round, so that they do not use up their tries on a model that is down.
 
 | What happens                              | Scorecard                                                      |
 | ----------------------------------------- | -------------------------------------------------------------- |

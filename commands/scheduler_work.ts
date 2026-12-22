@@ -47,17 +47,20 @@ export default class SchedulerWork extends BaseCommand {
       if (ended) this.logger.info(`${ended} contact requests ended without an answer`)
       const { sendDueAlerts } = await import('#services/alert_service')
       const sent = await sendDueAlerts()
-      if (sent) this.logger.info(`${sent} alert emails sent`)
+      if (sent) this.logger.info(`${sent} alert emails queued`)
       const { refreshUnsettled } = await import('#services/identity/verification_service')
       await refreshUnsettled()
       const { sendRedactions } = await import('#services/identity/redaction_service')
       await sendRedactions()
       const { deleteOldCvImports } = await import('#services/cv_import_service')
       await deleteOldCvImports()
-      // Last, because it waits for a model.
-      const { scoreFinishedInterviews } = await import('#services/scorecard_service')
-      const scored = await scoreFinishedInterviews()
-      if (scored) this.logger.info(`${scored} interviews scored`)
+      const { queueFinishedInterviews } = await import('#services/scorecard_service')
+      const scoring = await queueFinishedInterviews()
+      if (scoring) this.logger.info(`${scoring} interviews queued for scoring`)
+      const { isStuck } = await import('#services/background/queue')
+      if (await isStuck()) {
+        this.logger.error('no worker sends emails: start `node ace background:work`')
+      }
     } catch (error) {
       this.logger.error(`scheduled run failed: ${(error as Error).message}`)
     }

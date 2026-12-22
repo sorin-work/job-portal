@@ -9,6 +9,7 @@ import { renderMarkdown } from '#domain/markdown'
 import { slugify } from '#domain/slug'
 import { LLM_PURPOSE_KEYS, type LlmMessage, type LlmPurpose } from '#domain/llm'
 import { setLlmStandIn } from '#services/llm/index'
+import { workOff } from '#services/background/worker'
 
 let counter = 0
 
@@ -166,4 +167,17 @@ export function fakeLlm(options: { available?: boolean | LlmPurpose[] } = {}) {
   })
   getActiveTest()?.cleanup(fake.restore)
   return fake
+}
+
+/**
+ * Does what a worker would do: runs every background job that is due, one
+ * after the other, until none is left. Nothing runs in tests before this is
+ * called. A later `at` brings retries forward. Answers what became of each,
+ * with what the job returned.
+ *
+ *   await startCvImport(candidate.id)
+ *   await drainJobs()
+ */
+export async function drainJobs(at?: DateTime) {
+  return workOff(at?.toJSDate())
 }

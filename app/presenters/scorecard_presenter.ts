@@ -4,6 +4,7 @@ import { llmAvailable } from '#services/llm/index'
 import {
   blockOf,
   findScorecard,
+  isAskedFor,
   isCurrent,
   isRunning,
   problemOf,
@@ -25,7 +26,7 @@ export async function scorecardForEmployer(application: Application) {
     block,
     modelAvailable: available,
     card: isCurrent(card, interview) ? 'current' : card?.topics ? 'old' : 'none',
-    running: isRunning(card),
+    running: isRunning(card) || (await isAskedFor(interview)),
     tries: triesOf(card, interview),
   })
   if (!status) return null

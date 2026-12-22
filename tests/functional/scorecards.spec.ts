@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { DateTime } from 'luxon'
 import testUtils from '@adonisjs/core/services/test_utils'
+import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
 import type Application from '#models/application'
 import AuditLog from '#models/audit_log'
@@ -15,7 +16,7 @@ import { deleteAccount } from '#services/account_deletion'
 import { invite } from '#services/interview_service'
 import { LlmFailed, setLlmStandIn } from '#services/llm/index'
 import { askFake } from '#services/llm/fake'
-import { correctScore, scoreFinishedInterviews, scoreNow } from '#services/scorecard_service'
+import { correctScore, queueFinishedInterviews, scoreNow } from '#services/scorecard_service'
 import { SCORING_TRIES } from '#domain/scorecard'
 import {
   addMember,
@@ -23,6 +24,7 @@ import {
   createCompany,
   createJob,
   createUser,
+  drainJobs,
   fakeLlm,
 } from '#tests/helpers'
 
@@ -91,6 +93,13 @@ async function finished(overrides: Partial<Interview> = {}) {
     })
   }
   return { company, owner, job, candidate, application, interview }
+}
+
+/** A round of the scheduler and of a worker. Answers how many cards were made. */
+async function scoreFinishedInterviews() {
+  await queueFinishedInterviews()
+  const results = await drainJobs()
+  return results.filter(({ result }) => result === 'scored').length
 }
 
 const cardOf = (interview: Interview) =>
@@ -357,8 +366,9 @@ test.group('Scorecards: failing and at the same time', (group) => {
 
     // A person can still ask for it.
     llm.answer('scoring', FIRST, SECOND)
-    const { done } = await scoreNow(application, null)
-    assert.equal(await done, 'scored')
+    const { started } = await scoreNow(application, null)
+    assert.isTrue(started)
+    assert.deepEqual(await drainJobs(), [{ kind: 'scoring', state: 'done', result: 'scored' }])
     const ready = await state()
     assert.equal(ready.status, 'ready')
   })
@@ -407,6 +417,7 @@ test.group('Scorecards: failing and at the same time', (group) => {
     assert.equal(await scheduled, 1)
     // From a page that was open since before the card.
     await click()
+    assert.lengthOf(await drainJobs(), 0)
     assert.equal(calls, 2)
     assert.isNotNull((await cardOf(interview))!.topics)
   })
@@ -436,6 +447,8 @@ test.group('Scorecards: failing and at the same time', (group) => {
         run_alive_at: DateTime.now().minus({ minutes: 2 }).toJSDate(),
         next_try_at: null,
       })
+    // Its worker is gone as well.
+    await db.from('background_jobs').update({ claimed_until: new Date(0) })
     assert.equal(await scoreFinishedInterviews(), 1)
     const { scoredAt } = (await cardOf(interview))!
     wake()
@@ -545,16 +558,24 @@ test.group('Scorecards: the team', (group) => {
         .loginAs(owner)
         .redirects(0)
     const settled = async () => {
-      for (let i = 0; i < 200; i++) {
-        const card = await cardOf(interview)
-        if (card && !card.runToken) return card
-        await sleep(10)
-      }
-      throw new Error('still running')
+      await drainJobs()
+      const card = (await cardOf(interview))!
+      assert.isNull(card.runToken)
+      return card
     }
 
     const response = await post()
     response.assertHeader('location', `/employer/applications/${application.id}`)
+    // It is in line, and the page says so. A second click adds nothing.
+    await post()
+    const page = await client
+      .get(`/employer/applications/${application.id}`)
+      .withInertia()
+      .loginAs(owner)
+    assert.deepInclude((page.inertiaProps as PageProps).scorecard!, {
+      status: 'running',
+      canScore: false,
+    })
     const first = await settled()
     assert.equal(first.topics![0].score, 4)
 
@@ -568,6 +589,7 @@ test.group('Scorecards: the team', (group) => {
 
     // The same click once more is about a card that is gone.
     await post(first.scoredAt!.toISO()!)
+    assert.lengthOf(await drainJobs(), 0)
     assert.lengthOf(llm.calls, 4)
     const entries = await AuditLog.query().where('action', 'interview.score')
     assert.lengthOf(entries, 2)
@@ -577,8 +599,9 @@ test.group('Scorecards: the team', (group) => {
     const { interview, application, owner, llm, url } = await scored()
     const card = (await cardOf(interview))!
     llm.answer('scoring', new LlmFailed('busy'))
-    const { done } = await scoreNow(application, card.scoredAt!.toISO())
-    assert.equal(await done, 'failed')
+    const { started } = await scoreNow(application, card.scoredAt!.toISO())
+    assert.isTrue(started)
+    assert.deepEqual(await drainJobs(), [{ kind: 'scoring', state: 'done', result: 'failed' }])
     const page = await client.get(url).withInertia().loginAs(owner)
     const { scorecard } = page.inertiaProps as PageProps
     assert.equal(scorecard!.status, 'ready')
