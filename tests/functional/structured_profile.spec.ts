@@ -203,12 +203,14 @@ test.group('Structured profile', (group) => {
 
     // What the candidate edits by hand is theirs from then on.
     await updateSkill(user.id, profile.skills[0].id, { name: 'Go', years: 2 })
-    assert.equal((await loadStructuredProfile(user.id)).skills[0].source, 'manual')
+    const edited = await loadStructuredProfile(user.id)
+    assert.equal(edited.skills[0].source, 'manual')
 
     const trx = await db.transaction()
     await addSkill(user.id, { name: 'Elixir' }, trx)
     await trx.rollback()
-    assert.lengthOf((await loadStructuredProfile(user.id)).skills, 1)
+    const kept = await loadStructuredProfile(user.id)
+    assert.lengthOf(kept.skills, 1)
   })
 })
 
@@ -275,7 +277,8 @@ test.group('Structured profile: tags stay private', (group) => {
     const second = await createUser()
     await addSkill(first.id, { name: '((( pYtHoN )))' })
     await addSkill(second.id, { name: 'python' })
-    assert.equal((await loadStructuredProfile(second.id)).skills[0].name, 'python')
+    const theirs = await loadStructuredProfile(second.id)
+    assert.equal(theirs.skills[0].name, 'python')
 
     const { company, owner } = await createCompany()
     const advert = (tag: string) => ({
@@ -296,9 +299,9 @@ test.group('Structured profile: tags stay private', (group) => {
         ['Python', 'Python'],
       ]
     )
-    const [mine] = (await loadStructuredProfile(first.id)).skills
-    assert.equal(mine.name, '((( pYtHoN )))')
-    assert.equal(mine.tagId, jobs[0].tags[0].id)
+    const mine = await loadStructuredProfile(first.id)
+    assert.equal(mine.skills[0].name, '((( pYtHoN )))')
+    assert.equal(mine.skills[0].tagId, jobs[0].tags[0].id)
   })
 
   test('a tag goes when the last profile or advert stops using it', async ({ assert }) => {
