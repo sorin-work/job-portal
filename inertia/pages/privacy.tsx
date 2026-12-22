@@ -131,6 +131,14 @@ export default function Privacy() {
             happens only when you press the button. The app does not store the notes or the answer.
           </li>
         </ul>
+        <h2 className="pt-2 text-lg font-semibold">Emails and other work in the background</h2>
+        <p>
+          Emails, reading a CV and scoring an interview wait in a list until the app gets to them,
+          usually a second. The list says what to do and for which record, by number, and not your
+          name, address or texts. Links that open an account are kept in it encrypted. What an entry
+          says is deleted when it is done, and after two weeks if it keeps failing; that it was done
+          is kept for a day. Entries for your account are deleted with it.
+        </p>
         <h2 className="pt-2 text-lg font-semibold">Cookies</h2>
         <p>
           One session cookie keeps you signed in and one cookie protects forms against cross-site

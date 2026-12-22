@@ -44,6 +44,7 @@ export const AUDIT_ACTIONS = {
   'admin.llm_delete': 'removed an AI model',
   'admin.llm_test': 'tested an AI model',
   'admin.llm_assign': 'chose which AI model does what',
+  'admin.background_retry': 'had failed background work tried again',
 } as const
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS
