@@ -98,6 +98,12 @@ export default function Privacy() {
             program scores you are not scored.
           </li>
           <li>
+            To see how good these suggestions are, the people who run this site see how often
+            companies changed them, per topic and AI model. They see counts over at least ten
+            interviews at three companies, without names, answers or companies. Tests of whether the
+            scores depend on a name or a second language use invented interviews, never yours.
+          </li>
+          <li>
             To write the next question, the advert, the topics and your answers are sent to the AI
             model this site is set up with, which may be run by another company. To suggest scores,
             the questions, your answers and what the company hopes to read are sent to such a model
