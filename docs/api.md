@@ -97,14 +97,18 @@ the member's company; another company's ids answer 404.
 
 ## Admins
 
-| Method | Path                            | What                               |
-| ------ | ------------------------------- | ---------------------------------- |
-| GET    | `/admin/reports`                | Reports by advert, `?status=`      |
-| POST   | `/admin/reports/:jobId/dismiss` | Dismiss the open reports           |
-| POST   | `/admin/jobs/:id/hide`          | Hide: `reason` (POST unhide shows) |
-| GET    | `/admin/companies`              | Companies, `?q=` to search         |
-| POST   | `/admin/companies/:id/suspend`  | Suspend: `reason`                  |
-| POST   | `/admin/companies/:id/restore`  | Lift the suspension                |
-| GET    | `/admin/audit`                  | Audit log with filters             |
+| Method | Path                              | What                                 |
+| ------ | --------------------------------- | ------------------------------------ |
+| GET    | `/admin/reports`                  | Reports by advert, `?status=`        |
+| POST   | `/admin/reports/:jobId/dismiss`   | Dismiss the open reports             |
+| POST   | `/admin/jobs/:id/hide`            | Hide: `reason` (POST unhide shows)   |
+| GET    | `/admin/companies`                | Companies, `?q=` to search           |
+| POST   | `/admin/companies/:id/suspend`    | Suspend: `reason`                    |
+| POST   | `/admin/companies/:id/restore`    | Lift the suspension                  |
+| GET    | `/admin/audit`                    | Audit log with filters               |
+| GET    | `/admin/llm`                      | Language models and their purposes   |
+| POST   | `/admin/llm/connections`          | Add a model (PUT, DELETE on `/:id`)  |
+| POST   | `/admin/llm/connections/:id/test` | Say hello; `env` for the `LLM_*` one |
+| PUT    | `/admin/llm/assignments`          | A connection id or `env` by purpose  |
 
 Non-admins get a 404 for every admin route.
