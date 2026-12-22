@@ -60,6 +60,7 @@ Need a candidate account. Applying also needs a confirmed email.
 | GET    | `/applications`              | Your applications                                             |
 | GET    | `/applications/:id`          | One application and its progress                              |
 | POST   | `/applications/:id/withdraw` | Withdraw                                                      |
+| GET    | `/for-you`                   | Open adverts that fit the profile best                        |
 | GET    | `/saved`                     | Saved adverts                                                 |
 | POST   | `/jobs/:ref/save`            | Save (DELETE to unsave)                                       |
 | GET    | `/alerts`                    | Job alerts                                                    |
@@ -76,6 +77,10 @@ Need a candidate account. Applying also needs a confirmed email.
 Need an employer account with a company. Every record is looked up through
 the member's company; another company's ids answer 404.
 
+Applicants are listed newest first, or with `?sort=rating` or `?sort=match`.
+What an advert asks of its tags is sent as `requirements`, a list of `tag`,
+`required` and `minYears` (see [matching.md](matching.md)).
+
 | Method | Path                                     | What                          |
 | ------ | ---------------------------------------- | ----------------------------- |
 | GET    | `/employer`                              | Dashboard                     |
@@ -87,7 +92,7 @@ the member's company; another company's ids answer 404.
 | POST   | `/employer/jobs/:id/publish`             | Also `close` and `reopen`     |
 | POST   | `/employer/jobs/:id/duplicate`           | Copy as a draft               |
 | DELETE | `/employer/jobs/:id`                     | Delete a draft                |
-| GET    | `/employer/jobs/:id/applicants`          | `?stage=`, `?sort=rating`     |
+| GET    | `/employer/jobs/:id/applicants`          | `?stage=`, `?sort=`           |
 | GET    | `/employer/applications/:id`             | One application               |
 | POST   | `/employer/applications/:id/status`      | Move: `status`                |
 | POST   | `/employer/applications/:id/notes`       | Add a note: `body`            |
