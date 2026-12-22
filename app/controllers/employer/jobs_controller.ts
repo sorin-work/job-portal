@@ -13,6 +13,7 @@ import { canDo, type JobAction } from '#domain/job_lifecycle'
 import { copiedTags, tagsWithRequirements } from '#services/match_service'
 import { serializeForForm, serializeForList } from '#presenters/employer_job_presenter'
 import { identityProvider } from '#services/identity/registry'
+import { copyGuide } from '#services/interview_service'
 import { ADVERT_DAYS, JOB_STATUSES, type JobStatus } from '#domain/job_options'
 import { gapsInAdvert, gapsMessage, newGaps, type AdvertText } from '#domain/advert_gaps'
 import { llmAvailable } from '#services/llm/index'
@@ -105,6 +106,7 @@ export default class JobsController {
       job: serializeForForm(job),
       identityChecks: identityProvider() !== null,
       canDraft: await this.canDraft(ctx),
+      interviewsAvailable: await llmAvailable('interview'),
     })
   }
 
@@ -270,6 +272,7 @@ export default class JobsController {
           { client: trx }
         )
       }
+      await copyGuide(original.id, created.id, trx)
       return created
     })
 

@@ -25,12 +25,16 @@ database and the uploaded CVs.
 2. `alerts:send`: every alert that is due (a day or a week after its last
    run, with an hour of slack) gets an email with up to 20 new matching
    adverts. Alerts with nothing new send nothing but still move their window.
+3. Written interviews that nobody finished are closed once their time is up,
+   and the team gets an email. Opening one does the same, so this has no
+   command of its own.
 
-3. `identity:refresh`, when identity checks are on: asks the provider about
+4. `identity:refresh`, when identity checks are on: asks the provider about
    checks without a result and has it delete the sessions of deleted
    accounts. See [identity.md](identity.md).
 
 The commands can also be run by hand, for example from cron:
+The two commands can also be run by hand, for example from cron:
 
 ```bash
 docker compose exec app node ace jobs:expire

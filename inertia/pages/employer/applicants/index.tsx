@@ -31,6 +31,7 @@ type Row = {
 
 type Props = {
   job: { id: number; title: string; status: string; path: string }
+  interviewsAvailable: boolean
   stage: string | null
   sort: ApplicantSort
   q: string
@@ -86,6 +87,17 @@ export default function Applicants(props: Props) {
         >
           Edit the advert
         </Link>{' '}
+        {props.interviewsAvailable ? (
+          <>
+            ·{' '}
+            <Link
+              href={`/employer/jobs/${props.job.id}/interview`}
+              className="text-brand-700 hover:underline"
+            >
+              Interview
+            </Link>{' '}
+          </>
+        ) : null}
         ·{' '}
         <a
           href={`/employer/jobs/${props.job.id}/applicants.csv`}

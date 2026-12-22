@@ -1,0 +1,13 @@
+Hello {{ name }},
+
+@if(started)
+{{ company }} lets you continue your written interview for {{ job }}. Your answers are still there, and you have {{ minutes }} minutes again.
+@else
+{{ company }} invites you to a written interview for {{ job }}.
+
+A computer program asks the questions and you type your answers, for up to {{ minutes }} minutes, at any hour that suits you. People at {{ company }} read what you wrote. No program decides about your application.
+@end
+
+You can do it until {{ until }}. If you would rather talk to a person, say so on the same page.
+
+Open the interview: {{ url }}

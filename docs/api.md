@@ -77,6 +77,11 @@ Need a candidate account. Applying also needs a confirmed email.
 | POST   | `/alerts`                    | New alert: `query`, `frequency`                               |
 | PUT    | `/alerts/:id`                | Change `frequency`                                            |
 | DELETE | `/alerts/:id`                | Delete                                                        |
+| GET    | `/interviews/:id`            | Your interview: consent, open question or what you wrote      |
+| POST   | `/interviews/:id/start`      | Agree and start: `consent`                                    |
+| POST   | `/interviews/:id/answers`    | Store an answer: `question` (its position), `body`            |
+| POST   | `/interviews/:id/next`       | JSON: get the next question, may take minutes                 |
+| POST   | `/interviews/:id/person`     | "I would rather talk to a person"                             |
 
 `PUT` and `DELETE` on `/profile/skills/:id`, `/profile/experience/:id` and
 `/profile/education/:id` change and remove an entry. The fields are in
@@ -151,6 +156,35 @@ What an advert asks of its tags is sent as `requirements`, a list of `tag`,
 
 The applicant list also takes `?q=` (name), `?start_by=` (a date) and
 `?min_hours=`; see [work-preferences.md](work-preferences.md).
+
+| Method | Path                                     | What                          |
+| ------ | ---------------------------------------- | ----------------------------- |
+| GET    | `/employer`                              | Dashboard                     |
+| GET    | `/employer/jobs`                         | Adverts, `?status=` to filter |
+| GET    | `/employer/jobs/new`                     | New advert form               |
+| POST   | `/employer/jobs`                         | Save a draft                  |
+| GET    | `/employer/jobs/:id/edit`                | Edit form                     |
+| PUT    | `/employer/jobs/:id`                     | Save changes                  |
+| POST   | `/employer/jobs/:id/publish`             | Also `close` and `reopen`     |
+| POST   | `/employer/jobs/:id/duplicate`           | Copy as a draft               |
+| DELETE | `/employer/jobs/:id`                     | Delete a draft                |
+| GET    | `/employer/jobs/:id/applicants`          | `?stage=`, `?sort=rating`     |
+| GET    | `/employer/applications/:id`             | One application               |
+| POST   | `/employer/applications/:id/status`      | Move: `status`                |
+| POST   | `/employer/applications/:id/notes`       | Add a note: `body`            |
+| DELETE | `/employer/applications/:id/notes/:note` | Delete your note              |
+| POST   | `/employer/applications/:id/rating`      | Your rating: `score` 1 to 5   |
+| POST   | `/employer/applications/:id/interview`   | Invite to the interview       |
+| GET    | `/employer/jobs/:id/interview`           | Its guide (PUT to save)       |
+| GET    | `/employer/jobs/:id/interview/trial`     | Trial run (POST: next step)   |
+| GET    | `/employer/company`                      | Profile and team              |
+| PUT    | `/employer/company`                      | Save the profile (owners)     |
+| POST   | `/employer/company/invitations`          | Invite: `email`, `role`       |
+| DELETE | `/employer/company/invitations/:id`      | Withdraw an invitation        |
+| PUT    | `/employer/company/members/:id/role`     | Change a role (owners)        |
+| DELETE | `/employer/company/members/:id`          | Remove a member (owners)      |
+| POST   | `/employer/company/leave`                | Leave the company             |
+| GET    | `/employer/activity`                     | The company's audit log       |
 
 ## Admins
 

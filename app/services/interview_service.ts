@@ -1,0 +1,584 @@
+import { randomUUID } from 'node:crypto'
+import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
+import logger from '@adonisjs/core/services/logger'
+import mail from '@adonisjs/mail/services/main'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type Application from '#models/application'
+import type Job from '#models/job'
+import Interview from '#models/interview'
+import InterviewGuide from '#models/interview_guide'
+import InterviewMessage from '#models/interview_message'
+import User from '#models/user'
+import InterviewInvitationNotification from '#mails/interview_invitation_notification'
+import InterviewUpdateNotification, {
+  type InterviewUpdate,
+} from '#mails/interview_update_notification'
+import {
+  ABANDONED_AFTER_HOURS,
+  GRACE_SECONDS,
+  INTERVIEW_BLOCKS,
+  INVITATION_DAYS,
+  canInviteAgain,
+  interviewBlock,
+  maxTurns,
+  overdue,
+  planTurn,
+  secondsLeft,
+  type InterviewBlock,
+  type InterviewEnd,
+} from '#domain/interview'
+import type { Exchange } from '#domain/interview_prompt'
+import { isActive } from '#domain/pipeline'
+import { nextTurn, type NextTurn } from '#services/interviewer'
+import { LlmUnavailable, llmAvailable } from '#services/llm/index'
+
+/** Something that cannot be done now; the message is for the person who tried. */
+export class InterviewRefused extends Error {}
+
+/** A turn whose request has not been heard of for this long has died. */
+const TURN_STALE_SECONDS = 60
+const TURN_HEARTBEAT_MS = 15_000
+/** After this many verdicts that could not be used, the model is not asked for more. */
+const BAD_VERDICTS_MAX = 2
+
+/* ---------------------------------------------------------------- loading */
+
+function withEverything(trx?: TransactionClientContract) {
+  return Interview.query(trx ? { client: trx } : undefined)
+    .preload('messages')
+    .preload('application', (q) => q.preload('job', (job) => job.preload('company')))
+}
+
+/**
+ * An interview of this candidate, up to date: one whose time ran out while
+ * nobody looked is finished first. 404 for everyone else's.
+ */
+export async function findForCandidate(userId: number, id: unknown): Promise<Interview> {
+  const interview = await withEverything()
+    .where('id', Number(id) || 0)
+    .whereHas('application', (q) => q.where('candidate_id', userId))
+    .firstOrFail()
+  return upToDate(interview)
+}
+
+/** The interview of an application. Whoever calls this has checked the company. */
+export async function findForApplication(applicationId: number): Promise<Interview | null> {
+  const interview = await withEverything().where('application_id', applicationId).first()
+  return interview ? upToDate(interview) : null
+}
+
+async function upToDate(interview: Interview): Promise<Interview> {
+  if (!isOverdue(interview)) return interview
+  await change(interview.id, () => {})
+  return withEverything().where('id', interview.id).firstOrFail()
+}
+
+/** Why the candidate cannot start or go on, or null. */
+export async function blockOf(interview: Interview): Promise<InterviewBlock | null> {
+  const { application } = interview
+  const started = interview.startedAt !== null
+  const guide = started ? null : await InterviewGuide.findBy('jobId', application.jobId)
+  return interviewBlock({
+    started,
+    applicationActive: isActive(application.status) && application.candidateId !== null,
+    onHold: isOnHold(application.job),
+    guideEnabled: started || !!guide?.enabled,
+    modelAvailable: started || (await llmAvailable('interview')),
+  })
+}
+
+function isOnHold(job: Job) {
+  return job.hiddenAt !== null || job.company.suspendedAt !== null
+}
+
+function clockOf(interview: Interview) {
+  return {
+    minutes: interview.guide?.minutes ?? 0,
+    secondsUsed: interview.secondsUsed,
+    questionOpenedAt: interview.questionOpenedAt?.toJSDate() ?? null,
+  }
+}
+
+export function secondsLeftOf(interview: Interview) {
+  return secondsLeft(clockOf(interview), new Date())
+}
+
+function overdueNow(interview: Interview) {
+  if (interview.status !== 'active') return null
+  return overdue({ ...clockOf(interview), expiresAt: interview.expiresAt.toJSDate() }, new Date())
+}
+
+export function isOverdue(interview: Interview) {
+  return overdueNow(interview) !== null
+}
+
+/** The question that waits for an answer. */
+export function openQuestion(interview: Interview): InterviewMessage | null {
+  const last = interview.messages.at(-1)
+  return interview.status === 'active' && last?.role === 'interviewer' ? last : null
+}
+
+/**
+ * There is a question, but its clock is not running: the candidate was not
+ * there when it arrived, or was invited again. They have to say that they are
+ * back before they see it.
+ */
+export function isPaused(interview: Interview) {
+  return openQuestion(interview) !== null && interview.questionOpenedAt === null
+}
+
+/** Whether some request is asking the model for the next question right now. */
+export function isWaiting(interview: Interview) {
+  return (
+    interview.status === 'active' &&
+    interview.turnToken !== null &&
+    interview.turnAliveAt !== null &&
+    interview.turnAliveAt > DateTime.now().minus({ seconds: TURN_STALE_SECONDS })
+  )
+}
+
+/* --------------------------------------------------------------- changing */
+
+/**
+ * Every change goes through here: the row is locked, an interview whose time
+ * is up is finished first, and the team hears of an end exactly once, after
+ * it is saved. Only database work belongs into `work`, never a model call.
+ * Undefined when the interview is gone, because the account was deleted.
+ */
+async function change<Result>(
+  id: number,
+  work: (interview: Interview, trx: TransactionClientContract) => Promise<Result> | Result
+): Promise<Result | undefined> {
+  let ended: Interview | null = null
+  const result = await db.transaction(async (trx) => {
+    const interview = await withEverything(trx).where('id', id).forUpdate().first()
+    if (!interview) return undefined
+    const wasActive = interview.status === 'active'
+    const late = overdueNow(interview)
+    if (late) finish(interview, late.reason, late.at)
+
+    const value = await work(interview, trx)
+    await interview.save()
+    if (wasActive && interview.status === 'finished') ended = interview
+    return value
+  })
+  if (ended) {
+    const { endReason } = ended as Interview
+    const early = endReason === 'abandoned' || endReason === 'technical'
+    await tellTeam(ended, early ? 'unfinished' : 'finished')
+  }
+  return result
+}
+
+function finish(interview: Interview, reason: InterviewEnd, at = new Date()) {
+  interview.status = 'finished'
+  interview.endReason = reason
+  interview.finishedAt = DateTime.fromJSDate(at)
+  stopClock(interview)
+  interview.turnToken = null
+  interview.turnAliveAt = null
+}
+
+function stopClock(interview: Interview) {
+  if (!interview.questionOpenedAt) return
+  const limit = (interview.guide?.minutes ?? 0) * 60
+  interview.secondsUsed = Math.min(limit, Math.round(limit - secondsLeftOf(interview)))
+  interview.questionOpenedAt = null
+}
+
+/* ------------------------------------------------------------- the guide */
+
+/** Whether an advert's applicants can be invited: a guide, switched on, and a model. */
+export async function interviewsOffered(guide: InterviewGuide | null) {
+  return !!guide?.enabled && (await llmAvailable('interview'))
+}
+
+/** For a copy of an advert, which starts with the same guide. */
+export async function copyGuide(
+  fromJobId: number,
+  toJobId: number,
+  trx: TransactionClientContract
+) {
+  const guide = await InterviewGuide.query({ client: trx }).where('job_id', fromJobId).first()
+  if (!guide) return
+  await InterviewGuide.create(
+    {
+      ...guide.copy(),
+      jobId: toJobId,
+      enabled: guide.enabled,
+      inviteEveryone: guide.inviteEveryone,
+    },
+    { client: trx }
+  )
+}
+
+/* ------------------------------------------------------------ inviting */
+
+/**
+ * Invites an applicant, or lets someone go on whose invitation ran out or
+ * whose interview stopped early. Does not move the application: that stays
+ * a click by a person.
+ */
+export async function invite(application: Application, invitedBy: User | null) {
+  await application.load('job', (q) => q.preload('company'))
+  const guide = await InterviewGuide.findBy('jobId', application.jobId)
+  if (!guide?.enabled) throw new InterviewRefused('Set up and switch on the interview first.')
+  if (!(await llmAvailable('interview'))) {
+    throw new InterviewRefused('Interviews need an AI model, and none is set up right now.')
+  }
+  if (isOnHold(application.job)) {
+    throw new InterviewRefused(
+      'Nobody can be invited while the advert is hidden or the company is suspended.'
+    )
+  }
+  if (!isActive(application.status) || !application.candidateId || !application.candidateEmail) {
+    throw new InterviewRefused('This application is closed, so there is nobody to invite.')
+  }
+
+  const expiresAt = DateTime.now().plus({ days: INVITATION_DAYS })
+  const existing = await findForApplication(application.id)
+  let interview: Interview
+  if (existing) {
+    const again = await change(existing.id, (row) => {
+      if (!mayInviteAgain(row)) return false
+      row.expiresAt = expiresAt
+      if (row.status === 'finished') {
+        row.status = 'active'
+        row.endReason = null
+        row.finishedAt = null
+        row.secondsUsed = 0
+        row.turnsTried = 0
+        row.badVerdicts = 0
+      }
+      return true
+    })
+    if (!again) throw new InterviewRefused('This applicant was invited already.')
+    interview = existing
+  } else {
+    try {
+      interview = await Interview.create({
+        applicationId: application.id,
+        invitedById: invitedBy?.id ?? null,
+        status: 'invited',
+        expiresAt,
+      })
+    } catch (error) {
+      // Two people of the team clicked at the same time.
+      if ((error as { code?: string }).code !== '23505') throw error
+      throw new InterviewRefused('This applicant was invited already.')
+    }
+  }
+
+  await mail.sendLater(
+    new InterviewInvitationNotification(application.candidateEmail, {
+      name: application.candidateName,
+      job: application.job.title,
+      company: application.job.company.name,
+      minutes: existing?.guide?.minutes ?? guide.minutes,
+      until: expiresAt,
+      started: !!existing?.startedAt,
+      interviewId: interview.id,
+    })
+  )
+  return { interview, again: existing !== null }
+}
+
+export function mayInviteAgain({ status, endReason, expiresAt }: Interview) {
+  return canInviteAgain({ status, endReason, expiresAt: expiresAt.toJSDate() }, new Date())
+}
+
+/**
+ * For adverts that invite everyone who applies. The application is sent
+ * already, so a problem here is logged and never shown to the candidate.
+ */
+export async function inviteOnApplying(application: Application) {
+  try {
+    const guide = await InterviewGuide.findBy('jobId', application.jobId)
+    if (!guide?.inviteEveryone || !(await interviewsOffered(guide))) return false
+    await invite(application, null)
+    return true
+  } catch (error) {
+    logger.error({ err: error, application: application.id }, 'could not invite an applicant')
+    return false
+  }
+}
+
+/* ------------------------------------------------- what the candidate does */
+
+function refuseIfBlocked(block: InterviewBlock | null) {
+  if (block) throw new InterviewRefused(INTERVIEW_BLOCKS[block])
+}
+
+/** The consent. The clock starts with the first question, not here. */
+export async function start(interview: Interview) {
+  if (interview.status !== 'invited') return
+  refuseIfBlocked(await blockOf(interview))
+  const guide = await InterviewGuide.findByOrFail('jobId', interview.application.jobId)
+  await change(interview.id, (row) => {
+    if (row.status !== 'invited') return
+    const now = DateTime.now()
+    if (row.expiresAt <= now) {
+      throw new InterviewRefused('This invitation has run out. The company can send a new one.')
+    }
+    row.status = 'active'
+    row.guide = guide.copy()
+    row.consentedAt = now
+    row.startedAt = now
+    row.expiresAt = now.plus({ hours: ABANDONED_AFTER_HOURS, minutes: guide.minutes })
+  })
+}
+
+/**
+ * Stores an answer. The model is asked in a request of its own, so whatever
+ * happens to it, the answer is safe. An answer to a question that is not
+ * open any more comes from a second tab or click and is left out.
+ */
+export async function saveAnswer(interview: Interview, position: number, body: string) {
+  refuseIfBlocked(await blockOf(interview))
+  return change(interview.id, async (row, trx) => {
+    if (row.status !== 'active') return 'over' as const
+    const question = openQuestion(row)
+    if (!question || question.position !== position) return 'not_open' as const
+    const timeUp = secondsLeftOf(row) <= 0
+    if (!body && !timeUp) throw new InterviewRefused('Write an answer first.')
+
+    stopClock(row)
+    if (body) {
+      const answer = await InterviewMessage.create(
+        {
+          interviewId: row.id,
+          position: position + 1,
+          role: 'candidate',
+          topic: question.topic,
+          followUp: question.followUp,
+          body,
+        },
+        { client: trx }
+      )
+      row.messages.push(answer)
+    }
+    // Over whatever a model would say. Said here, so that it does not hang
+    // on another request.
+    const plan = body ? planOf(row) : ({ kind: 'end', reason: 'time' } as const)
+    if (plan.kind === 'end') finish(row, plan.reason)
+    return 'saved' as const
+  })
+}
+
+function planOf(interview: Interview) {
+  const guide = interview.guide!
+  return planTurn({
+    topics: guide.topics.length,
+    maxQuestions: guide.maxQuestions,
+    asked: exchangesOf(interview),
+    secondsLeft: secondsLeftOf(interview),
+    followUps: interview.badVerdicts < BAD_VERDICTS_MAX,
+  })
+}
+
+/**
+ * Makes sure that there is a question to answer: does nothing when one is
+ * open, and asks the model otherwise. The turn is claimed with a token under
+ * the row lock, the model is asked without any lock, and the answer is only
+ * stored by the request whose token still stands. Two tabs therefore get one
+ * question. Throws an LlmError when the model fails; calling it again tries
+ * again.
+ *
+ * `stillThere` says whether the candidate is waiting for this answer. The
+ * clock of someone who closed the page meanwhile starts when they are back.
+ */
+export async function takeTurn(interview: Interview, stillThere: () => boolean = () => true) {
+  refuseIfBlocked(await blockOf(interview))
+  const token = randomUUID()
+  const claimed = await change(interview.id, (row) => {
+    if (row.status !== 'active') return null
+    if (openQuestion(row)) {
+      row.questionOpenedAt ??= DateTime.now()
+      return null
+    }
+    if (isWaiting(row)) return null
+    const plan = planOf(row)
+    if (plan.kind === 'end') {
+      finish(row, plan.reason)
+      return null
+    }
+    if (row.turnsTried >= maxTurns(row.guide!.maxQuestions)) {
+      finish(row, 'technical')
+      return null
+    }
+    row.turnToken = token
+    row.turnAliveAt = DateTime.now()
+    row.turnsTried += 1
+    return row
+  })
+  if (!claimed) return
+
+  const mine = () => Interview.query().where('id', interview.id).where('turn_token', token)
+  const heartbeat = setInterval(() => {
+    mine()
+      .update({ turn_alive_at: new Date() })
+      .catch((error: unknown) => logger.warn({ err: error }, 'interview turn: no heartbeat'))
+  }, TURN_HEARTBEAT_MS)
+
+  let turn: NextTurn
+  try {
+    turn = await nextTurn({
+      job: claimed.application.job,
+      guide: claimed.guide!,
+      exchanges: exchangesOf(claimed),
+      secondsLeft: secondsLeftOf(claimed),
+      followUps: claimed.badVerdicts < BAD_VERDICTS_MAX,
+    })
+  } catch (error) {
+    // A try that never reached a model does not count.
+    const tried = claimed.turnsTried - (error instanceof LlmUnavailable ? 1 : 0)
+    await mine().update({ turn_token: null, turn_alive_at: null, turns_tried: tried })
+    throw error
+  } finally {
+    clearInterval(heartbeat)
+  }
+
+  await change(interview.id, async (row, trx) => {
+    // Over, on hold or taken over by another request in the meantime.
+    if (row.status !== 'active' || row.turnToken !== token) return
+    row.turnToken = null
+    row.turnAliveAt = null
+    if (turn.badVerdict) row.badVerdicts += 1
+    row.connectionName = turn.connectionName ?? row.connectionName
+    row.model = turn.model ?? row.model
+    if (!isActive(row.application.status) || isOnHold(row.application.job)) return
+    if (turn.kind === 'end') return finish(row, turn.reason)
+    await InterviewMessage.create(
+      {
+        interviewId: row.id,
+        position: row.messages.length,
+        role: 'interviewer',
+        topic: turn.topic,
+        followUp: turn.followUp,
+        body: turn.text,
+      },
+      { client: trx }
+    )
+    row.questionOpenedAt = stillThere() ? DateTime.now() : null
+  })
+}
+
+/**
+ * "I would rather talk to a person", before or during the interview. The
+ * team hears it as a fact; the application is not touched.
+ */
+export async function askForPerson(interview: Interview) {
+  if (!isActive(interview.application.status)) {
+    throw new InterviewRefused(INTERVIEW_BLOCKS.closed)
+  }
+  const changed = await change(interview.id, (row) => {
+    if (row.status !== 'invited' && row.status !== 'active') return false
+    stopClock(row)
+    row.status = 'person'
+    row.personRequestedAt = DateTime.now()
+    row.turnToken = null
+    row.turnAliveAt = null
+    return true
+  })
+  if (changed) await tellTeam(interview, 'person')
+  return !!changed
+}
+
+/* ------------------------------------------------------------- afterwards */
+
+async function tellTeam(interview: Interview, event: InterviewUpdate) {
+  const { application } = interview
+  if (!isActive(application.status)) return
+  const team = await User.query()
+    .whereIn('id', (q) =>
+      q.from('company_members').where('company_id', application.job.companyId).select('user_id')
+    )
+    .select('email')
+  if (team.length === 0) return
+  await mail.sendLater(
+    new InterviewUpdateNotification(
+      team.map((member) => member.email),
+      application.job.title,
+      application.id,
+      event
+    )
+  )
+}
+
+/**
+ * Finishes the interviews of people who closed the page and did not come
+ * back. Reading one does the same; this is for the email to the team, and
+ * for everything that waits for the end of an interview.
+ */
+export async function closeOverdueInterviews(): Promise<number> {
+  const open = await Interview.query()
+    .where('status', 'active')
+    .where((q) =>
+      q
+        .where(
+          'question_opened_at',
+          '<',
+          DateTime.now().minus({ seconds: GRACE_SECONDS }).toJSDate()
+        )
+        .orWhere('expires_at', '<=', new Date())
+    )
+  let closed = 0
+  for (const interview of open) {
+    if (!isOverdue(interview)) continue
+    try {
+      await change(interview.id, () => {})
+      closed += 1
+    } catch (error) {
+      logger.error({ err: error, interview: interview.id }, 'could not close an interview')
+    }
+  }
+  return closed
+}
+
+/** Question and answer in pairs, in the order they were asked. */
+export function exchangesOf(interview: Interview): Exchange[] {
+  const pairs: Exchange[] = []
+  for (const message of interview.messages) {
+    if (message.role === 'interviewer') {
+      pairs.push({
+        topic: message.topic,
+        followUp: message.followUp,
+        question: message.body,
+        answer: null,
+      })
+    } else if (pairs.length) pairs.at(-1)!.answer = message.body
+  }
+  return pairs
+}
+
+export type InterviewTranscript = {
+  interviewId: number
+  applicationId: number
+  /** The guide as it was, with what a good answer shows per topic. */
+  topics: Array<{ title: string; lookFor: string | null }>
+  /** Set when the interview is over; the transcript does not change after it. */
+  finishedAt: DateTime | null
+  endReason: InterviewEnd | null
+  /** `topic` is an index into `topics`. The last answer may be missing. */
+  exchanges: Exchange[]
+}
+
+/**
+ * All that was said in an interview, for scoring it. It holds no name and no
+ * contact details, except where the candidate wrote them into an answer.
+ */
+export async function interviewTranscript(
+  interviewId: number
+): Promise<InterviewTranscript | null> {
+  const interview = await Interview.query().where('id', interviewId).preload('messages').first()
+  if (!interview?.guide) return null
+  return {
+    interviewId: interview.id,
+    applicationId: interview.applicationId,
+    topics: interview.guide.topics,
+    finishedAt: interview.finishedAt,
+    endReason: interview.endReason,
+    exchanges: exchangesOf(interview),
+  }
+}

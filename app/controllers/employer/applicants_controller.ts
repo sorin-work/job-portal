@@ -21,6 +21,8 @@ import { serializeSharedPreferences } from '#presenters/availability_presenter'
 import { hasAvailabilityFilter, parseAvailabilityFilter } from '#domain/availability'
 import { identityProvider } from '#services/identity/registry'
 import { identityBadgeFor } from '#services/identity/verification_service'
+import { llmAvailable } from '#services/llm/index'
+import { interviewForEmployer } from '#presenters/interview_presenter'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -65,6 +67,7 @@ export default class ApplicantsController {
 
     return inertia.render('employer/applicants/index', {
       job: { id: job.id, title: job.title, status: job.status, path: job.path },
+      interviewsAvailable: await llmAvailable('interview'),
       stage: stage ?? null,
       sort,
       q: name,
@@ -146,6 +149,7 @@ export default class ApplicantsController {
         salaryPeriod: application.job.salaryPeriod,
         asksIdentity: application.job.asksIdentity && identityProvider() !== null,
       },
+      interviews: await interviewForEmployer(application),
     })
   }
 

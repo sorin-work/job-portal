@@ -79,6 +79,8 @@ member of the company the application went to.
 | Identity check, start   | 5 a day                     | account      |
 | Identity check, result  | 30 an hour                  | account      |
 | Drafts and checks by AI | 20 an hour                  | company      |
+| Interview questions     | 60 requests in 10 minutes   | account      |
+| Trial runs              | 100 questions an hour       | account      |
 
 Inertia form posts that hit a limit go back to the form with the message;
 other requests get a plain 429 with `Retry-After`.
@@ -111,6 +113,13 @@ other requests get a plain 429 with `Retry-After`.
 ask a model. Which one answers is set per purpose on `/admin/llm`; features
 check `llmAvailable(purpose)` and hide themselves without one. The rules for
 prompts, errors and tests are in [llm.md](llm.md).
+
+## Interviews
+
+The turn logic is pure and in `app/domain/interview.ts`; the model only
+writes questions and says whether an answer was vague. An answer is stored in
+one request and the next question asked for in another, without a lock or a
+transaction while the model works. See [interviews.md](interviews.md).
 
 ## Audit log
 

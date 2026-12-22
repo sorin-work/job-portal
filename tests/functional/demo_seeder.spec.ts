@@ -5,6 +5,8 @@ import DemoSeeder from '#database/seeders/demo_seeder'
 import User from '#models/user'
 import Job from '#models/job'
 import Application from '#models/application'
+import Interview from '#models/interview'
+import { interviewTranscript } from '#services/interview_service'
 
 test.group('Demo seeder', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
@@ -24,5 +26,12 @@ test.group('Demo seeder', (group) => {
     for (const email of ['candidate@example.com', 'employer@example.com', 'admin@example.com']) {
       assert.isNotNull(await User.findBy('email', email))
     }
+    const interviews = await Interview.query().orderBy('status')
+    assert.deepEqual(
+      interviews.map((interview) => interview.status),
+      ['finished', 'invited']
+    )
+    const transcript = await interviewTranscript(interviews[0].id)
+    assert.isAbove(transcript!.exchanges.length, 3)
   })
 })

@@ -21,6 +21,7 @@ import JobReport from '#models/job_report'
 import { storageRoot } from '#services/cv_storage'
 import { seedDemoProfiles } from '#database/demo/profile_data'
 import { seedDemoMatching } from '#database/demo/match_data'
+import { seedDemoInterviews } from '#database/demo/demo_interviews'
 import {
   demoApplications,
   demoCandidates,
@@ -246,6 +247,7 @@ export default class DemoSeeder extends BaseSeeder {
 
       await seedDemoProfiles(trx)
       await seedDemoMatching(trx)
+      await seedDemoInterviews(jobsByTitle.get('Senior Backend Engineer (TypeScript)')!, demo, trx)
 
       const casey = candidates.get('candidate@example.com')!.user
       await casey

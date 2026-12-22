@@ -1,0 +1,27 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  @if(started)
+    <p>
+      {{ company }}
+      lets you continue your written interview for
+      <strong>{{ job }}</strong>. Your answers are still there, and you have
+      {{ minutes }}
+      minutes again.
+    </p>
+  @else
+    <p>{{ company }} invites you to a written interview for <strong>{{ job }}</strong>.</p>
+    <p>
+      A computer program asks the questions and you type your answers, for up to
+      {{ minutes }}
+      minutes, at any hour that suits you. People at
+      {{ company }}
+      read what you wrote. No program decides about your application.
+    </p>
+  @end
+
+  <p>
+    You can do it until
+    {{ until }}. If you would rather talk to a person, say so on the same page.
+  </p>
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Open the interview</a></p>
+@end

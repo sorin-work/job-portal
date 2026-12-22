@@ -108,3 +108,29 @@ export const throttleDrafting = limiter.define('drafting', (ctx) => {
       )
     })
 })
+
+/**
+ * Two requests per question. Nobody types sixty of them in ten minutes.
+ */
+export const throttleInterview = limiter.define('interview', (ctx) => {
+  return limiter
+    .allowRequests(60)
+    .every('10 minutes')
+    .usingKey(`interview:${ctx.auth.user?.id ?? ctx.request.ip()}`)
+    .limitExceeded((error) => {
+      error.setMessage('That was very quick. Wait a few minutes, your answers are kept.')
+    })
+})
+
+/**
+ * A trial run asks the model without leaving a trace, so it has its own limit.
+ */
+export const throttleInterviewTrial = limiter.define('interview-trial', (ctx) => {
+  return limiter
+    .allowRequests(100)
+    .every('1 hour')
+    .usingKey(`interview-trial:${ctx.auth.user?.id ?? ctx.request.ip()}`)
+    .limitExceeded((error) => {
+      error.setMessage('That was a lot of trial questions. Try again in an hour.')
+    })
+})

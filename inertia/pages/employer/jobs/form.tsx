@@ -225,6 +225,7 @@ export default function JobFormPage(props: {
   job: JobForm | null
   identityChecks: boolean
   canDraft: boolean
+  interviewsAvailable?: boolean
 }) {
   const job = props.job
   const [draftsTaken, setDraftsTaken] = useState(0)
@@ -502,6 +503,21 @@ export default function JobFormPage(props: {
             errors={form.errors as Record<string, string>}
           />
         </Card>
+
+        {job && props.interviewsAvailable ? (
+          <Card>
+            <h2 className="mb-1 text-sm font-semibold text-slate-700">Interview</h2>
+            <p className="text-sm text-slate-600">
+              An AI model can interview the applicants in writing, about topics you choose.{' '}
+              <Link
+                href={`/employer/jobs/${job.id}/interview`}
+                className="text-brand-700 underline"
+              >
+                Set up the interview
+              </Link>
+            </p>
+          </Card>
+        ) : null}
 
         {props.identityChecks ? (
           <Card>

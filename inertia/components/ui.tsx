@@ -1,9 +1,9 @@
 import type {
   ButtonHTMLAttributes,
+  ComponentProps,
   InputHTMLAttributes,
   ReactNode,
   SelectHTMLAttributes,
-  TextareaHTMLAttributes,
 } from 'react'
 
 export function cx(...names: Array<string | false | null | undefined>) {
@@ -40,7 +40,7 @@ export function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInput
   return <input id={props.name} {...props} className={cx(inputClass, className)} />
 }
 
-export function TextArea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function TextArea({ className, ...props }: ComponentProps<'textarea'>) {
   return <textarea id={props.name} {...props} className={cx(inputClass, className)} />
 }
 

@@ -6,6 +6,7 @@ import ProfileCopy, { type ProfileCopyData } from '~/components/profile_copy'
 import { ApplicantMatch } from '~/components/match_summary'
 import StatusBadge from '~/components/status_badge'
 import { ApplicantPreferences } from '~/components/work_preferences'
+import InterviewCard, { InterviewTranscript, type Interviews } from '~/components/interview_card'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
@@ -132,9 +133,10 @@ function Notes(props: { application: ApplicationDetail }) {
 type Props = {
   application: ApplicationDetail
   job: { id: number; title: string; salaryPeriod: SalaryPeriod | null; asksIdentity: boolean }
+  interviews: Interviews
 }
 
-export default function ApplicantShow({ application, job }: Props) {
+export default function ApplicantShow({ application, job, interviews }: Props) {
   return (
     <AppLayout title={`${application.name}: ${job.title}`} wide>
       <Link
@@ -201,6 +203,7 @@ export default function ApplicantShow({ application, job }: Props) {
               <ProfileCopy profile={application.profile} />
             </Card>
           ) : null}
+          <InterviewTranscript interview={interviews.interview} />
           <Notes application={application} />
         </div>
 
@@ -262,6 +265,12 @@ export default function ApplicantShow({ application, job }: Props) {
               <ApplicantMatch match={application.match} />
             </Card>
           )}
+          <InterviewCard
+            applicationId={application.id}
+            jobId={job.id}
+            name={application.name}
+            interviews={interviews}
+          />
           <Card>
             <dl className="space-y-2 text-sm">
               {application.headline ? (
