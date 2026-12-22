@@ -8,6 +8,7 @@ import Application from '#models/application'
 import Interview from '#models/interview'
 import InterviewScorecard from '#models/interview_scorecard'
 import { findQuote } from '#domain/quotes'
+import { offeredTests } from '#services/skill_test_service'
 import { interviewTranscript } from '#services/interview_service'
 
 test.group('Demo seeder', (group) => {
@@ -28,6 +29,12 @@ test.group('Demo seeder', (group) => {
     for (const email of ['candidate@example.com', 'employer@example.com', 'admin@example.com']) {
       assert.isNotNull(await User.findBy('email', email))
     }
+    // Everything a fresh installation can offer at once, and a badge to see.
+    const offered = await offeredTests()
+    assert.deepEqual(offered.map((bank) => bank.name).sort(), ['PostgreSQL', 'TypeScript'])
+    assert.isTrue(
+      applications.some((a) => a.profileSnapshot?.skills.some((skill) => skill.testPassed))
+    )
     const interviews = await Interview.query().orderBy('status')
     assert.deepEqual(
       interviews.map((interview) => interview.status),
