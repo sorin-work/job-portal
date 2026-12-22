@@ -65,3 +65,19 @@ export const throttleReport = limiter.define('report', (ctx) => {
       error.setMessage('Too many reports in a short time. Try again later.')
     })
 })
+
+/**
+ * Drafts and checks by a language model, which cost money: twenty an hour
+ * for the whole company.
+ */
+export const throttleDrafting = limiter.define('drafting', (ctx) => {
+  return limiter
+    .allowRequests(20)
+    .every('1 hour')
+    .usingKey(`drafting:${ctx.company.id}`)
+    .limitExceeded((error) => {
+      error.setMessage(
+        'Your company has asked for a lot of drafts and checks. Try again in an hour.'
+      )
+    })
+})
