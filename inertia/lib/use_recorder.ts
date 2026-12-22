@@ -27,13 +27,14 @@ export function canRecordHere(types: string[]) {
   )
 }
 
-function explain(error: unknown) {
+function explain(error: unknown, constraints: MediaStreamConstraints) {
+  const what = constraints.video ? 'camera or microphone' : 'microphone'
   const name = (error as Error | null)?.name
   if (name === 'NotAllowedError') {
     return 'Your browser did not allow it. You can change that next to the address of the page.'
   }
-  if (name === 'NotFoundError') return 'No microphone was found.'
-  if (name === 'NotReadableError') return 'The microphone is in use by another program.'
+  if (name === 'NotFoundError') return `No ${what} was found.`
+  if (name === 'NotReadableError') return `The ${what} is in use by another program.`
   return 'Recording does not work in this browser.'
 }
 
@@ -62,7 +63,32 @@ export function useRecorder(options: RecorderOptions) {
     if (now.recorder.state !== 'inactive') now.recorder.stop()
   }, [])
 
-  async function start() {
+  /**
+   * Opens what the constraints ask for without recording it, so that people
+   * can look at themselves first. Whoever calls this hands the stream to
+   * `start()` or stops its tracks. Null when it did not work.
+   */
+  async function open() {
+    if (state !== 'idle') return null
+    const { constraints } = latest.current
+    setProblem(null)
+    setState('asking')
+    let opened: MediaStream | null = null
+    try {
+      opened = await navigator.mediaDevices.getUserMedia(constraints)
+    } catch (error) {
+      if (!gone.current) setProblem(explain(error, constraints))
+    }
+    // The page was left while the browser asked.
+    if (gone.current) {
+      opened?.getTracks().forEach((track) => track.stop())
+      return null
+    }
+    setState('idle')
+    return opened
+  }
+
+  async function start(ready?: MediaStream) {
     if (state !== 'idle') return
     const { constraints, types, bitsPerSecond } = latest.current
     setProblem(null)
@@ -70,7 +96,7 @@ export function useRecorder(options: RecorderOptions) {
     setState('asking')
     let opened: MediaStream | null = null
     try {
-      opened = await navigator.mediaDevices.getUserMedia(constraints)
+      opened = ready ?? (await navigator.mediaDevices.getUserMedia(constraints))
       // The page was left while the browser asked.
       if (gone.current) return opened.getTracks().forEach((track) => track.stop())
       const mimeType = types.find((type) => MediaRecorder.isTypeSupported(type))
@@ -98,7 +124,7 @@ export function useRecorder(options: RecorderOptions) {
     } catch (error) {
       opened?.getTracks().forEach((track) => track.stop())
       if (gone.current) return
-      setProblem(explain(error))
+      setProblem(explain(error, constraints))
       setState('idle')
     }
   }
@@ -127,6 +153,7 @@ export function useRecorder(options: RecorderOptions) {
     seconds,
     problem,
     stream,
+    open,
     start,
     stop: () => end(true),
     cancel: () => end(false),

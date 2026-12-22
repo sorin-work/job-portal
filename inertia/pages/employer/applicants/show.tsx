@@ -8,6 +8,7 @@ import StatusBadge from '~/components/status_badge'
 import { ApplicantPreferences } from '~/components/work_preferences'
 import InterviewCard, { InterviewTranscript, type Interviews } from '~/components/interview_card'
 import ScorecardCard, { type Scorecard } from '~/components/scorecard'
+import VideoAnswers, { type VideoAnswersProps } from '~/components/video_answers'
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
@@ -138,6 +139,7 @@ type Props = {
   interviews: Interviews
   scorecard: Scorecard | null
   recordings: KeptRecording[]
+  videoAnswers: VideoAnswersProps
 }
 
 export default function ApplicantShow(props: Props) {
@@ -208,6 +210,11 @@ export default function ApplicantShow(props: Props) {
               <ProfileCopy profile={application.profile} />
             </Card>
           ) : null}
+          <VideoAnswers
+            application={application}
+            jobId={job.id}
+            videoAnswers={props.videoAnswers}
+          />
           <ScorecardCard applicationId={application.id} scorecard={scorecard} />
           <InterviewTranscript interview={interviews.interview} />
           <KeptRecordings

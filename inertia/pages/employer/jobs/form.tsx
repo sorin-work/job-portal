@@ -8,6 +8,7 @@ import SkillRequirements, {
   toRequirements,
 } from '~/components/skill_requirements'
 import StatusBadge from '~/components/status_badge'
+import { VideoQuestionsHint } from '~/components/video_answers'
 import { CheckAdvert, DraftFromNotes } from '~/components/advert_drafting'
 import { gapsInAdvert, listGaps } from '@domain/advert_gaps'
 import { splitTags, type AdvertForm } from '@domain/advert_form'
@@ -518,6 +519,8 @@ export default function JobFormPage(props: {
             </p>
           </Card>
         ) : null}
+
+        {job ? <VideoQuestionsHint jobId={job.id} /> : null}
 
         {props.identityChecks ? (
           <Card>

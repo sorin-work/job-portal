@@ -5,7 +5,9 @@
 export class PostFailed extends Error {
   constructor(
     readonly status: number,
-    readonly shown: string | null
+    readonly shown: string | null,
+    /** The whole answer, for a page that knows what else is in it. */
+    readonly details: unknown = null
   ) {
     super(`Request failed with ${status}`)
   }
@@ -31,6 +33,12 @@ export async function postJson<T>(url: string, body: unknown, signal?: AbortSign
 /** The same with a file. The browser writes the content type of a form. */
 export async function postForm<T>(url: string, body: FormData, signal?: AbortSignal): Promise<T> {
   const response = await post(url, body, signal)
+  return (await response.json()) as T
+}
+
+/** The same with a part of a file as the body and nothing around it. */
+export async function postBytes<T>(url: string, body: Blob, signal?: AbortSignal): Promise<T> {
+  const response = await post(url, body, signal, 'application/octet-stream')
   return (await response.json()) as T
 }
 
@@ -60,7 +68,7 @@ async function post(url: string, body: BodyInit, signal?: AbortSignal, type?: st
     const error = details?.error ?? (status === 429 ? details?.errors?.[0]?.message : null)
     const shown = typeof error === 'string' ? error : null
     if (typeof said === 'string' && status !== 500) throw new Refused(status, shown, said)
-    throw new PostFailed(status, shown)
+    throw new PostFailed(status, shown, details)
   }
   return response
 }
