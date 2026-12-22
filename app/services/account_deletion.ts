@@ -17,8 +17,10 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * counts and history still add up, but the name, contact details, headline,
  * profile copy, cover letter, answers and CV are removed. Profile, skills,
  * experience, education, saved jobs and alerts go with the account, and so
- * do the tags that only their skills used. Notes and ratings the company
- * wrote are kept; they are the company's records (see the roadmap).
+ * do the tags that only their skills used, the entry in the talent pool and
+ * every contact request, with the details a company got through one. Notes
+ * and ratings the company wrote are kept; they are the company's records
+ * (see the roadmap).
  *
  * Employers: the company stays with its other members. The last owner of a
  * company with other members has to hand over first. If nobody is left,
@@ -65,6 +67,14 @@ export async function deleteAccount(user: User) {
 
       const profile = await trx.from('candidate_profiles').where('user_id', user.id).first()
       if (profile?.cv_path) files.push(profile.cv_path)
+
+      // The rows go with the user; the shared CV copies are files.
+      const shared = await trx
+        .from('contact_requests')
+        .where('candidate_id', user.id)
+        .whereNotNull('shared_cv_path')
+        .select('shared_cv_path')
+      files.push(...shared.map((row) => row.shared_cv_path as string))
 
       const skills = await trx.from('candidate_skills').where('user_id', user.id).select('tag_id')
       skillTags.push(...skills.map((row) => row.tag_id as number))

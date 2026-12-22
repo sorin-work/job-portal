@@ -1,6 +1,6 @@
 import router from '@adonisjs/core/services/router'
 
-export type CvKind = 'profile' | 'application'
+export type CvKind = 'profile' | 'application' | 'contact'
 
 /**
  * A download link that works for ten minutes. The download route still
