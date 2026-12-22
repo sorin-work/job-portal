@@ -60,6 +60,16 @@ file are not listed there; the bigger overlaps are mentioned in the items.
 | 48  | Matching by meaning                              | Soon  | matching     | L    | 21, 27, 28 |
 | 49  | Profiles from GitHub and LinkedIn                | Soon  | candidates   | M    | 23, 24     |
 | 50  | Where hiring gets stuck                          | Soon  | analytics    | M    | -          |
+| 51  | Adverts of our own                               | Soon  | companies    | M    | -          |
+| 52  | Open jobs on the company's own site              | Soon  | companies    | M    | -          |
+| 53  | Plans and billing for employers                  | Soon  | billing      | L    | 37         |
+| 54  | Notifications in one place                       | Soon  | ui           | M    | -          |
+| 55  | Slack and Teams                                  | Soon  | integrations | S    | 54         |
+| 56  | A practice interview                             | Soon  | ai           | S    | 22         |
+| 57  | More time and other adjustments                  | Soon  | trust        | M    | 22         |
+| 58  | Asking a person to look again                    | Soon  | trust        | M    | 26         |
+| 59  | Something to learn from a rejection              | Soon  | applicants   | S    | -          |
+| 60  | Interview kits for people                        | Soon  | applicants   | M    | 26         |
 | 1   | A durable mail queue                             | Next  | ops          | M    | -          |
 | 2   | One scheduler at a time, alerts in batches       | Next  | ops          | S    | -          |
 | 3   | Download my data                                 | Next  | privacy      | M    | -          |
@@ -77,6 +87,16 @@ file are not listed there; the bigger overlaps are mentioned in the items.
 | 15  | Server-side rendering of public pages            | Later | seo          | M    | -          |
 | 16  | Admin tools for accounts                         | Later | moderation   | M    | -          |
 | 17  | Accessibility checks in the test suite           | Later | ui           | M    | -          |
+| 61  | The pages in more languages                      | Later | ui           | L    | -          |
+| 62  | Interviews in the candidate's language           | Later | ai           | M    | 38, 61     |
+| 63  | References                                       | Later | trust        | M    | -          |
+| 64  | Paid trial tasks                                 | Later | work         | L    | 42, 44     |
+| 65  | Reviews after working together                   | Later | work         | M    | 43         |
+| 66  | Searching in plain words                         | Later | matching     | M    | 28         |
+| 67  | Saved searches in the talent pool                | Later | matching     | S    | 28         |
+| 68  | What a role pays                                 | Later | analytics    | M    | -          |
+| 69  | Duplicate and made-up accounts                   | Later | moderation   | L    | 25         |
+| 70  | Background checks and work permits               | Later | trust        | L    | 25, 42     |
 | 18  | Messages between employer and candidate          | Maybe | applicants   | L    | 1          |
 | 19  | Scanning uploads and reading CV text             | Maybe | files        | L    | 1          |
 | 20  | Feeds for other job sites                        | Maybe | seo          | M    | -          |
@@ -350,6 +370,145 @@ The dashboard counts what is there now, not how long it takes.
 - Computed from `application_status_changes`, which has everything already.
 - Small numbers are shown as counts, not as percentages.
 - Tests: the calculation on made-up histories, moves back and forth.
+
+### 51. Adverts of our own
+
+Every advert belongs to a company (`jobs.company_id` cannot be empty), and
+admins can only hide adverts. Whoever runs the board has no way to post a job
+of their own, or one for a client who has no account here.
+
+- One house company, marked with `companies.is_house` (at most one row, by a
+  partial unique index), made and named on an admin page. No empty
+  `company_id`: search, applications, interviews and the audit log all count
+  on there being a company.
+- Admins work in the employer area as if they were its owners, without a
+  row in `company_members`. `EmployerMiddleware` decides that in one place,
+  and the header says for whom they are working.
+- An advert may name a client ("for a logistics company in Rotterdam")
+  without the client getting an account.
+- Visitors see the board's own name and a mark, never a made-up company.
+- Tricky: admins see everything else read only, and that must stay so. The
+  audit log keeps the two roles apart.
+- Tests: an admin posts and moves an applicant, still gets a 404 for another
+  company's applicants, and nobody suspends or leaves the house company.
+
+### 52. Open jobs on the company's own site
+
+Most companies want their openings on their own website, and copying them by
+hand goes out of date.
+
+- A script tag or an iframe with the company's open adverts, in a light and a
+  dark version, and the same list as JSON.
+- Applying happens here; the advert remembers that the visitor came from the
+  company's site.
+- Only what is public already. The page to be embedded is the one route
+  without the `frame-ancestors` rule of the security policy.
+- Tests: a hidden or expired advert disappears, a suspended company's list is
+  empty, every other page still refuses to be framed.
+
+### 53. Plans and billing for employers
+
+Models, checks and storage cost money, and so far nobody pays for them.
+
+- Plans in a config file: open adverts, interviews per month, searches in the
+  pool. One function says what a company may do; no page compares plan names.
+- Stripe Checkout and its customer portal, so no card data comes here. The
+  webhook is the truth, not the page people come back to.
+- At a limit nothing that runs is cut off: interviews finish, applicants stay
+  readable.
+- Undecided: what stays free.
+- Depends on 37 for counting.
+- Tests: a repeated webhook, a failed payment, a smaller plan with too many
+  open adverts.
+
+### 54. Notifications in one place
+
+Everything arrives by email or not at all, and nobody can choose.
+
+- A bell with unread items for both sides: moves, invitations, finished
+  interviews, contact requests.
+- Per kind: email at once, a daily summary, or only here. Mail about the
+  account itself cannot be switched off.
+- Tricky: a team of five should not get the same mail five times.
+- Tests: the choice is respected, a daily summary leaves out what was read.
+
+### 55. Slack and Teams
+
+Teams talk about applicants in chat, not in their inbox.
+
+- A webhook address per company and advert, for new applications and
+  finished interviews: a name, a stage and a link. No CV and no score, since
+  a channel has more readers than the company's team here.
+- Addresses come from customers, so the guard of item 37 applies.
+- Depends on 54.
+- Tests: what is in the message, a private address refused, a dead webhook is
+  switched off and says so.
+
+### 56. A practice interview
+
+The first interview with a machine should not be the one that counts.
+
+- Three questions on a topic of the candidate's choice, with remarks after
+  each answer on what was clear and what was missing.
+- Never stored beyond the session and never visible to a company; the page
+  says so first.
+- Costs money without a customer behind it, so a small number per month.
+- Tests: nothing is left in the database, the limit.
+
+### 57. More time and other adjustments
+
+A clock is unfair to someone who types slowly, uses a screen reader or
+writes in a third language.
+
+- A candidate asks for more time, breaks or a person instead, before the
+  start and without giving a reason. More time is granted at once, the rest
+  goes to the company.
+- What is granted applies to interviews, tests and exercises alike, from one
+  function.
+- The company sees that an adjustment was made only where it has to act, and
+  the scores never mention it.
+- Tests: the clock, that no score or signal shows it, account deletion.
+
+### 58. Asking a person to look again
+
+Candidates know that a model suggests scores, but not which, and there is no
+button to object. In the EU they may ask for an explanation and a person.
+
+- A page per scored interview: the topics, how they were judged and the
+  quotes, once the company has released it or decided.
+- "Please look again", with a reason. The company answers within a set time,
+  and the answer is kept with the scorecard.
+- Undecided: show the number itself, or only the reasons?
+- Depends on 26.
+- Tests: nothing shows before the release, one request per interview, the
+  reminder to the company.
+
+### 59. Something to learn from a rejection
+
+"Unfortunately" is all people hear today, which is why they stop applying.
+
+- When rejecting, an optional reason from a short list and a line of text,
+  sent with the mail and kept with the application.
+- With a model: a draft made from the team's notes and the advert, which a
+  person has to read and send. Never sent by itself.
+- Tricky: notes hold things nobody would say aloud. The draft must not leak
+  them, so the notes to use are picked by hand.
+- Tests: no reason means the mail of today, an unpicked note is not in the
+  prompt.
+
+### 60. Interview kits for people
+
+After the model comes a conversation, and there every interviewer asks
+something else.
+
+- Per advert a list of topics with questions and what a good answer shows,
+  the same shape as the guides of item 22.
+- Each interviewer fills in a form of their own and sees those of the others
+  only after sending it.
+- One page puts the model's scorecard and the people's forms side by side,
+  without adding them up.
+- Depends on 26.
+- Tests: hidden until sent, a member who left, the export.
 
 ## Next
 
@@ -683,6 +842,141 @@ are no browser tests to run axe in.
   CI as its own job.
 - Fix what it finds in the same PR, or list it.
 - Tests: the suite itself.
+
+### 61. The pages in more languages
+
+Everything is in English, while many adverts are not.
+
+- Texts in files per language, for pages, mails and messages of validation;
+  the browser's language at first, then the choice of the account.
+- Undecided: which languages come first. Someone has to check each of them.
+- Tricky: consent texts have versions (`INTERVIEW_TERMS`), so a translation
+  has to belong to a version.
+- Search uses the English dictionary of PostgreSQL; adverts would need a
+  language of their own.
+- Tests: no key without a text in any language, mails in the reader's
+  language.
+
+### 62. Interviews in the candidate's language
+
+The interviewer writes in the language of the advert. Someone who thinks in
+another one answers worse than they are.
+
+- The company allows languages per advert, the candidate picks one.
+- The team reads the original with a translation next to it, marked as made
+  by a machine. Quotes stay in the original, or they could not be checked.
+- Before it is offered, item 38 has to show that scores do not shift with
+  the language.
+- Not where the language is part of the job; the advert says so.
+- Depends on 38 and 61.
+- Tests: quotes from the original only, the marked translation.
+
+### 63. References
+
+Many offers wait for two phone calls with former managers.
+
+- The candidate names people and sends the request themselves; a company can
+  only ask for a number of them.
+- The referee answers a short form behind a link that expires, without an
+  account. Work address or private one is shown, nothing is "verified".
+- The candidate sees that an answer came and chooses whether it may be read,
+  not what it says.
+- Referees are people with rights too: told what is stored, deleted with the
+  application.
+- Tests: the link works once, no answer before the candidate agrees,
+  deletion.
+
+### 64. Paid trial tasks
+
+A day of real work says more than any interview, if it is paid.
+
+- A task with a description, a price, a deadline and who owns the result,
+  accepted by the candidate before it starts.
+- The money is set aside at the start and paid when it is handed in, not
+  when it is liked.
+- Unpaid trials are not possible here, on purpose.
+- Depends on 42 and 44.
+- Tests: money set aside before the start, nothing handed in, a dispute.
+
+### 65. Reviews after working together
+
+The best sign of how someone works is how the last project went.
+
+- At the end of an engagement both sides answer the same few questions, and
+  both answers appear at once or after two weeks.
+- A summary shows from three reviews on, and only if the person wants it on
+  the profile. Companies get one too, which they cannot hide.
+- Tricky: revenge, and small teams where everyone knows who wrote it.
+- Depends on 43.
+- Tests: nothing shows early, the threshold, a deleted account.
+
+### 66. Searching in plain words
+
+"Someone who has run Postgres for a payments company and can start in
+January" is how people ask, not three filters and a keyword.
+
+- A model turns the sentence into the filters of items 27 to 29 and shows
+  them, so a person can correct what it understood.
+- It never sees profiles and never picks people; the search does.
+- What the law forbids to ask ("young", "no children") is left out, and the
+  page says so.
+- Depends on 28; better with 48.
+- Tests: the filters from fixed answers, forbidden wishes dropped, no
+  profile in a prompt.
+
+### 67. Saved searches in the talent pool
+
+The right person may switch on their profile next week.
+
+- Save a search of the pool for an advert and get a mail when someone new
+  fits, at most daily, the way job alerts work for candidates.
+- Someone who hides from the company, or switched off, is never in a mail,
+  also when it was queued before.
+- Ends with the advert.
+- Depends on 28.
+- Tests: new people only once, switched off before sending, a closed
+  advert.
+
+### 68. What a role pays
+
+Both sides guess, and those who guess low lose.
+
+- The usual range for a role, seniority and region, from adverts with a
+  salary on this board, next to the salary fields of the form.
+- From ten adverts of at least five companies on, else "too few to say".
+- The minimum pay of candidates is private and never part of it.
+- Undecided: public statistics as a source for the start.
+- Tests: the threshold, one company with many adverts, periods and
+  currencies kept apart.
+
+### 69. Duplicate and made-up accounts
+
+With interviews that count for many employers, a second account or a hired
+stand-in starts to pay.
+
+- Hints for an admin: the same CV text, the same phone number, one provider
+  check for two accounts. A person decides, and the hint says why it is one.
+- The provider can tell that a document was used before; we would store that
+  answer, not the document.
+- An employer never sees a hint, only what an admin decided.
+- Tricky: siblings, shared phones and people who lost a password.
+- Depends on 25.
+- Tests: each hint, no hint in any employer page, an appeal.
+
+### 70. Background checks and work permits
+
+Some jobs need proof by law: a permit to work, a licence, a clean record.
+
+- Through a provider behind an interface like item 25, only after an offer
+  was accepted, and only for adverts that said so from the start.
+- We store that a check was done, when and by whom, and "clear" or "needs a
+  talk". Never what was found.
+- What may be asked differs by country. Without rules for a country the
+  feature is off there.
+- Needs advice from a lawyer before the first line of code.
+- Depends on 25 and 42.
+- Tests: not before the offer, unknown country, nothing about a finding is
+  stored.
 
 ## Maybe
 
