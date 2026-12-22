@@ -65,3 +65,16 @@ export const throttleReport = limiter.define('report', (ctx) => {
       error.setMessage('Too many reports in a short time. Try again later.')
     })
 })
+
+/**
+ * Reading a CV costs a call to a language model, so ten a day per account.
+ */
+export const throttleCvImport = limiter.define('cv_import', (ctx) => {
+  return limiter
+    .allowRequests(10)
+    .every('1 day')
+    .usingKey(`cv_import:${ctx.auth.user?.id ?? ctx.request.ip()}`)
+    .limitExceeded((error) => {
+      error.setMessage('Your CV was read ten times today. Try again tomorrow.')
+    })
+})

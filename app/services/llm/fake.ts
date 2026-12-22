@@ -1,4 +1,5 @@
 import type { LlmPurpose } from '#domain/llm'
+import { demoCvAnswer } from '#database/demo/cv_data'
 import type { LlmAnswer, LlmRequest } from '#services/llm/types'
 
 /**
@@ -10,7 +11,7 @@ const CANNED_ANSWERS: Record<LlmPurpose, (request: LlmRequest) => string> = {
   interview: () =>
     'Can you tell me about a project you are proud of, and what your part in it was?',
   scoring: () => '{}',
-  cv_import: () => '{}',
+  cv_import: ({ messages }) => JSON.stringify(demoCvAnswer(messages[0].content)),
   drafting: () => 'This is a canned draft, no model was asked.',
 }
 

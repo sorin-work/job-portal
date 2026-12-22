@@ -221,3 +221,4 @@ router
 
 import '#start/routes/llm'
 import '#start/routes/profile'
+import '#start/routes/cv_import'
