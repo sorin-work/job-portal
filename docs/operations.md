@@ -2,7 +2,7 @@
 
 ## Services
 
-`docker compose up --build` starts four containers in the `job-portal`
+`docker compose up --build` starts five containers in the `job-portal`
 project:
 
 | Service     | What                                                        | Host port      |
@@ -10,10 +10,16 @@ project:
 | `db`        | PostgreSQL 17, data in the `db-data` volume                 | 127.0.0.1:5462 |
 | `mailpit`   | Catches every email the app sends; web UI only              | 127.0.0.1:8032 |
 | `app`       | The web app; runs migrations (and the demo seeder) on start | 127.0.0.1:4432 |
-| `scheduler` | `node ace scheduler:work`: expires adverts, sends alerts    | none           |
+| `worker`    | `node ace background:work`: emails, CV reading, scoring     | none           |
+| `scheduler` | `node ace scheduler:work`: expires adverts, queues alerts   | none           |
 
 All ports are bound to 127.0.0.1. `docker compose down -v` removes the
 database and the uploaded CVs.
+
+Coding exercises are off by default.
+`CODE_RUNNER=sandbox docker compose --profile code-runner up -d --build` starts
+the runner; read "What the runner is trusted with" in
+[coding-exercises.md](coding-exercises.md) before doing that on a shared host.
 
 ## Periodic work
 
@@ -23,20 +29,28 @@ database and the uploaded CVs.
    Search hides them by date already, so a late run only delays the status
    change on the employer side.
 2. Companies are reminded of adverts that end soon.
-3. Written interviews that nobody finished are closed once their time is up,
+3. Interviews that nobody finished are closed once their time is up,
    and the team gets an email. Opening one does the same.
 4. Contact requests that nobody answered in 14 days become `ended`. The pages
    go by the date already.
 5. `alerts:send`: every alert that is due (a day or a week after its last
    run, with an hour of slack) gets an email with up to 20 new matching
-   adverts. Alerts with nothing new send nothing but still move their window.
+   adverts, put into the queue. Alerts with nothing new send nothing but still move their window.
 6. `identity:refresh`, when identity checks are on: asks the provider about
    checks without a result and has it delete the sessions of deleted
    accounts. See [identity.md](identity.md).
 7. Suggestions read from CVs that nobody decided on for a week are deleted.
-8. Finished interviews get their [scorecard](scorecards.md), if there is a
-   model for it. This comes last because a model can take minutes per
-   interview; a round starts no new one after ten minutes.
+8. Coding exercises left open are closed, and the tests of hand-ins that had to
+   wait for the runner are run.
+9. Recordings nobody came back to for a day, and files without a row, are
+   deleted. The scheduler needs the uploads volume for that.
+10. Counts of calls to AI models are deleted after thirteen months.
+11. Skill tests whose time is up are ended.
+12. Finished interviews without a [scorecard](scorecards.md) are queued for
+    scoring, at most 20 a round. Companies whose AI budget is used up are passed
+    over, and the others are not held up.
+13. If work has been due for ten minutes and no worker does it, an error is
+    logged.
 
 The three with a name can also be run by hand, for example from cron:
 
@@ -46,8 +60,15 @@ docker compose exec app node ace alerts:send
 docker compose exec app node ace identity:refresh
 ```
 
-Running two schedulers at once does no damage, but the alert loop is not
-locked, so two instances could send the same digest twice.
+Running two schedulers at once does no damage: an alert or a reminder is claimed
+in the transaction that queues its email.
+
+After changing the model or the prompt for scoring, check whether the scores
+depend on who seems to write. It asks before it spends anything:
+
+```bash
+docker compose exec app node ace scores:check
+```
 
 ## Uploaded files
 
@@ -55,15 +76,16 @@ CVs live under `STORAGE_PATH` (`/app/storage` in the container, the
 `uploads` volume). Back it up together with the database: an application
 row without its file shows no CV, a file without a row is never served.
 Deleting a CV from the profile removes the file; an application keeps its
-own copy until the candidate deletes their account.
+own copy until the candidate deletes their account. Recordings of interviews lie
+in `recordings` below it.
 
 ## Email
 
 The app sends mail over SMTP (`SMTP_HOST`, `SMTP_PORT`, optional
 `SMTP_USERNAME` and `SMTP_PASSWORD`). In compose that is mailpit, so nothing
-leaves the machine. Emails are queued in memory and sent right after the
-request; if the process stops in between, the email is lost. A real queue is
-on the roadmap.
+leaves the machine. Emails wait in the table `background_jobs` until a worker has
+sent them; one that fails is tried again after 1, 5 and 30 minutes and then
+listed on `/admin/background`. See [background-jobs.md](background-jobs.md).
 
 ## Health
 

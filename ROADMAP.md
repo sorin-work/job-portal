@@ -20,7 +20,7 @@ Sizes are rough: **S** is an evening or two, **M** a few evenings up to a
 couple of weekends, **L** several weeks of spare time.
 
 Numbers are names, not an order: items keep theirs when the groups change.
-Those that are finished (21 to 30) are listed under [Done](#done).
+Those that are finished are listed under [Done](#done).
 
 Each item is meant to fit in one pull request and to be covered by the test
 suite. There are no browser tests: `tests/unit` covers the pure functions in
@@ -40,16 +40,7 @@ file are not listed there; the bigger overlaps are mentioned in the items.
 
 | #   | Item                                             | Group | Area         | Size | Depends on |
 | --- | ------------------------------------------------ | ----- | ------------ | ---- | ---------- |
-| 31  | Invite people from the talent pool               | Soon  | matching     | M    | 22, 28     |
-| 32  | Interview integrity signals                      | Soon  | trust        | M    | 22         |
-| 33  | Spoken interviews                                | Soon  | ai           | L    | 21, 22     |
 | 34  | Video answers                                    | Soon  | files        | L    | 33         |
-| 35  | Coding exercises in a sandbox                    | Soon  | assessment   | L    | -          |
-| 36  | Skill tests that count for every application     | Soon  | assessment   | L    | 23         |
-| 37  | Usage, budgets and a company's own key           | Soon  | ai           | M    | 21         |
-| 38  | Checking the scores for bias                     | Soon  | trust        | M    | 26         |
-| 39  | Background work for slow calls                   | Soon  | ops          | M    | 1, 21      |
-| 40  | One interview for many employers                 | Soon  | ai           | L    | 22, 26, 28 |
 | 41  | Booking a talk with a person                     | Soon  | applicants   | M    | 29         |
 | 42  | Offers and contracts                             | Soon  | applicants   | L    | -          |
 | 43  | Contractors and timesheets                       | Soon  | work         | L    | 42         |
@@ -60,7 +51,6 @@ file are not listed there; the bigger overlaps are mentioned in the items.
 | 48  | Matching by meaning                              | Soon  | matching     | L    | 21, 27, 28 |
 | 49  | Profiles from GitHub and LinkedIn                | Soon  | candidates   | M    | 23, 24     |
 | 50  | Where hiring gets stuck                          | Soon  | analytics    | M    | -          |
-| 51  | Adverts of our own                               | Soon  | companies    | M    | -          |
 | 52  | Open jobs on the company's own site              | Soon  | companies    | M    | -          |
 | 53  | Plans and billing for employers                  | Soon  | billing      | L    | 37         |
 | 54  | Notifications in one place                       | Soon  | ui           | M    | -          |
@@ -70,7 +60,6 @@ file are not listed there; the bigger overlaps are mentioned in the items.
 | 58  | Asking a person to look again                    | Soon  | trust        | M    | 26         |
 | 59  | Something to learn from a rejection              | Soon  | applicants   | S    | -          |
 | 60  | Interview kits for people                        | Soon  | applicants   | M    | 26         |
-| 1   | A durable mail queue                             | Next  | ops          | M    | -          |
 | 2   | One scheduler at a time, alerts in batches       | Next  | ops          | S    | -          |
 | 3   | Download my data                                 | Next  | privacy      | M    | -          |
 | 4   | Notes, ratings and the audit log after deletion  | Next  | privacy      | S    | -          |
@@ -119,6 +108,17 @@ itself in, and the employer starts from a shortlist instead of a pile.
 | 28  | Talent pool                                         | [docs/talent-pool.md](docs/talent-pool.md)               |
 | 29  | Availability, rates and work preferences            | [docs/work-preferences.md](docs/work-preferences.md)     |
 | 30  | Drafting adverts with the model                     | [docs/advert-drafting.md](docs/advert-drafting.md)       |
+| 1   | A durable mail queue                                | [docs/background-jobs.md](docs/background-jobs.md)       |
+| 31  | Invite people from the talent pool                  | [docs/talent-invitations.md](docs/talent-invitations.md) |
+| 32  | Interview integrity signals                         | [docs/interview-signals.md](docs/interview-signals.md)   |
+| 33  | Spoken interviews                                   | [docs/spoken-interviews.md](docs/spoken-interviews.md)   |
+| 35  | Coding exercises in a sandbox                       | [docs/coding-exercises.md](docs/coding-exercises.md)     |
+| 36  | Skill tests that count for every application        | [docs/skill-tests.md](docs/skill-tests.md)               |
+| 37  | Usage, budgets and a company's own key              | [docs/llm-usage.md](docs/llm-usage.md)                   |
+| 38  | Checking the scores for bias                        | [docs/score-checks.md](docs/score-checks.md)             |
+| 39  | Background work for slow calls                      | [docs/background-jobs.md](docs/background-jobs.md)       |
+| 40  | One interview for many employers                    | [docs/general-interviews.md](docs/general-interviews.md) |
+| 51  | Adverts of our own                                  | [docs/house-adverts.md](docs/house-adverts.md)           |
 
 Three rules hold for these and for every later item that uses a model:
 
@@ -135,48 +135,6 @@ Three rules hold for these and for every later item that uses a model:
 
 ## Soon
 
-### 31. Invite people from the talent pool
-
-Finding someone is half of it. An employer should be able to invite a
-candidate straight to an advert or its interview.
-
-- A shortlist per advert with people from the pool and applicants side by
-  side; an invitation opens an application with the profile copy filled in.
-- Accepting shares the contact details; declining tells the employer
-  nothing more than "not interested".
-- Depends on 22 and 28.
-- Tests: an invitation creates one application, declining creates none.
-
-### 32. Interview integrity signals
-
-Written interviews invite pasting from another model. That cannot be
-prevented, but it can be made visible without spying on anyone.
-
-- Record per answer: time to the first key, time in total, pasted
-  characters, and how often the page lost focus. No camera, no screen
-  capture, no key log.
-- Shown to the employer as facts ("1,200 of 1,300 characters pasted"),
-  never as a verdict or a "cheating score", and never part of a scorecard.
-- The candidate is told before the start. Screen readers, dictation and slow
-  typing must not look suspicious; that is the hard part.
-- Depends on 22.
-- Tests: the summary function, wording for dictation, the notice.
-
-### 33. Spoken interviews
-
-Talking is quicker than typing and shows how someone explains things.
-
-- Record an answer in the browser, transcribe it on the server, let the
-  candidate correct the transcript, then continue as in item 22. Questions
-  can be read aloud.
-- Speech uses connections like item 21, with two more purposes, so a local
-  Whisper works as well as a hosted one.
-- Audio is deleted after transcription unless the candidate agrees to keep
-  it. Typing always remains possible.
-- Undecided: a live conversation over WebRTC. Much better, much harder.
-- Depends on 21 and 22.
-- Tests: upload limits, a failed transcription keeps the audio for a retry.
-
 ### 34. Video answers
 
 Some roles want to see a person present. Two or three questions answered on
@@ -189,77 +147,6 @@ video, watched when it suits the team.
 - Undecided: transcoding needs ffmpeg and a worker.
 - Depends on 33.
 - Tests: chunk order, the signed link, removal of the files.
-
-### 35. Coding exercises in a sandbox
-
-For developers a small exercise that runs says more than ten answers.
-
-- An editor in the browser, a task with visible and hidden tests, a few
-  languages to begin with.
-- Code runs in a separate service with no network, a read-only file system
-  and limits on time and memory. Never inside the app container.
-- The employer sees the code, the test results and the history of runs.
-- Undecided: Judge0 or Piston as the runner, or gVisor containers of our own.
-- Tests: limits, hidden tests never in the page props, a runner that is down.
-
-### 36. Skill tests that count for every application
-
-Doing the same test for every employer wastes everybody's time.
-
-- A question bank per skill, a timed test drawn from it, and a result on the
-  profile that is valid for a year and shared only if the candidate wants.
-- One new attempt after 30 days, with other questions.
-- Verified skills count for more in the match of item 27.
-- Depends on 23.
-- Tests: drawing questions, expiry, the waiting time.
-
-### 37. Usage, budgets and a company's own key
-
-Models cost money per call, and one busy advert can spend a month's budget.
-
-- `llm_calls` with purpose, company, connection, tokens, duration and
-  outcome; never the prompt or the answer.
-- Prices per connection, a monthly budget per company, a warning at 80
-  percent. At the limit new interviews wait; running ones finish.
-- A company can add its own connection and pay for it. Their base URL then
-  comes from a stranger, so private addresses have to be refused there.
-- Depends on 21.
-- Tests: sums, the limit, private addresses refused after DNS lookup.
-
-### 38. Checking the scores for bias
-
-If a score shifts because of a name or a second language, we need to know
-before a candidate does.
-
-- A command that scores a fixed set of synthetic transcripts in variants
-  (other names, other grammar, other order) and reports the differences.
-- Agreement between the model's scores and the team's corrections, per
-  topic and model, on an admin page.
-- Run it when the model or the prompt changes, and keep the result.
-- Depends on 26.
-- Tests: the statistics; the command with the fake model.
-
-### 39. Background work for slow calls
-
-CV reading and scoring take ten to sixty seconds. Requests should not.
-
-- The table and worker of item 1, generalised to jobs of any kind, with a
-  limit per connection so that a local model is not flooded.
-- Pages poll a small status route; server-sent events later.
-- Depends on 1 and 21.
-- Tests: retries, two workers, a job whose record is gone.
-
-### 40. One interview for many employers
-
-The core of the Mercor idea: interview once, be considered for everything.
-
-- A general interview per field (backend, data, design, support), taken from
-  the profile, valid for six months.
-- The candidate chooses per application whether to attach it, and can
-  retake it once a month; employers see the latest only.
-- Guides are written and versioned by admins.
-- Depends on 22, 26 and 28.
-- Tests: attaching, expiry, that an old attempt is not visible.
 
 ### 41. Booking a talk with a person
 
@@ -370,27 +257,6 @@ The dashboard counts what is there now, not how long it takes.
 - Computed from `application_status_changes`, which has everything already.
 - Small numbers are shown as counts, not as percentages.
 - Tests: the calculation on made-up histories, moves back and forth.
-
-### 51. Adverts of our own
-
-Every advert belongs to a company (`jobs.company_id` cannot be empty), and
-admins can only hide adverts. Whoever runs the board has no way to post a job
-of their own, or one for a client who has no account here.
-
-- One house company, marked with `companies.is_house` (at most one row, by a
-  partial unique index), made and named on an admin page. No empty
-  `company_id`: search, applications, interviews and the audit log all count
-  on there being a company.
-- Admins work in the employer area as if they were its owners, without a
-  row in `company_members`. `EmployerMiddleware` decides that in one place,
-  and the header says for whom they are working.
-- An advert may name a client ("for a logistics company in Rotterdam")
-  without the client getting an account.
-- Visitors see the board's own name and a mark, never a made-up company.
-- Tricky: admins see everything else read only, and that must stay so. The
-  audit log keeps the two roles apart.
-- Tests: an admin posts and moves an applicant, still gets a 404 for another
-  company's applicants, and nobody suspends or leaves the house company.
 
 ### 52. Open jobs on the company's own site
 
@@ -512,58 +378,22 @@ something else.
 
 ## Next
 
-### 1. A durable mail queue
-
-Every email goes through `mail.sendLater` with the in-memory messenger of
-`@adonisjs/mail`. The request returns before the email is sent, which is
-good, but if the process stops in between (a deploy, a crash, the
-container being moved) the email is gone and nobody knows. That is fine for
-an alert digest, bad for a password reset and worse for a rejection, which
-the candidate is owed. `docs/operations.md` already says so.
-
-- Data: an `outbound_emails` table with the mail class name, its
-  serialised arguments (ids only, not rendered HTML), `status`
-  (`pending`, `sent`, `failed`), `attempts`, `last_error`, `send_after`,
-  `created_at`.
-- A custom messenger registered in `config/mail.ts` (the package lets you
-  replace `sendLater`'s messenger) that inserts a row instead of sending.
-  `scheduler:work` gets a third task that picks pending rows with
-  `FOR UPDATE SKIP LOCKED`, rebuilds the mail from the ids and sends it.
-- Retries with a growing delay (1, 5, 30 minutes, then give up); failed
-  rows show on a small admin page next to the audit log.
-- Tricky: a mail class built from ids reads the data at sending time. For
-  the status emails that is what we want; for the rejection of an
-  application whose candidate deleted their account in between, the
-  sender has to drop the row quietly (the address is gone).
-- Tricky: tests use `mail.fake()`, which replaces the messenger. The fake
-  must still win, so the queue messenger is only installed outside tests.
-- Undecided: a queue library (BullMQ needs Redis, which the stack does not
-  have) or the table above. I lean towards the table: one more service in
-  compose for a few hundred emails a day is not worth it.
-- Tests: the messenger stores a row; the worker sends it, retries a failing
-  transport and stops after the last attempt.
-
 ### 2. One scheduler at a time, alerts in batches
 
-`scheduler:work` runs every task in a loop without any lock. Two instances
-(two replicas, or a manual `node ace alerts:send` while the loop runs) can
-send the same alert digest twice, because both read `last_sent_at` before
-either writes it. `sendDueAlerts` in `app/services/alert_service.ts` also
-loads every alert with its user into memory and runs one search per alert.
+Two schedulers no longer send the same digest twice: an alert is claimed in the
+transaction that queues its email. What is left is about size. `sendDueAlerts`
+in `app/services/alert_service.ts` still loads every alert with its user into
+memory and runs one search per alert, and two schedulers do the same work twice.
 
 - Take a PostgreSQL advisory lock (`pg_try_advisory_lock`) per task at the
   start of each run and skip the run when another process holds it.
-- Claim alerts in batches with an `UPDATE ... SET last_sent_at = now()
-WHERE id IN (SELECT ... FOR UPDATE SKIP LOCKED LIMIT 200) RETURNING *`,
-  then search and send for that batch. A crash after the claim loses one
-  digest instead of sending two, which I think is the right side to err on.
-- Move the due check (`isDue` in `app/domain/alerts.ts`) into SQL so only
-  due alerts are loaded; keep the function for the unit tests and as the
-  definition.
+- Move the due check (`isDue` in `app/domain/alerts.ts`) into SQL and go through
+  the due alerts in batches of 200; keep the function for the unit tests and as
+  the definition.
 - Tricky: the hour of slack in `isDue` exists because the loop runs every
-  15 minutes. With claims in SQL the same slack has to be in the query.
-- Tests: two concurrent `sendDueAlerts` calls send one email; a batch of 250
-  alerts is handled in two rounds.
+  15 minutes. The same slack has to be in the query.
+- Tests: a batch of 250 alerts is handled in two rounds; a second scheduler
+  skips a task that is running.
 
 ### 3. Download my data
 

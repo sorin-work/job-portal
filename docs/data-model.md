@@ -13,12 +13,16 @@ All tables live in one PostgreSQL database. Migrations are in
 ## Companies
 
 - `companies`: name, unique `slug`, website, location, about, and
-  `suspended_at` for moderation.
+  `suspended_at` for moderation. `is_house` marks the company of whoever runs
+  the board: at most one, never suspended, and admins work for it without a row
+  in `company_members`. See [house-adverts.md](house-adverts.md).
 - `company_members`: links an employer account to its company with a role,
   `owner` or `member`. `user_id` is unique: an employer belongs to one
   company.
 - `company_invitations`: an email address, a role and the hash of the
   token in the invitation link. Valid for 7 days, used once.
+- `house_mail_mutes`: mail about the board's own adverts that an admin turned
+  off, by `user_id` and `topic`.
 
 ## Adverts
 
@@ -27,7 +31,8 @@ All tables live in one PostgreSQL database. Migrations are in
   `remote_policy`, `employment_type`, `seniority`, salary range
   (`salary_min`, `salary_max`, `salary_currency`, `salary_period`), `status`
   (`draft`, `published`, `closed`, `expired`), `advert_days` and the dates
-  `published_at`, `expires_at`, `closed_at`.
+  `published_at`, `expires_at`, `closed_at`. `client` says for whom the board's
+  own company looks ("a logistics company in Rotterdam"), null for all others.
 - `search_vector`: a generated `tsvector` column over title, tags, location
   and description, with a GIN index. `tags_text` holds the tag names for it.
 - `tags` and `job_tags`: tags shared by all companies, matched by slug. The
@@ -98,11 +103,14 @@ See [talent-pool.md](talent-pool.md).
   `visible_since` is null while the switch is off. `search_text`,
   `hidden_keys` and `withheld_tag_ids` are worked out from the profile;
   `search_vector` is generated from the text, with a GIN index.
+  `show_interviews` lets companies see that there is a general interview.
 - `talent_company_choices`: companies the candidate added to the hidden ones,
   or lets in although they worked there.
 - `contact_requests`: one per candidate and advert (unique on both), with the
   message, `status` (`pending`, `accepted`, `declined`, `ended`) and
-  `expires_at`. The `shared_` columns are copies of what the candidate shared;
+  `expires_at`. `kind` is `talk`, `apply` or `interview`; `application_id` is the
+  application a yes to an invitation led to, and a check keeps it empty before
+  the yes, see [talent-invitations.md](talent-invitations.md). The `shared_` columns are copies of what the candidate shared;
   a check keeps them empty unless the status is `accepted`.
 
 ## Moderation and records
@@ -115,16 +123,44 @@ See [talent-pool.md](talent-pool.md).
   company, the action, the subject, short `meta` values and the IP.
 - `rate_limits`: counters of the rate limiter.
 
+## Background work
+
+- `background_jobs`: work that no request waits for (emails, reading CVs,
+  scoring): `kind`, `payload` with ids (null when done), `key`, `user_id`
+  (without a foreign key), `status`, `priority`, `attempts`, `run_at`,
+  `last_error` (codes only), the claim (`claim_token`, `claimed_until`) and
+  `lane`, whose limit it counts for. Done rows are deleted after a day, failed
+  ones after 14. See [background-jobs.md](background-jobs.md).
+
 ## Language models
 
-See [llm.md](llm.md). Neither table holds anything about people.
+See [llm.md](llm.md) and [llm-usage.md](llm-usage.md). None of these tables
+holds anything about people.
 
 - `llm_connections`: name, `kind` (`openai_compatible` or `anthropic`),
   `base_url`, `model`, the `api_key` encrypted with the app key (null when
-  the server needs none), `timeout_seconds`, `thinking_tokens`, `enabled`.
+  the server needs none), `timeout_seconds`, `thinking_tokens`, `enabled`,
+  `voice` for reading aloud, and `input_price` and `output_price` in millionths
+  of a dollar per million tokens, null when unknown.
 - `llm_assignments`: which connection serves a `purpose` (the key). No row
   means the same as `default`; a null `connection_id` is the connection from
-  the `LLM_*` variables. A connection in use cannot be deleted.
+  the `LLM_*` variables. A connection in use cannot be deleted. `transcription`
+  and `speech` have no fallback to `default`.
+- `llm_calls`: one row per request to a model: `purpose`, `company_id` (null for
+  none), `own_connection`, `connection_id`, `connection_name`, `model`,
+  `input_tokens`, `output_tokens`, `duration_ms`, `outcome` and `cost` in
+  billionths of a dollar. Null tokens or cost are unknown. Deleted after
+  thirteen months.
+- `llm_budgets`: `amount` per month for a `company_id`, or the default without
+  one; null is no limit. `llm_budget_notices` remembers the emails.
+- `company_llm_connections`: a company's own model, one row at most, the key
+  encrypted. Deleted when the last member leaves.
+- `score_checks`: a run of the invented interviews through the scoring model:
+  `set_version`, `prompt_hash`, `connection_name`, `model`, `redacted`,
+  `transcripts`, `questions`, `problem`, `finished_at`. See
+  [score-checks.md](score-checks.md).
+- `score_check_results`: the score of one topic of one invented interview in one
+  variant, unique per run and deleted with it.
 
 ## Interviews
 
@@ -133,7 +169,9 @@ See [interviews.md](interviews.md).
 - `interview_guides`: one per advert (`job_id` is unique): `enabled`,
   `invite_everyone`, `introduction`, `topics` (a list of `{title, lookFor}`),
   `minutes`, `max_questions`.
-- `interviews`: one per application (`application_id` is unique). `status` is
+- `interviews`: one per application (`application_id` is unique), or a general
+  one: then `candidate_id`, `field` and `guide_version` are set instead, and a
+  check allows one owner only. `status` is
   `invited`, `active`, `finished` or `person`; `end_reason` of a finished one
   is `complete`, `time`, `abandoned` or `technical`, and `finished_at` is set
   exactly while it is finished. `guide` is a copy from the start.
@@ -143,6 +181,19 @@ See [interviews.md](interviews.md).
 - `interview_messages`: `position` (unique per interview), `role`
   (`interviewer` or `candidate`), `topic` (index into the guide's topics),
   `follow_up` and `body`.
+- `interview_answer_signals`: at most one per answer (`message_id` is unique):
+  `open_seconds` by the server's clock, `first_text_seconds`,
+  `pasted_characters` and `times_away` as the browser claimed. Null is "not
+  recorded". See [interview-signals.md](interview-signals.md).
+- `interview_recordings`: spoken answers until they are sent, and the sound the
+  candidate agreed to keep. See [spoken-interviews.md](spoken-interviews.md).
+- `general_interview_guides`: `field` and `version` (unique together),
+  `enabled`, `topics`, `minutes`, `max_questions`, `created_by_id`. See
+  [general-interviews.md](general-interviews.md).
+- `general_interview_attempts`: when somebody last started one, by `user_id`
+  and `field`.
+- `application_general_interviews`: `application_id` and `field`. It names no
+  interview: the team reads the latest one.
 - `interview_scorecards`: at most one per interview, see
   [scorecards.md](scorecards.md). `topics` is a list of `{title, score, gap,
 reason, quotes}`, null until there is one. `interview_finished_at` is the
@@ -151,19 +202,46 @@ reason, quotes}`, null until there is one. `interview_finished_at` is the
   asking the model, `tries`, `tries_for`, `next_try_at` and `problem` the
   record of what failed.
 - `interview_score_corrections`: a person's `score` for a `topic` (unique per
-  scorecard), null for "not enough to say", with `reason`, `corrected_by_id`
+  scorecard and `company_id`), null for "not enough to say", with `reason`, `corrected_by_id`
   and `corrected_at`.
+
+## Skill tests
+
+See [skill-tests.md](skill-tests.md).
+
+- `skill_tests`: one per skill, matched by the slug of its tag (`slug` is
+  unique, no reference): `name`, `enabled`, `question_count`, `minutes`,
+  `pass_percent`.
+- `skill_test_questions`: `prompt`, `options` (a list of `{text, right}`),
+  `retired_at`. Never deleted.
+- `skill_test_attempts`: one per try: `status` (`running`, `passed`, `failed`,
+  `interrupted`), `ends_at`, `question_ids`, `needed`, `correct`,
+  `valid_until`, `shown_at` (for passed ones only, by a check). `questions` and
+  `answers` only while it runs.
+
+## Coding exercises
+
+See [coding-exercises.md](coding-exercises.md).
+
+- `coding_exercises`: the exercise of an advert, one at most, with visible and
+  hidden tests.
+- `coding_attempts`: one per application, with a copy of the exercise, the clock
+  and the last code.
+- `coding_runs`: every run with its code and results; `hidden_results` is for
+  the team only.
 
 ## Deleting an account
 
 Foreign keys decide most of it: a deleted user's profile, skills, experience,
 education, preferences, suggestions from the CV, talent pool entry, contact
-requests, identity checks, saved jobs, alerts, tokens, memberships and ratings
+requests, identity checks, skill test attempts, general interviews, saved jobs, alerts, tokens, memberships and ratings
 are deleted with the row (`CASCADE`), while adverts, notes, history and audit
 entries keep their row with a null user (`SET NULL`).
 
 Applications are anonymised by `deleteAccount` in
 `app/services/account_deletion.ts` before the user row goes; their interviews
-are deleted with everything said in them, scorecards and corrections included.
+and coding attempts are deleted with everything in them: scorecards and
+corrections, signals, recordings (their files after the commit) and runs.
+Background jobs about the user go as well.
 It also deletes tags that only the skills of this user had, and has the
 identity provider delete its sessions.

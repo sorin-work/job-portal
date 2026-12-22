@@ -14,25 +14,31 @@ browser ── HTTP ──> AdonisJS (routes, middleware, controllers)
 
 ## Where code lives
 
-| Path              | What                                                  |
-| ----------------- | ----------------------------------------------------- |
-| `start/routes.ts` | Every route, grouped by area and middleware           |
-| `app/controllers` | Thin controllers: validate, load, authorise, render   |
-| `app/domain`      | Pure functions without framework imports, unit tested |
-| `app/services`    | Code that needs the database or the framework         |
-| `app/models`      | Lucid models                                          |
-| `app/validators`  | VineJS schemas                                        |
-| `app/middleware`  | Auth, email verification, employer area               |
-| `inertia/pages`   | One React component per page                          |
-| `resources/views` | The HTML shell and the email templates (Edge)         |
+| Path                      | What                                                  |
+| ------------------------- | ----------------------------------------------------- |
+| `start/routes.ts`         | Every route by area; newer features in `start/routes` |
+| `app/controllers`         | Thin controllers: validate, load, authorise, render   |
+| `app/domain`              | Pure functions without framework imports, unit tested |
+| `app/services`            | Code that needs the database or the framework         |
+| `app/models`              | Lucid models                                          |
+| `app/services/background` | The queue, its worker and the kinds of jobs           |
+| `app/validators`          | VineJS schemas                                        |
+| `providers`               | Starts a worker in the web process                    |
+| `app/middleware`          | Auth, email verification, employer area               |
+| `inertia/pages`           | One React component per page                          |
+| `resources/views`         | The HTML shell and the email templates (Edge)         |
 
 The React pages import labels and small helpers from `app/domain` through
 the `@domain` alias, so the browser and the server use the same lists.
 
 ## Requests in the employer area
 
-`EmployerMiddleware` loads the signed-in user's membership and company and
-puts them on the context. Controllers below `/employer` look everything up
+`EmployerMiddleware` finds the company the signed-in user works for (`seatOf`
+in `app/services/company_people.ts`) and puts it and the role on the context.
+For an admin that is the board's own company, see
+[house-adverts.md](house-adverts.md). Who the people of a company are, and where
+a mail to them goes, is answered by `peopleOf` and `mailAddressesOf` in the same
+file and nowhere else. Controllers below `/employer` look everything up
 through `ctx.company`, so a record of another company is not found (404)
 rather than refused.
 
@@ -50,11 +56,18 @@ A candidate applies from `/jobs/<ref>/apply`. The application keeps a copy
 of what the employer receives: name, email, phone, headline, skills,
 experience and education as they were, the cover letter, the screening
 answers, the work preferences and its own copy of the CV file. Editing the profile later changes none of it.
+A yes to an invitation from the talent pool makes the same application; both go
+through `insertApplication` in `app/services/application_service.ts`.
+
+General interviews are the exception to the copy. An application names a field,
+and the team reads the latest finished one (`shownOn` in
+`app/services/general_interview_service.ts`), see
+[general-interviews.md](general-interviews.md).
 
 The stages and the moves between them are in `app/domain/pipeline.ts`.
 `moveApplication` in `app/services/pipeline_service.ts` locks the row,
 checks the move, writes the history entry and queues the candidate email for
-interviews, offers and decisions. Candidates see their own history without
+interviews, offers and decisions, all in one transaction. Candidates see their own history without
 the internal "reviewing" step, and never see notes or ratings.
 
 ## Files
@@ -65,9 +78,12 @@ Docker) with names the app makes up. The only way to read one is
 minutes and a signed-in user who may see the file: the candidate, or a
 member of the company the application or the shared contact went to.
 
+Recordings of spoken answers are kept next to them and played through
+`/files/media/<kind>/<id>`, signed for an hour.
+
 ## Rate limits
 
-`start/limiter.ts` defines the limits, backed by the `rate_limits` table
+`start/limiter.ts` and `start/limits` define the limits, backed by the `rate_limits` table
 (`LIMITER_STORE=database`; the tests use memory):
 
 | What                    | Limit                       | Key          |
@@ -84,6 +100,14 @@ member of the company the application or the shared contact went to.
 | Reading a CV            | 10 a day                    | account      |
 | Opening talent profiles | 200 a day                   | company      |
 | Scoring an interview    | 30 an hour                  | account      |
+| Recording an answer     | 60 an hour                  | account      |
+| Writing it down         | 90 an hour                  | account      |
+| Reading aloud           | 60 an hour                  | account      |
+| Running code            | 30 in 5 minutes             | account      |
+| Saving code             | 120 in 10 minutes           | account      |
+| Starting a skill test   | 30 a day                    | account      |
+| Answers of a skill test | 600 in 10 minutes           | account      |
+| Testing an own AI model | 20 an hour                  | company      |
 
 Inertia form posts that hit a limit go back to the form with the message;
 other requests get a plain 429 with `Retry-After`.
@@ -104,7 +128,8 @@ other requests get a plain 429 with `Retry-After`.
 - **Authorisation**: candidates, employers and admins each have their own
   middleware. Employer controllers find every record through
   `ctx.company`, so ids of another company are a 404. Admin routes answer
-  404 to everyone else.
+  404 to everyone else. Admins reach the employer area only for the board's own
+  company.
 - **Markdown**: descriptions are rendered and sanitised on save; the page
   shows the stored HTML only.
 - **Uploads**: PDF only, 5 MB, checked by the first bytes, stored under
@@ -112,12 +137,34 @@ other requests get a plain 429 with `Retry-After`.
   are parsed only in a process of its own with limits on time and memory, see
   [cv-import.md](cv-import.md).
 
+- **Addresses from strangers**: requests to an address a company typed in go
+  through `safeFetch` in `app/services/safe_fetch.ts`: https, public addresses
+  only, checked after the lookup and connected to as checked, no redirects,
+  bounded.
+- **Code of applicants**: `codeRunner()` in
+  `app/services/code_runner/registry.ts` is the only way to run somebody's
+  code. It talks to a container of its own without a network, never runs
+  anything in the app, and gets inputs but no expected outputs. Without a runner
+  coding exercises are hidden. See [coding-exercises.md](coding-exercises.md).
+
 ## Language models
 
 `completeText` and `completeJson` in `app/services/llm` are the only way to
 ask a model. Which one answers is set per purpose on `/admin/llm`; features
-check `llmAvailable(purpose)` and hide themselves without one. The rules for
+check `llmAvailable(purpose)` and hide themselves without one. `transcribe` and
+`speak` in `app/services/llm/audio.ts` are the same for sound. The rules for
 prompts, errors and tests are in [llm.md](llm.md).
+
+Calls for a company pass `{ companyId }`, which finds its own model and counts
+towards its budget, see [llm-usage.md](llm-usage.md). Whether scores depend on
+names, language or order is checked with invented interviews by
+`node ace scores:check`, see [score-checks.md](score-checks.md).
+
+## Background work
+
+Emails, reading CVs and scoring are rows in `background_jobs`, added in the
+transaction they belong to and done by a worker. See
+[background-jobs.md](background-jobs.md).
 
 ## Interviews
 
@@ -127,13 +174,27 @@ one request and the next question asked for in another, without a lock or a
 transaction while the model works. See [interviews.md](interviews.md), and
 [scorecards.md](scorecards.md) for what a model may suggest about the answers.
 
+`app/services/interview_subject.ts` is the one place that tells the interview of
+an application and a general interview apart. How an answer was written is noted
+by the browser (`app/domain/answer_recording.ts`), checked and put into words in
+`app/domain/interview_signals.ts` and kept in a table of its own that no prompt,
+score or list reads.
+
+## Skill tests
+
+The server draws the questions, keeps the clock and counts; the browser never
+gets the right answers. `shownTests` in `app/services/skill_test_service.ts` is
+the only way a result leaves the candidate's own pages. See
+[skill-tests.md](skill-tests.md).
+
 ## Audit log
 
 `audit(ctx, action, ...)` in `app/services/audit.ts` adds a row to
 `audit_logs` for employer and admin actions. The actions are listed in
 `app/domain/audit.ts`. Rows hold ids and short labels; note text, cover
 letters and CVs never go in. A failed write is logged and does not undo the
-action. Companies read their own rows on `/employer/activity`, admins all
+action. Actions done as an admin start with `admin.`; anything else an admin does
+is work for the board's own company. Companies read their own rows on `/employer/activity`, admins all
 rows on `/admin/audit`.
 
 ## Deleting an account

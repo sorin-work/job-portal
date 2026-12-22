@@ -44,7 +44,23 @@ needs. What it does not do yet, and what I would add next, is in
 - **Interviews**: a written interview led by the model on the topics the
   employer chose, with follow-ups, a time limit, consent before it starts and
   "I would rather talk to a person"; afterwards a suggested score per topic
-  with quotes checked against the answers, which the team can correct
+  with quotes checked against the answers, which the team can correct; under
+  each answer stands how it was written, as facts and never as a verdict
+- **Spoken answers**: a speech model of your choice writes them down and the
+  candidate corrects the text; questions can be read aloud
+- **One interview for many employers**: a general interview per field, shown
+  only where the candidate attaches it
+- **Skill tests**: a timed multiple-choice test per skill that counts for a
+  year; only the candidate sees the result and decides whether companies see a
+  pass; admins manage the questions or import them from a file
+- **Coding exercises**: applicants write and run code in the browser, in a
+  sandbox without a network; the team reads the code, the test results and
+  every run
+- **Checking the scores for bias**: a command has the scoring model score
+  invented interviews with other names, grammar and order and compares that
+  with how much it varies by itself
+- **AI usage**: what the models cost by purpose, model and company, a monthly
+  budget per company, and a company can connect a model of its own
 - **Profiles**: skills, experience and education, filled in from the CV if
   the candidate wants, with every suggestion ticked or not before it is
   saved; availability, minimum pay (private unless shared) and preferences
@@ -55,10 +71,18 @@ needs. What it does not do yet, and what I would add next, is in
   applicant list and a "For you" page
 - **Talent pool**: candidates who switch it on can be found by companies with
   an open advert, without a name or contact details until they say yes
+- **Shortlist and invitations**: applicants and people from the talent pool
+  side by side for each advert, and an invitation to apply or to take the
+  interview that becomes an application with one yes
 - **Drafting adverts**: a draft from a few notes and remarks on a finished
   text; gaps the model left open have to be filled in before publishing
 - **Employer dashboard**: adverts per status, applicants per stage, the
   busiest adverts, adverts ending soon
+- **Adverts of your own**: whoever runs the board sets up one company of its
+  own, and its admins post adverts and work on the applicants in the employer
+  area, also for a client who has no account
+- **Background work**: emails, CV reading and scoring wait in a PostgreSQL
+  table, survive restarts, are tried again and never flood a local model
 - **Moderation**: anyone signed in can report an advert; admins work
   through the reports, hide adverts and suspend companies with a reason the
   owners get by email, and see a list of accounts
@@ -85,24 +109,24 @@ The full list by version is in [CHANGELOG.md](CHANGELOG.md).
 docker compose up --build
 ```
 
-This starts the compose project `job-portal`: PostgreSQL, mailpit, the app
-and a scheduler. Open http://localhost:4432. Every email the app sends
+This starts the compose project `job-portal`: PostgreSQL, mailpit, the app,
+a worker and a scheduler. Open http://localhost:4432. Every email the app sends
 lands in mailpit at http://localhost:8032. All ports are bound to
 127.0.0.1.
 
 ### Demo accounts
 
-On the first start the database is migrated and filled with four
-companies, fourteen adverts, candidates with CVs and applications at every
+On the first start the database is migrated and filled with five
+companies, fifteen adverts, candidates with CVs and applications at every
 stage. Every demo account uses the password `demo-password`.
 
-| Email                   | Role                                    | Try                                                         |
-| ----------------------- | --------------------------------------- | ----------------------------------------------------------- |
-| `demo@example.com`      | Employer, owner of _Harbour Analytics_  | Dashboard, applicants of the backend advert, notes, CSV     |
-| `recruiter@example.com` | Employer, member of _Harbour Analytics_ | The same company as a member: ratings, no team management   |
-| `employer@example.com`  | Employer, owner of _Tidewater Health_   | Another company: none of Harbour's applicants are visible   |
-| `candidate@example.com` | Candidate                               | Applications in three stages, a saved job, an alert         |
-| `admin@example.com`     | Admin                                   | An open report on the delivery driver advert, accounts, log |
+| Email                   | Role                                    | Try                                                        |
+| ----------------------- | --------------------------------------- | ---------------------------------------------------------- |
+| `demo@example.com`      | Employer, owner of _Harbour Analytics_  | Dashboard, applicants of the backend advert, notes, CSV    |
+| `recruiter@example.com` | Employer, member of _Harbour Analytics_ | The same company as a member: ratings, no team management  |
+| `employer@example.com`  | Employer, owner of _Tidewater Health_   | Another company: none of Harbour's applicants are visible  |
+| `candidate@example.com` | Candidate                               | Applications in three stages, an invitation under Requests |
+| `admin@example.com`     | Admin                                   | An open report, accounts, log, "Our adverts" for a client  |
 
 `docker compose down -v` removes the data; the next start seeds it again.
 
@@ -129,13 +153,18 @@ Read from the environment (and `.env` in development):
 | `STORAGE_PATH`              | `./storage`                 | Where CV files are kept, outside `public/`                   |
 | `LIMITER_STORE`             | `database`                  | Rate limit counters; `memory` in tests                       |
 | `LLM_MODEL` and `LLM_*`     | (none)                      | A language model, see [docs/llm.md](docs/llm.md)             |
+| `WORKER_IN_WEB`             | `true` (`false` in compose) | Whether the web process does the background work             |
+| `CODE_RUNNER`               | (none)                      | `sandbox` for coding exercises; unset hides them             |
 | `IDENTITY_PROVIDER`         | (none)                      | `stripe`, `persona` or `mock`; unset hides identity checks   |
 | `SEED_DEMO`                 | `false` (`true` in compose) | Docker only: seed the demo data on start                     |
 | `RUN_MIGRATIONS`            | `true`                      | Docker only: run migrations on start                         |
 
 `STRIPE_SECRET_KEY`, `STRIPE_IDENTITY_WEBHOOK_SECRET`, `PERSONA_*` and
 `IDENTITY_MOCK_IN_PRODUCTION` belong to identity checks and are explained
-in [docs/identity.md](docs/identity.md).
+in [docs/identity.md](docs/identity.md), `LLM_PARALLEL` in
+[docs/background-jobs.md](docs/background-jobs.md), `LLM_INPUT_PRICE` and
+`LLM_OUTPUT_PRICE` in [docs/llm-usage.md](docs/llm-usage.md) and
+`CODE_RUNNER_SOCKET` in [docs/coding-exercises.md](docs/coding-exercises.md).
 
 ## Development
 
@@ -158,7 +187,9 @@ published, so either run the whole stack in Docker to see emails or point
 
 Periodic work (expiring adverts, reminders, job alerts, scoring interviews)
 runs in `node ace scheduler:work`; `jobs:expire`, `alerts:send` and
-`identity:refresh` can also be run one at a time. See [docs/operations.md](docs/operations.md).
+`identity:refresh` can also be run one at a time. Emails, CV reading and
+scoring are done by the web process, or by `node ace background:work` with
+`WORKER_IN_WEB=false`. See [docs/operations.md](docs/operations.md).
 
 ## Testing
 
@@ -189,7 +220,8 @@ app/
   presenters/    what the pages receive
   services/      code that needs the database, mail or files
   validators/    VineJS schemas
-commands/        scheduler:work, jobs:expire, alerts:send, identity:refresh
+commands/        scheduler:work, background:work, scores:check and single tasks
+docker/          the start script and the runner for coding exercises
 database/        migrations, the demo seeder and its data
 inertia/         React pages, layout and components
 resources/views/ the HTML shell and email templates
@@ -216,11 +248,29 @@ docs/            architecture, routes, data model, operations
 - [docs/interviews.md](docs/interviews.md) and
   [docs/scorecards.md](docs/scorecards.md): interviews by a model, and the
   scores it suggests
+- [docs/interview-signals.md](docs/interview-signals.md): what is noted about
+  how an answer was written, and how to read it
+- [docs/spoken-interviews.md](docs/spoken-interviews.md): recordings, speech
+  models and what is kept
+- [docs/general-interviews.md](docs/general-interviews.md): one interview for
+  many employers
+- [docs/score-checks.md](docs/score-checks.md): do the scores depend on who
+  seems to write?
+- [docs/skill-tests.md](docs/skill-tests.md) and
+  [docs/coding-exercises.md](docs/coding-exercises.md): tests per skill, and
+  running the code of applicants
+- [docs/llm-usage.md](docs/llm-usage.md): costs, budgets and a company's own
+  model
+- [docs/background-jobs.md](docs/background-jobs.md): the queue and its worker
+- [docs/house-adverts.md](docs/house-adverts.md): adverts of whoever runs the
+  board, who gets the mail, and how the two roles of an admin stay apart
 - [docs/structured-profile.md](docs/structured-profile.md): skills,
   experience and education
 - [docs/cv-import.md](docs/cv-import.md): filling in a profile from the CV
 - [docs/matching.md](docs/matching.md): how the match score is worked out
 - [docs/talent-pool.md](docs/talent-pool.md): who finds whom, and what is shown
+- [docs/talent-invitations.md](docs/talent-invitations.md): the shortlist of an
+  advert and inviting people from the pool
 - [docs/advert-drafting.md](docs/advert-drafting.md): drafts and remarks
 
 ## Licence
