@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button, Card, TextArea } from '~/components/ui'
+import { AnswerSignalsLine, useAnswerSignals } from '~/components/interview_signals'
 import { INTERVIEW_ANSWER_MAX, clockText } from '@domain/interview'
+import type { BrowserSignals } from '@domain/answer_recording'
+import type { AnswerSignals } from '@domain/interview_signals'
 
 /** Unsent text, kept in this browser until the server has the answer. */
 export const drafts = {
@@ -53,14 +56,17 @@ export default function InterviewQuestion(props: {
   body: string
   secondsLeft: number
   draftKey?: string
+  /** Only for a candidate who was told: notes how the answer is written. */
+  records?: boolean
   sending: boolean
-  onSend: (answer: string) => void
+  onSend: (answer: string, signals: BrowserSignals | null) => void
 }) {
   const { draftKey, onSend, sending } = props
   const [answer, setAnswer] = useState(() => (draftKey ? drafts.read(draftKey) : ''))
   const left = useSecondsLeft(props.secondsLeft)
   const box = useRef<HTMLTextAreaElement>(null)
   const sentAtTheEnd = useRef(false)
+  const signals = useAnswerSignals(box, props.records ? draftKey : undefined, props.body)
 
   useEffect(() => box.current?.focus(), [])
 
@@ -70,12 +76,12 @@ export default function InterviewQuestion(props: {
   useEffect(() => {
     if (!timeUp || sending || sentAtTheEnd.current) return
     sentAtTheEnd.current = true
-    onSend(answer.trim())
+    onSend(answer.trim(), signals())
   }, [timeUp, sending])
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (answer.trim()) onSend(answer.trim())
+    if (answer.trim()) onSend(answer.trim(), signals())
   }
 
   const warning = left <= 0 ? 'The time is up.' : left <= 60 ? 'Less than a minute left.' : ''
@@ -125,13 +131,16 @@ export default function InterviewQuestion(props: {
   )
 }
 
-export function EarlierAnswers(props: { answered: Array<{ question: string; answer: string }> }) {
+export function EarlierAnswers(props: {
+  answered: Array<{ question: string; answer: string; signals?: AnswerSignals }>
+}) {
   return (
     <dl className="space-y-4 text-sm">
       {props.answered.map((item, index) => (
         <div key={index}>
           <dt className="font-medium whitespace-pre-line text-slate-700">{item.question}</dt>
           <dd className="mt-1 break-words whitespace-pre-line text-slate-800">{item.answer}</dd>
+          <AnswerSignalsLine signals={item.signals} answer={item.answer} />
         </div>
       ))}
     </dl>

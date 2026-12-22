@@ -32,9 +32,22 @@ export const MIN_SECONDS_FOR_QUESTION = 30
  * everyone who read it. Raise the number when the page says something new
  * about what happens to the answers.
  */
-export const INTERVIEW_TERMS = 2
+export const INTERVIEW_TERMS = 3
 /** The first version that says that a model may suggest scores. */
 export const TERMS_WITH_SCORING = 2
+/** The first version that says what is recorded about how an answer is written. */
+export const TERMS_WITH_SIGNALS = 3
+
+/**
+ * The version a page says that it showed. One that was open during an update
+ * showed an earlier one, and that is what was agreed to. A page that says
+ * nothing is from before there were versions: that was the first.
+ */
+export function agreedTerms(sent: unknown): number {
+  const known =
+    Number.isInteger(sent) && (sent as number) >= 1 && (sent as number) <= INTERVIEW_TERMS
+  return known ? (sent as number) : 1
+}
 
 export type InterviewTopic = {
   title: string

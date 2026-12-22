@@ -6,6 +6,9 @@ on vague answers. The team reads the transcript. Afterwards a model suggests a
 score per topic (see [scorecards.md](scorecards.md)). No application moves by
 itself.
 
+Next to each answer stands how it was written, see
+[interview-signals.md](interview-signals.md).
+
 It needs a model for the purpose `interview` (see [llm.md](llm.md)). Without
 one the links and buttons are hidden, finished interviews stay readable, and
 an open invitation says that it is not possible at the moment.

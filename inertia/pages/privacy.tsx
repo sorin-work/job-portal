@@ -80,6 +80,16 @@ export default function Privacy() {
             about your application.
           </li>
           <li>
+            For each of these answers we note how long the question was open, when the first text
+            came, how many characters were pasted and how often the page was in the background. We
+            do not note which keys you press, what you do elsewhere or where a pasted text came
+            from. The company's team sees these numbers next to the answer, and so do you. They go
+            to no AI model, are no part of a score and nobody can sort or filter by them. Until an
+            answer is sent, your browser keeps them next to the unsent text. They are deleted with
+            the interview when you delete your account, and nothing is noted about interviews that
+            started before the page said so.
+          </li>
+          <li>
             After the interview an AI model may suggest a score from 1 to 5 for each topic, with a
             reason and quotes from your answers. The team can correct it, and the correction is
             stored with who made it. There is no score for the whole interview, and no score moves

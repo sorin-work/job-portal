@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card } from '~/components/ui'
 import InterviewQuestion, { EarlierAnswers, drafts } from '~/components/interview_question'
+import { forgetRecording } from '~/components/interview_signals'
 import { PostFailed, postJson } from '~/lib/post_json'
 import {
   INTERVIEW_BLOCKS,
@@ -11,6 +12,8 @@ import {
   type InterviewEnd,
   type InterviewStatus,
 } from '@domain/interview'
+import type { BrowserSignals } from '@domain/answer_recording'
+import { signalsNotice, type AnswerSignals } from '@domain/interview_signals'
 
 type InterviewProps = {
   id: number
@@ -29,7 +32,9 @@ type InterviewProps = {
   paused: boolean
   waiting: boolean
   secondsLeft: number
-  answered: Array<{ question: string; answer: string }>
+  answered: Array<{ question: string; answer: string; signals?: AnswerSignals }>
+  /** Whether the candidate agreed that it is noted how answers are written. */
+  records: boolean
 }
 
 function PersonInstead({ interview }: { interview: InterviewProps }) {
@@ -81,6 +86,7 @@ function Introduction({
       'What is stored',
       'The questions, your answers and when you gave them. To write the next question, and to suggest scores, your answers are sent to the AI models this site is set up with, which may be run by another company.',
     ],
+    ['What is noted about how you write', signalsNotice(company)],
     [
       'Who reads it',
       `The team of ${company}, once the interview is over, and you. A person decides about your application, not a program.`,
@@ -157,8 +163,8 @@ function Introduction({
               />
               <span>
                 I have read this. I agree that an AI model asks me questions and may suggest scores
-                for my answers, that my answers are stored and sent to it, and that the team of{' '}
-                {company} reads them.
+                for my answers, that my answers are stored and sent to it, that it is noted how they
+                were written, and that the team of {company} reads all this.
               </span>
             </label>
             <div className="flex flex-wrap items-center gap-3">
@@ -240,11 +246,11 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
     return () => quiet.forEach((off) => off())
   }, [])
 
-  function send(position: number, body: string) {
+  function send(position: number, body: string, signals: BrowserSignals | null) {
     let arrived = false
     router.post(
       `/interviews/${id}/answers`,
-      { question: position, body },
+      { question: position, body, signals },
       {
         preserveScroll: true,
         onStart: () => {
@@ -256,6 +262,7 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
           const now = (page.props as unknown as { interview: InterviewProps }).interview
           if (now.question?.position === position || now.block) return
           drafts.write(`interview-${id}-${position}`, '')
+          forgetRecording(`interview-${id}-${position}`)
           setReady(true)
         },
         onFinish: () => {
@@ -282,7 +289,8 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
           secondsLeft={interview.secondsLeft}
           draftKey={`interview-${id}-${question.position}`}
           sending={sending}
-          onSend={(body) => send(question.position, body)}
+          records={interview.records}
+          onSend={(body, signals) => send(question.position, body, signals)}
         />
       ) : busy ? (
         <Card>
