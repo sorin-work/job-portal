@@ -27,6 +27,7 @@ import {
   demoDescription,
   demoJobs,
 } from '#database/demo/demo_data'
+import { seedIdentityDemo } from '#database/demo/identity_demo'
 
 export const DEMO_PASSWORD = 'demo-password'
 
@@ -263,6 +264,8 @@ export default class DemoSeeder extends BaseSeeder {
         },
         { client: trx }
       )
+
+      await seedIdentityDemo(trx)
     })
   }
 }
