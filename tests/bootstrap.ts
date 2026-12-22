@@ -4,6 +4,7 @@ import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 import type { Config } from '@japa/runner/types'
 import { pluginAdonisJS } from '@japa/plugin-adonisjs'
+import limiter from '@adonisjs/limiter/services/main'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { sessionApiClient } from '@adonisjs/session/plugins/api_client'
 import { shieldApiClient } from '@adonisjs/shield/plugins/api_client'
@@ -42,6 +43,9 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
 
 export const configureSuite: Config['configureSuite'] = (suite) => {
   if (['browser', 'functional', 'e2e'].includes(suite.name)) {
+    // Rate limits count per address, and all tests come from the same one.
+    suite.onTest((test) => test.setup(() => limiter.clear()))
+    suite.onGroup((group) => group.tap((test) => test.setup(() => limiter.clear())))
     return suite.setup(() => testUtils.httpServer().start())
   }
 }
