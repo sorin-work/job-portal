@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { MIN_YEARS } from '#domain/matching'
 import {
   ADVERT_DAYS,
   CURRENCIES,
@@ -32,6 +33,22 @@ export const jobValidator = vine.compile(
       .range([ADVERT_DAYS.min, ADVERT_DAYS.max])
       .optional(),
     tags: vine.array(vine.string().trim().minLength(1).maxLength(40)).maxLength(8).optional(),
+    // What the advert asks of its tags, by the tag's name. Left out, the
+    // tags keep what they had.
+    requirements: vine
+      .array(
+        vine.object({
+          tag: vine.string().trim().minLength(1).maxLength(40),
+          required: vine.boolean(),
+          minYears: vine
+            .number()
+            .withoutDecimals()
+            .range([MIN_YEARS.min, MIN_YEARS.max])
+            .optional(),
+        })
+      )
+      .maxLength(8)
+      .optional(),
     questions: vine
       .array(
         vine.object({

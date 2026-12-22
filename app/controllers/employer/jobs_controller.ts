@@ -10,6 +10,7 @@ import { jobValidator } from '#validators/job'
 import { renderMarkdown } from '#domain/markdown'
 import { slugify } from '#domain/slug'
 import { canDo, type JobAction } from '#domain/job_lifecycle'
+import { copiedTags, tagsWithRequirements } from '#services/match_service'
 import { serializeForForm, serializeForList } from '#presenters/employer_job_presenter'
 import { ADVERT_DAYS, JOB_STATUSES, type JobStatus } from '#domain/job_options'
 
@@ -72,7 +73,7 @@ export default class JobsController {
         { client: trx }
       )
       const tags = await Tag.findOrCreateMany(data.tags ?? [], trx, { forAdvert: true })
-      await created.related('tags').sync(tags.map((tag) => tag.id))
+      await created.related('tags').sync(tagsWithRequirements(tags, data.requirements))
       created.tagsText = tags.map((tag) => tag.name).join(' ')
       await created.save()
       await this.saveQuestions(created, data.questions ?? [], trx)
@@ -113,7 +114,7 @@ export default class JobsController {
       const tags = await Tag.findOrCreateMany(data.tags ?? [], trx, { forAdvert: true })
       job.merge({ ...this.attributes(data), tagsText: tags.map((tag) => tag.name).join(' ') })
       await job.save()
-      await job.related('tags').sync(tags.map((tag) => tag.id))
+      await job.related('tags').sync(tagsWithRequirements(tags, data.requirements))
       await this.saveQuestions(job, data.questions ?? [], trx)
     })
 
@@ -221,7 +222,7 @@ export default class JobsController {
         },
         { client: trx }
       )
-      await created.related('tags').sync(original.tags.map((tag) => tag.id))
+      await created.related('tags').sync(copiedTags(original))
       for (const question of original.questions) {
         await ScreeningQuestion.create(
           {
