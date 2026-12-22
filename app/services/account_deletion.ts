@@ -4,6 +4,8 @@ import logger from '@adonisjs/core/services/logger'
 import User from '#models/user'
 import CompanyMember from '#models/company_member'
 import { deleteCv } from '#services/cv_storage'
+import { inBackground } from '#services/identity/background'
+import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
 
 export class DeletionRefused extends Error {}
 
@@ -15,7 +17,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * Candidates: every application stays as an anonymous row, so the company's
  * counts and history still add up, but the name, contact details, headline,
  * cover letter, answers and CV are removed. Profile, saved jobs and alerts
- * go with the account. Notes and ratings the company wrote are kept; they
+ * go with the account, and so do identity checks, which the provider is
+ * asked to delete as well. Notes and ratings the company wrote are kept; they
  * are the company's records (see the roadmap).
  *
  * Employers: the company stays with its other members. The last owner of a
@@ -58,6 +61,8 @@ export async function deleteAccount(user: User) {
 
       const profile = await trx.from('candidate_profiles').where('user_id', user.id).first()
       if (profile?.cv_path) files.push(profile.cv_path)
+
+      await queueRedactions(trx, user.id)
     }
 
     if (user.isEmployer) {
@@ -85,6 +90,9 @@ export async function deleteAccount(user: User) {
 
     await trx.from('users').where('id', user.id).delete()
   })
+
+  // Not awaited: a provider that is down must not hold up the deletion.
+  if (user.isCandidate) inBackground('delete sessions at the provider', sendRedactions)
 
   for (const key of files) {
     try {

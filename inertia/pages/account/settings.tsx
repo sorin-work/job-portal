@@ -77,7 +77,8 @@ function DeleteAccount(props: { role: string }) {
         <p className="text-sm text-slate-700">
           Your profile, CV, saved jobs and alerts are deleted. Applications you sent stay with the
           companies as anonymous entries: your name, contact details, CV, cover letter and answers
-          are removed from them.
+          are removed from them. If you had your identity checked, we ask the provider to delete
+          your documents.
         </p>
       ) : (
         <p className="text-sm text-slate-700">
