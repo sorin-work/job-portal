@@ -14,8 +14,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  *
  * Candidates: every application stays as an anonymous row, so the company's
  * counts and history still add up, but the name, contact details, headline,
- * cover letter, answers and CV are removed. Profile, saved jobs and alerts
- * go with the account. Notes and ratings the company wrote are kept; they
+ * cover letter, answers, work preferences and CV are removed. Profile, saved
+ * jobs and alerts go with the account. Notes and ratings the company wrote are kept; they
  * are the company's records (see the roadmap).
  *
  * Employers: the company stays with its other members. The last owner of a
@@ -51,6 +51,7 @@ export async function deleteAccount(user: User) {
           cover_letter: null,
           cv_path: null,
           cv_name: null,
+          preferences: null,
           anonymised_at: DateTime.now().toJSDate(),
           updated_at: DateTime.now().toJSDate(),
         })
