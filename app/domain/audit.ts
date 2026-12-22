@@ -44,6 +44,13 @@ export const AUDIT_ACTIONS = {
   'admin.llm_delete': 'removed an AI model',
   'admin.llm_test': 'tested an AI model',
   'admin.llm_assign': 'chose which AI model does what',
+  'admin.skill_test_create': 'added a skill test',
+  'admin.skill_test_update': 'changed a skill test',
+  'admin.skill_question_add': 'added a question to a skill test',
+  'admin.skill_question_update': 'edited a question of a skill test',
+  'admin.skill_question_retire': 'retired a question of a skill test',
+  'admin.skill_question_restore': 'brought back a question of a skill test',
+  'admin.skill_question_import': 'imported questions for a skill test',
 } as const
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS
