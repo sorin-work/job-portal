@@ -1,8 +1,8 @@
-import { BaseMail } from '@adonisjs/mail'
-import type Application from '#models/application'
+import Application from '#models/application'
 import type { ApplicationStatus } from '#models/application'
 import type Company from '#models/company'
 import { absoluteUrl } from '#services/links'
+import { QueuedMail } from '#services/mail_queue'
 
 const subjects: Partial<Record<ApplicationStatus, (job: string, company: string) => string>> = {
   interview: (job, company) => `${company} would like to interview you for ${job}`,
@@ -11,7 +11,8 @@ const subjects: Partial<Record<ApplicationStatus, (job: string, company: string)
   rejected: (job, company) => `Your application for ${job} at ${company}`,
 }
 
-export default class ApplicationStatusNotification extends BaseMail {
+export default class ApplicationStatusNotification extends QueuedMail {
+  readonly queueName = 'application_status'
   subject: string
 
   constructor(
@@ -22,6 +23,24 @@ export default class ApplicationStatusNotification extends BaseMail {
     super()
     const make = subjects[status] ?? ((job: string) => `Update on your application for ${job}`)
     this.subject = make(application.job.title, company.name)
+  }
+
+  get userId() {
+    return this.application.candidateId
+  }
+
+  toQueue() {
+    return { applicationId: this.application.id, status: this.status }
+  }
+
+  static async fromQueue(data: { applicationId: number; status: ApplicationStatus }) {
+    const application = await Application.query()
+      .where('id', data.applicationId)
+      .preload('job', (q) => q.preload('company'))
+      .first()
+    // The address is gone with the account.
+    if (!application?.candidateEmail) return null
+    return new ApplicationStatusNotification(application, application.job.company, data.status)
   }
 
   prepare() {

@@ -1,7 +1,10 @@
-import { BaseMail } from '@adonisjs/mail'
+import Application from '#models/application'
+import { QueuedMail } from '#services/mail_queue'
+import { teamEmails } from '#services/team'
 import { absoluteUrl } from '#services/links'
 
-export default class NewApplicationNotification extends BaseMail {
+export default class NewApplicationNotification extends QueuedMail {
+  readonly queueName = 'new_application'
   subject: string
 
   constructor(
@@ -11,6 +14,21 @@ export default class NewApplicationNotification extends BaseMail {
   ) {
     super()
     this.subject = `New application for ${job.title}`
+  }
+
+  toQueue() {
+    return { applicationId: this.applicationId }
+  }
+
+  static async fromQueue({ applicationId }: { applicationId: number }) {
+    const application = await Application.query()
+      .where('id', applicationId)
+      .whereNull('anonymised_at')
+      .preload('job')
+      .first()
+    const team = application ? await teamEmails(application.job.companyId) : []
+    if (!application || !team.length) return null
+    return new NewApplicationNotification(team, application.job, applicationId)
   }
 
   /**

@@ -1,5 +1,7 @@
-import { BaseMail } from '@adonisjs/mail'
+import Application from '#models/application'
 import { absoluteUrl } from '#services/links'
+import { QueuedMail } from '#services/mail_queue'
+import { teamEmails } from '#services/team'
 
 export type InterviewUpdate = 'finished' | 'unfinished' | 'person'
 
@@ -13,7 +15,8 @@ const SUBJECTS: Record<InterviewUpdate, (job: string) => string> = {
  * News about an interview for the team. Like the email about a new
  * application it names nobody: that stays behind the sign-in.
  */
-export default class InterviewUpdateNotification extends BaseMail {
+export default class InterviewUpdateNotification extends QueuedMail {
+  readonly queueName = 'interview_update'
   subject: string
 
   constructor(
@@ -24,6 +27,22 @@ export default class InterviewUpdateNotification extends BaseMail {
   ) {
     super()
     this.subject = SUBJECTS[event](job)
+  }
+
+  toQueue() {
+    return { applicationId: this.applicationId, event: this.event }
+  }
+
+  static async fromQueue(data: { applicationId: number; event: InterviewUpdate }) {
+    const { applicationId, event } = data
+    const application = await Application.query()
+      .where('id', applicationId)
+      .whereNull('anonymised_at')
+      .preload('job')
+      .first()
+    const team = application ? await teamEmails(application.job.companyId) : []
+    if (!application || !team.length) return null
+    return new InterviewUpdateNotification(team, application.job.title, applicationId, event)
   }
 
   prepare() {

@@ -1,7 +1,12 @@
-import { BaseMail } from '@adonisjs/mail'
+import { DateTime } from 'luxon'
+import Application from '#models/application'
+import Job from '#models/job'
+import { QueuedMail } from '#services/mail_queue'
+import { teamEmails } from '#services/team'
 import { absoluteUrl } from '#services/links'
 
-export default class AdvertEndingNotification extends BaseMail {
+export default class AdvertEndingNotification extends QueuedMail {
+  readonly queueName = 'advert_ending'
   subject: string
 
   constructor(
@@ -10,6 +15,26 @@ export default class AdvertEndingNotification extends BaseMail {
   ) {
     super()
     this.subject = `"${job.title}" ends on ${job.endsOn}`
+  }
+
+  toQueue() {
+    return { jobId: this.job.id }
+  }
+
+  static async fromQueue({ jobId }: { jobId: number }) {
+    const job = await Job.find(jobId)
+    // Closed, hidden or over: then there is nothing to remind of.
+    if (job?.status !== 'published' || job.hiddenAt) return null
+    if (!job.expiresAt || job.expiresAt < DateTime.now()) return null
+    const team = await teamEmails(job.companyId)
+    if (!team.length) return null
+    const applicants = await Application.query().where('job_id', job.id).count('* as total')
+    return new AdvertEndingNotification(team, {
+      id: job.id,
+      title: job.title,
+      endsOn: job.expiresAt.toFormat('d LLLL yyyy'),
+      applicants: Number(applicants[0].$extras.total),
+    })
   }
 
   prepare() {

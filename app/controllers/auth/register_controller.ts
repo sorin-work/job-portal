@@ -38,10 +38,10 @@ export default class RegisterController {
         )
       }
 
+      await mail.sendLater(new VerifyEmailNotification(created), { client: trx })
       return created
     })
 
-    await mail.sendLater(new VerifyEmailNotification(user))
     await auth.use('web').login(user)
     session.flash(
       'success',

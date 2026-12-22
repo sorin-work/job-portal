@@ -167,7 +167,8 @@ export async function acceptRequest(
     await mail.sendLater(
       new ContactAcceptedNotification(
         team.map((member) => member.email),
-        request.job.title
+        request.job.title,
+        request.id
       )
     )
   }

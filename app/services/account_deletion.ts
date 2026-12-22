@@ -6,6 +6,7 @@ import Tag from '#models/tag'
 import CompanyMember from '#models/company_member'
 import { deleteCv } from '#services/cv_storage'
 import { inBackground } from '#services/identity/background'
+import { forgetJobsOf } from '#services/background/queue'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
 
 export class DeletionRefused extends Error {}
@@ -22,7 +23,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * alerts go with the account, and so do the tags that only their skills used,
  * the entry in the talent pool, every contact request with the details a
  * company got through one, and the identity checks, which the provider is
- * asked to delete as well.
+ * asked to delete as well. Emails and other work still waiting for the account
+ * go too.
  * Notes and ratings the company wrote are kept; they are the company's records
  * (see the roadmap).
  *
@@ -111,6 +113,7 @@ export async function deleteAccount(user: User) {
       }
     }
 
+    await forgetJobsOf(user.id, trx)
     await trx.from('users').where('id', user.id).delete()
     await Tag.deleteUnused(skillTags, trx)
   })

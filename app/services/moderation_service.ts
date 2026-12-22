@@ -17,7 +17,7 @@ export async function notifyOwners(company: Company, event: ModerationEvent) {
   await mail.sendLater(
     new ModerationNotification(
       owners.map((owner) => owner.email),
-      company.name,
+      company,
       event
     )
   )

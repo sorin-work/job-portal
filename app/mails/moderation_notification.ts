@@ -1,4 +1,6 @@
-import { BaseMail } from '@adonisjs/mail'
+import Company from '#models/company'
+import { QueuedMail } from '#services/mail_queue'
+import { teamEmails } from '#services/team'
 
 export type ModerationEvent =
   | { kind: 'job_hidden'; job: string; reason: string }
@@ -10,28 +12,42 @@ export type ModerationEvent =
  * Tells a company's owners what a moderator did and why. Sent to every
  * owner, since members may have left.
  */
-export default class ModerationNotification extends BaseMail {
+export default class ModerationNotification extends QueuedMail {
+  readonly queueName = 'moderation'
   subject: string
 
   constructor(
     private to: string[],
-    private company: string,
+    private company: Company,
     private event: ModerationEvent
   ) {
     super()
     this.subject = {
-      job_hidden: `An advert of ${company} was hidden`,
-      job_restored: `An advert of ${company} is visible again`,
-      company_suspended: `${company} is suspended on job-portal`,
-      company_restored: `${company} is no longer suspended`,
+      job_hidden: `An advert of ${company.name} was hidden`,
+      job_restored: `An advert of ${company.name} is visible again`,
+      company_suspended: `${company.name} is suspended on job-portal`,
+      company_restored: `${company.name} is no longer suspended`,
     }[event.kind]
   }
 
+  toQueue() {
+    // The words of that moment: the record may say something else by then.
+    return { companyId: this.company.id, event: this.event }
+  }
+
+  static async fromQueue(data: { companyId: number; event: ModerationEvent }) {
+    const company = await Company.find(data.companyId)
+    const owners = company ? await teamEmails(company.id, 'owner') : []
+    if (!company || !owners.length) return null
+    return new ModerationNotification(owners, company, data.event)
+  }
+
   prepare() {
+    const data = { company: this.company.name, event: this.event }
     this.message
       .to(this.to[0])
       .bcc(this.to.slice(1))
-      .htmlView('emails/moderation', { company: this.company, event: this.event })
-      .textView('emails/moderation_text', { company: this.company, event: this.event })
+      .htmlView('emails/moderation', data)
+      .textView('emails/moderation_text', data)
   }
 }

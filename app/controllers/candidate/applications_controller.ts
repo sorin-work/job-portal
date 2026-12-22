@@ -117,6 +117,13 @@ export default class ApplicationsController {
       return response.redirect().back()
     }
 
+    await application.load('job')
+    const team = await User.query()
+      .whereIn('id', (q) =>
+        q.from('company_members').where('company_id', application.job.companyId).select('user_id')
+      )
+      .select('email')
+
     await db.transaction(async (trx) => {
       const from = application.status
       application.useTransaction(trx)
@@ -132,23 +139,17 @@ export default class ApplicationsController {
         },
         { client: trx }
       )
-    })
-
-    await application.load('job')
-    const team = await User.query()
-      .whereIn('id', (q) =>
-        q.from('company_members').where('company_id', application.job.companyId).select('user_id')
-      )
-      .select('email')
-    if (team.length) {
-      await mail.sendLater(
-        new ApplicationWithdrawnNotification(
-          team.map((member) => member.email),
-          application.job,
-          application.id
+      if (team.length) {
+        await mail.sendLater(
+          new ApplicationWithdrawnNotification(
+            team.map((member) => member.email),
+            application.job,
+            application.id
+          ),
+          { client: trx }
         )
-      )
-    }
+      }
+    })
 
     session.flash(
       'success',
