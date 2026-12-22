@@ -11,6 +11,7 @@ import { readAnswer } from '#domain/cv_answer'
 import { BASIC_FIELDS, isEmpty, type CvSuggestions } from '#domain/cv_import'
 import { untrusted } from '#domain/llm'
 import type { SkillLevel } from '#domain/profile'
+import { defineJob, underway } from '#services/background/queue'
 import { CvUnreadable, readCvText } from '#services/cv_text'
 import { LlmError, LlmUnavailable, completeJson, llmAvailable } from '#services/llm/index'
 import {
@@ -27,15 +28,14 @@ import { educationValidator, experienceValidator, skillValidator } from '#valida
 import { cvAnswerValidator, type CvImportChoice } from '#validators/cv_import'
 
 /**
- * Fills in a profile from the CV: a click starts it, it runs on its own while
- * the page asks how far it is, and what it finds waits in `cv_imports` until
- * the candidate has chosen. Nothing here writes to the profile before that.
+ * Fills in a profile from the CV: a click queues it, a worker reads while the
+ * page asks how far it is, and what it finds waits in `cv_imports` until the
+ * candidate has chosen. Nothing here writes to the profile before that.
  */
 
 /** How long suggestions wait for a decision. */
 const KEEP_DAYS = 7
-const BEAT_SECONDS = 10
-/** Nobody touched the row for this long: the app was stopped in the middle. */
+/** Old enough to ask whether its job is still there. */
 const LOST_SECONDS = 60
 
 const INTERRUPTED = 'Reading your CV was interrupted. Please start it again.'
@@ -74,33 +74,42 @@ export class NoCv extends Error {
 export async function currentCvImport(userId: number): Promise<CvImport | null> {
   const row = await CvImport.findBy('user_id', userId)
   if (!row || row.updatedAt < DateTime.now().minus({ days: KEEP_DAYS })) return null
-  if (isLost(row)) row.merge({ status: 'failed', error: INTERRUPTED, retryable: true })
+  if (await isLost(row)) row.merge({ status: 'failed', error: INTERRUPTED, retryable: true })
   return row
 }
 
-function isLost(row: CvImport) {
-  return row.isRunning && row.updatedAt < DateTime.now().minus({ seconds: LOST_SECONDS })
+const jobKey = (importId: number) => `cv_import:${importId}`
+
+/** Nobody works on it and nobody will: its worker died more than once. */
+async function isLost(row: CvImport) {
+  if (!row.isRunning) return false
+  if (row.updatedAt > DateTime.now().minus({ seconds: LOST_SECONDS })) return false
+  return (await underway(jobKey(row.id))) === null
+}
+
+/** Whether the reading has not begun, because others are being read first. */
+export async function isInLine(row: CvImport) {
+  return row.isRunning && (await underway(jobKey(row.id))) === 'waiting'
 }
 
 /**
- * Starts reading the CV on the profile and comes back at once. While one is
- * being read, another click changes nothing and costs nothing.
+ * Has the CV on the profile read and comes back at once. While one is being
+ * read, another click changes nothing and costs nothing.
  */
 export async function startCvImport(userId: number) {
   if (!(await llmAvailable('cv_import'))) throw new LlmUnavailable()
 
-  const started = await db.transaction(async (trx) => {
+  await db.transaction(async (trx) => {
     // Two clicks at once wait for each other here.
     await lockUser(userId, trx)
     const profile = await CandidateProfile.find(userId, { client: trx })
     if (!profile?.cvPath) throw new NoCv()
     const before = await CvImport.findBy('user_id', userId, { client: trx })
-    if (before?.isRunning && !isLost(before)) return null
+    if (before?.isRunning && !(await isLost(before))) return
     await before?.delete()
     const row = await CvImport.create({ userId, status: 'reading' }, { client: trx })
-    return { id: row.id, cv: profile.cvPath }
+    await cvImportJob.add({ importId: row.id }, { client: trx, userId, key: jobKey(row.id) })
   })
-  if (started) inBackground(run(started.id, started.cv))
 }
 
 /** Forgets the suggestions, and an answer that is still to come. */
@@ -115,25 +124,24 @@ export async function deleteOldCvImports() {
     .delete()
 }
 
-const pending = new Set<Promise<void>>()
-function inBackground(work: Promise<void>) {
-  const tracked = work
-    .catch((error) => logger.error({ err: error }, 'a cv import could not be finished'))
-    .finally(() => pending.delete(tracked))
-  pending.add(tracked)
-}
+/**
+ * What goes wrong while reading is for the candidate to see and to decide
+ * about, so it is written on the import and not tried again. The one more try
+ * is for a worker that died, or a database that was away.
+ */
+export const cvImportJob = defineJob<{ importId: number }>('cv_import', {
+  purpose: 'cv_import',
+  retryAfter: [1],
+  run: ({ importId }) => readFor(importId),
+})
 
-/** For tests: waits until nothing is being read any more. */
-export async function cvImportsSettled() {
-  while (pending.size) await Promise.all(pending)
-}
-
-async function run(id: number, cv: string) {
-  const beat = setInterval(() => {
-    change(id, {}).catch((error) => logger.warn({ err: error }, 'cv import: no sign of life'))
-  }, BEAT_SECONDS * 1000)
+async function readFor(id: number) {
+  const row = await CvImport.find(id)
+  // Gone with the CV or the account, or thrown away by the candidate.
+  const profile = row?.isRunning ? await CandidateProfile.find(row.userId) : null
+  if (!profile?.cvPath) return
   try {
-    const { text, cut } = await readCvText(cv)
+    const { text, cut } = await readCvText(profile.cvPath)
     // Gone when the CV or the account was deleted in the meantime. Then its
     // text goes nowhere.
     if (!(await change(id, { status: 'asking', cut }))) return
@@ -152,8 +160,6 @@ async function run(id: number, cv: string) {
       error: known ? error.message : UNEXPECTED,
       retryable: error instanceof LlmError ? error.retryable : !known,
     })
-  } finally {
-    clearInterval(beat)
   }
 }
 

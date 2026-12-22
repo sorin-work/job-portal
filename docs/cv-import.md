@@ -8,8 +8,10 @@ hidden and its routes refuse.
 
 ## What happens
 
-1. `POST /profile/cv-import` adds a row to `cv_imports` and answers at once.
-   The work goes on in the same process, outside any transaction.
+1. `POST /profile/cv-import` adds a row to `cv_imports` and a job, and answers
+   at once. A worker does the rest, outside any transaction
+   ([background-jobs.md](background-jobs.md)). While other CVs are read first,
+   the page says that this one waits for its turn.
 2. The text is taken out of the PDF on our side. A file without text, such as
    a scan, ends here and is never sent to a model.
 3. Lines about age, nationality, gender, family and faith are taken out, and
@@ -22,8 +24,10 @@ hidden and its routes refuse.
 A second click while a CV is being read changes nothing and costs nothing.
 Starting needs a confirmed email and is limited to ten times a day.
 
-If the app stops in the middle, nobody touches the row any more; after a
-minute the page says that it was interrupted and offers to start again.
+If the worker stops in the middle, another one starts over within two minutes.
+If that fails as well, the page says that it was interrupted and offers to
+start again. An error of the model is shown at once and not tried again by
+itself: the candidate is waiting and can decide.
 
 ## Reading a PDF
 

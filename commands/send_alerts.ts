@@ -12,6 +12,6 @@ export default class SendAlerts extends BaseCommand {
   async run() {
     const { sendDueAlerts } = await import('#services/alert_service')
     const sent = await sendDueAlerts()
-    this.logger.info(`${sent} alert emails sent`)
+    this.logger.info(`${sent} alert emails queued`)
   }
 }

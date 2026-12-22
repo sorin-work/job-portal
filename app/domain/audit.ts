@@ -55,6 +55,7 @@ export const AUDIT_ACTIONS = {
   'admin.skill_question_retire': 'retired a question of a skill test',
   'admin.skill_question_restore': 'brought back a question of a skill test',
   'admin.skill_question_import': 'imported questions for a skill test',
+  'admin.background_retry': 'had failed background work tried again',
 } as const
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS

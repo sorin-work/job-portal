@@ -5,6 +5,7 @@ import {
   blockOf,
   findGeneralScorecard,
   findScorecard,
+  isAskedFor,
   isCurrent,
   isRunning,
   problemOf,
@@ -40,7 +41,7 @@ async function presentScorecard(found: Awaited<ReturnType<typeof findScorecard>>
     block,
     modelAvailable: available,
     card: isCurrent(card, interview) ? 'current' : card?.topics ? 'old' : 'none',
-    running: isRunning(card),
+    running: isRunning(card) || (await isAskedFor(interview)),
     tries: triesOf(card, interview),
   })
   if (!status) return null

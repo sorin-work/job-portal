@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
 import logger from '@adonisjs/core/services/logger'
 import Job from '#models/job'
@@ -25,10 +26,10 @@ export async function newJobsFor(alert: JobAlert) {
 }
 
 /**
- * Sends the alerts that are due. An alert without new jobs sends nothing
- * but still counts as sent, so the next run looks at a fresh window. Runs
- * one alert at a time; with many thousands of alerts this wants batching
- * and a queue (see the roadmap).
+ * Queues the emails of the alerts that are due. An alert without new jobs
+ * sends nothing but still counts as sent, so the next run looks at a fresh
+ * window. Runs one alert at a time; with many thousands of alerts this wants
+ * batching (see the roadmap).
  */
 export async function sendDueAlerts(now = DateTime.now()) {
   const alerts = await JobAlert.query()
@@ -40,12 +41,21 @@ export async function sendDueAlerts(now = DateTime.now()) {
     if (!isDue(alert.frequency, alert.lastSentAt, now)) continue
     try {
       const { jobs, more } = await newJobsFor(alert)
-      if (jobs.length) {
-        await mail.send(new JobAlertDigest(alert, alert.user.email, jobs, more))
-        sent++
-      }
-      alert.lastSentAt = now
-      await alert.save()
+      // The window moves with the email, or neither does. Whoever comes second
+      // here, such as another scheduler, finds that it has moved.
+      const queued = await db.transaction(async (trx) => {
+        const row = await trx.from('job_alerts').where('id', alert.id).forUpdate().first()
+        const lastSentAt = row?.last_sent_at ? DateTime.fromJSDate(row.last_sent_at) : null
+        if (!row || !isDue(alert.frequency, lastSentAt, now)) return false
+        if (jobs.length) {
+          await mail.sendLater(new JobAlertDigest(alert, alert.user.email, jobs, more), {
+            client: trx,
+          })
+        }
+        await trx.from('job_alerts').where('id', alert.id).update({ last_sent_at: now.toJSDate() })
+        return jobs.length > 0
+      })
+      if (queued) sent++
     } catch (error) {
       logger.error({ err: error, alertId: alert.id }, 'job alert failed')
     }

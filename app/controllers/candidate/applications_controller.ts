@@ -118,6 +118,9 @@ export default class ApplicationsController {
       return response.redirect().back()
     }
 
+    await application.load('job')
+    const team = await mailAddressesOf(application.job.companyId, 'applications')
+
     await db.transaction(async (trx) => {
       const from = application.status
       application.useTransaction(trx)
@@ -133,15 +136,13 @@ export default class ApplicationsController {
         },
         { client: trx }
       )
+      if (team.length) {
+        await mail.sendLater(
+          new ApplicationWithdrawnNotification(team, application.job, application.id),
+          { client: trx }
+        )
+      }
     })
-
-    await application.load('job')
-    const team = await mailAddressesOf(application.job.companyId, 'applications')
-    if (team.length) {
-      await mail.sendLater(
-        new ApplicationWithdrawnNotification(team, application.job, application.id)
-      )
-    }
 
     session.flash(
       'success',

@@ -187,7 +187,9 @@ export async function acceptRequest(user: User, id: number, yes: Yes) {
   } else {
     const team = await mailAddressesOf(request.companyId, 'contacts')
     if (team.length) {
-      await mail.sendLater(new ContactAcceptedNotification(team, request.job.title, request.kind))
+      await mail.sendLater(
+        new ContactAcceptedNotification(team, request.job.title, request.id, request.kind)
+      )
     }
   }
   return { request, isNew, interview: await startInterview(request, isNew) }

@@ -77,6 +77,15 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   /*
   |----------------------------------------------------------
+  | Background jobs: whether the web process works on them, and how
+  | many may ask one connection of a language model at once
+  |----------------------------------------------------------
+  */
+  WORKER_IN_WEB: Env.schema.boolean.optional(),
+  LLM_PARALLEL: Env.schema.number.optional(),
+
+  /*
+  |----------------------------------------------------------
   | Identity checks: off without a provider. The names are in
   | app/services/identity/registry.ts
   |----------------------------------------------------------

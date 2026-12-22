@@ -22,6 +22,7 @@ export async function moveApplication(
   actor: User,
   company: Company
 ) {
+  await application.load('job')
   const from = await db.transaction(async (trx) => {
     const row = await trx
       .from('applications')
@@ -41,13 +42,15 @@ export async function moveApplication(
       { applicationId: application.id, fromStatus: current, toStatus: to, changedById: actor.id },
       { client: trx }
     )
+    // Together with the move: nobody is rejected without being told.
+    if (notifiesCandidate(current, to) && application.candidateEmail && !application.anonymisedAt) {
+      await mail.sendLater(new ApplicationStatusNotification(application, company, to), {
+        client: trx,
+      })
+    }
     return current
   })
 
   application.status = to
-  if (notifiesCandidate(from, to) && application.candidateEmail && !application.anonymisedAt) {
-    await application.load('job')
-    await mail.sendLater(new ApplicationStatusNotification(application, company, to))
-  }
   return from
 }

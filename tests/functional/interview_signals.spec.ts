@@ -9,12 +9,18 @@ import InterviewGuide from '#models/interview_guide'
 import InterviewMessage from '#models/interview_message'
 import type User from '#models/user'
 import { interviewTranscript } from '#services/interview_service'
-import { scoreFinishedInterviews } from '#services/scorecard_service'
 import { deleteAccount } from '#services/account_deletion'
 import { setLlmStandIn } from '#services/llm/index'
 import { INTERVIEW_TERMS } from '#domain/interview'
 import type { AnswerSignals } from '#domain/interview_signals'
-import { createApplication, createCompany, createJob, createUser, fakeLlm } from '#tests/helpers'
+import {
+  createApplication,
+  createCompany,
+  createJob,
+  createUser,
+  fakeLlm,
+  scoreFinishedInterviews,
+} from '#tests/helpers'
 
 const ANSWER = 'I built the booking service with two colleagues and ran it for three years.'
 const SENT = { firstTextSeconds: 7, pastedCharacters: 61, timesAway: 23 }

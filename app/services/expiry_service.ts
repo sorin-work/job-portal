@@ -43,17 +43,24 @@ export async function remindEndingJobs(now = DateTime.now()) {
       .where('job_id', job.id)
       .count('* as total')
       .first()
-    if (team.length) {
+    await db.transaction(async (trx) => {
+      const claimed = await trx
+        .from('jobs')
+        .where('id', job.id)
+        .whereNull('reminder_sent_at')
+        .update({ reminder_sent_at: now.toJSDate() }, ['id'])
+      // Another scheduler was faster.
+      if (!claimed.length || !team.length) return
       await mail.sendLater(
         new AdvertEndingNotification(team, {
           id: job.id,
           title: job.title,
           endsOn: DateTime.fromJSDate(job.expires_at).toFormat('d LLLL yyyy'),
           applicants: Number(applicants?.total ?? 0),
-        })
+        }),
+        { client: trx }
       )
-    }
-    await db.from('jobs').where('id', job.id).update({ reminder_sent_at: now.toJSDate() })
+    })
   }
   return jobs.length
 }

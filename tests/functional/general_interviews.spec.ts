@@ -19,11 +19,17 @@ import { attachTo } from '#services/general_interview_service'
 import { closeOverdueInterviews } from '#services/interview_service'
 import { LlmFailed } from '#services/llm/index'
 import { addSkill } from '#services/profile_service'
-import { scoreFinishedInterviews } from '#services/scorecard_service'
 import { saveTalentSettings, switchOn } from '#services/talent_service'
 import { INTERVIEW_TERMS, TERMS_WITH_GENERAL } from '#domain/interview'
 import type { GeneralField } from '#domain/general_interview'
-import { createApplication, createCompany, createJob, createUser, fakeLlm } from '#tests/helpers'
+import {
+  createApplication,
+  createCompany,
+  createJob,
+  createUser,
+  fakeLlm,
+  scoreFinishedInterviews,
+} from '#tests/helpers'
 
 const content = {
   introduction: null,
