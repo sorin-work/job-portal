@@ -1,0 +1,19 @@
+@component('components/email_layout')
+  @if(event === 'finished')
+    <p>An applicant finished the interview for <strong>{{ job }}</strong>. You can read it now.</p>
+  @elseif(event === 'person')
+    <p>
+      An applicant for
+      <strong>{{ job }}</strong>
+      would rather talk to a person than take the written interview. That says nothing about how well they fit; please get in touch with them.
+    </p>
+  @else
+    <p>
+      An interview for
+      <strong>{{ job }}</strong>
+      stopped before it was complete. You can read what is there and let the applicant continue.
+    </p>
+  @end
+
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Open the application</a></p>
+@end
