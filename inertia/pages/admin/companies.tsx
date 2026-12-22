@@ -1,15 +1,17 @@
-import { router } from '@inertiajs/react'
+import { Link, router } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import AdminNav from '~/components/admin_nav'
 import Pagination from '~/components/pagination'
 import { Button, Card, TextInput } from '~/components/ui'
+import { HouseMark } from '~/components/house'
 import { askReason } from '~/components/reason_prompt'
 
 type Row = {
   id: number
   name: string
   slug: string
+  isHouse: boolean
   suspended: boolean
   suspendedReason: string | null
   publishedJobs: number
@@ -60,6 +62,7 @@ export default function AdminCompanies(props: Props) {
               <tr key={company.id}>
                 <td className="px-4 py-3">
                   <span className="font-medium">{company.name}</span>
+                  <HouseMark company={company} />
                   {company.suspended ? (
                     <span className="block text-xs text-red-700">
                       Suspended: {company.suspendedReason}
@@ -67,9 +70,16 @@ export default function AdminCompanies(props: Props) {
                   ) : null}
                 </td>
                 <td className="px-4 py-3">{company.publishedJobs}</td>
-                <td className="px-4 py-3">{company.members}</td>
+                <td className="px-4 py-3">
+                  {company.members}
+                  {company.isHouse ? ' and all admins' : ''}
+                </td>
                 <td className="px-4 py-3 text-right">
-                  {company.suspended ? (
+                  {company.isHouse ? (
+                    <Link href="/admin/house" className="text-brand-700 hover:underline">
+                      Settings
+                    </Link>
+                  ) : company.suspended ? (
                     <Button
                       type="button"
                       variant="secondary"

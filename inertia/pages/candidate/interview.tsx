@@ -4,6 +4,7 @@ import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card } from '~/components/ui'
 import InterviewQuestion, { EarlierAnswers, drafts } from '~/components/interview_question'
 import { PostFailed, postJson } from '~/lib/post_json'
+import { companyWithClient } from '@domain/house'
 import {
   INTERVIEW_BLOCKS,
   INTERVIEW_TERMS,
@@ -20,7 +21,7 @@ type InterviewProps = {
   block: InterviewBlock | null
   expired: boolean
   expiresAt: string
-  job: { title: string; company: string; path: string }
+  job: { title: string; company: string; client: string | null; path: string }
   introduction: string | null
   topics: string[]
   minutes: number
@@ -381,7 +382,7 @@ export default function CandidateInterview({ interview }: { interview: Interview
         Your application
       </Link>
       <h1 className="text-2xl font-semibold">Written interview: {job.title}</h1>
-      <p className="mb-6 text-slate-600">{job.company}</p>
+      <p className="mb-6 text-slate-600">{companyWithClient(job.company, job.client)}</p>
 
       {interview.status === 'invited' && interview.expired ? (
         <Card>

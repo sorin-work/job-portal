@@ -9,12 +9,14 @@ import {
   type Seniority,
 } from '@domain/job_options'
 import { tagSlug } from '@domain/slug'
+import { ClientLine, HouseMark } from '~/components/house'
 
 export type JobCardData = {
   id: number
   title: string
   path: string
-  company: { name: string; slug: string }
+  company: { name: string; slug: string; isHouse: boolean }
+  client: string | null
   location: string | null
   remotePolicy: RemotePolicy
   employmentType: EmploymentType
@@ -62,6 +64,8 @@ export default function JobCard(props: { job: JobCardData; children?: ReactNode 
             >
               {job.company.name}
             </Link>
+            <HouseMark company={job.company} />
+            <ClientLine client={job.client} />
           </div>
         </div>
         <span className="text-xs whitespace-nowrap text-slate-500">

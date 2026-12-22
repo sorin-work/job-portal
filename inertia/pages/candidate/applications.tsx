@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
 import { Card } from '~/components/ui'
 import StatusBadge from '~/components/status_badge'
+import { companyWithClient } from '@domain/house'
 import { STAGE_LABELS } from '@domain/pipeline'
 
 type Row = {
@@ -9,7 +10,7 @@ type Row = {
   status: keyof typeof STAGE_LABELS
   createdAt: string
   interviewId: number | null
-  job: { title: string; path: string; company: string; isOpen: boolean }
+  job: { title: string; path: string; company: string; client: string | null; isOpen: boolean }
 }
 
 export default function MyApplications(props: { applications: Row[] }) {
@@ -39,7 +40,7 @@ export default function MyApplications(props: { applications: Row[] }) {
                     {application.job.title}
                   </Link>
                   <p className="text-sm text-slate-600">
-                    {application.job.company} · applied{' '}
+                    {companyWithClient(application.job.company, application.job.client)} · applied{' '}
                     {new Date(application.createdAt).toLocaleDateString()}
                   </p>
                   {application.interviewId ? (

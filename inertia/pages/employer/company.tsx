@@ -1,6 +1,7 @@
 import { router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import { AdminsAreOwners } from '~/components/house'
 import { Button, Card, Field, Select, TextArea, TextInput } from '~/components/ui'
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
     website: string | null
     location: string | null
     about: string | null
+    isHouse: boolean
   }
   canManage: boolean
   members: Array<{ id: number; role: string; fullName: string; email: string; isYou: boolean }>
@@ -100,6 +102,7 @@ export default function CompanyPage(props: Props) {
 
         <Card>
           <h2 className="mb-4 text-lg font-semibold">Team</h2>
+          {props.company.isHouse ? <AdminsAreOwners /> : null}
           <ul className="divide-y divide-slate-100 text-sm">
             {props.members.map((member) => (
               <li key={member.id} className="flex items-center justify-between py-2">

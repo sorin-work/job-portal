@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
 import { Button, Card, cx } from '~/components/ui'
+import { ClientLine } from '~/components/house'
 import StatusBadge from '~/components/status_badge'
 import { REMOTE_POLICIES, type RemotePolicy } from '@domain/job_options'
 
@@ -11,6 +12,7 @@ type Row = {
   title: string
   status: string
   location: string | null
+  client: string | null
   remotePolicy: RemotePolicy
   publishedAt: string | null
   expiresAt: string | null
@@ -94,6 +96,7 @@ export default function EmployerJobs(props: {
                     >
                       {job.title}
                     </Link>
+                    <ClientLine client={job.client} />
                     <span className="block text-slate-500">
                       {[job.location, REMOTE_POLICIES[job.remotePolicy]]
                         .filter(Boolean)

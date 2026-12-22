@@ -7,6 +7,7 @@ const links = [
   { href: '/admin/users', label: 'Accounts' },
   { href: '/admin/llm', label: 'AI models' },
   { href: '/admin/audit', label: 'Audit log' },
+  { href: '/admin/house', label: 'Our own company' },
 ]
 
 export default function AdminNav() {

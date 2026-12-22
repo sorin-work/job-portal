@@ -1,8 +1,11 @@
+import { ADMIN_HATS, type AdminHat } from '@domain/audit'
+
 export type AuditEntry = {
   id: number
   at: string
   actor: string
   actorRole: string | null
+  hat: AdminHat | null
   action: string
   description: string
   subject: string | null
@@ -37,7 +40,12 @@ export default function AuditTable(props: { entries: AuditEntry[]; showCompany?:
             <td className="px-4 py-2 whitespace-nowrap text-slate-600">
               {new Date(entry.at).toLocaleString()}
             </td>
-            <td className="px-4 py-2">{entry.actor}</td>
+            <td className="px-4 py-2">
+              {entry.actor}
+              {entry.hat ? (
+                <span className="block text-xs text-slate-500">{ADMIN_HATS[entry.hat]}</span>
+              ) : null}
+            </td>
             <td className="px-4 py-2">
               {entry.description}
               {entry.subject ? (

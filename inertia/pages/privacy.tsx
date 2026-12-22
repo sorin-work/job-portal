@@ -1,4 +1,5 @@
 import AppLayout from '~/layouts/app_layout'
+import { HOUSE_MARK } from '@domain/house'
 
 export default function Privacy() {
   return (
@@ -55,6 +56,15 @@ export default function Privacy() {
             experience, education, CV, cover letter and answers, and the availability and work
             preferences you leave in the form. That copy stays the same if you edit your profile
             later.
+          </li>
+          <li>
+            Some adverts may be from whoever runs this site. They carry the mark "{HOUSE_MARK}" next
+            to the company. The admins of this site read those applications, with the CV, answers
+            and everything else that a company sees, and so do colleagues they invited to work on
+            these adverts. While such an advert is open, they can also search the candidates who
+            switched that on, like any other company. If the advert is for a client, the client has
+            no account and sees nothing here. In the app admins cannot open an application to any
+            other company.
           </li>
           <li>
             Your minimum pay is private unless you choose to share it. While it is private it is not
@@ -124,7 +134,10 @@ export default function Privacy() {
             recorded in the activity log, with the email of who did it. So is every profile opened
             in the talent pool, with a random code instead of a name.
           </li>
-          <li>CV links work for ten minutes and only for members of the company.</li>
+          <li>
+            CV links work for ten minutes and only for members of the company; for our own adverts
+            that includes the admins of this site.
+          </li>
           <li>
             If this site has an AI model set up and you ask it to draft or check an advert, your
             notes and the company name, or the advert's text, go to whoever runs that model. That

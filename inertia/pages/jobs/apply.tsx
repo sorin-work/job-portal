@@ -1,6 +1,7 @@
 import { Link, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import { ClientLine, HouseReaders } from '~/components/house'
 import { Button, Card, Field, TextArea } from '~/components/ui'
 import {
   ApplicationPreferences,
@@ -19,6 +20,8 @@ type Props = {
     title: string
     path: string
     company: string
+    isHouse: boolean
+    client: string | null
     salary: SalaryRange
     questions: Question[]
   }
@@ -67,7 +70,10 @@ export default function Apply(props: Props) {
         Back to the advert
       </Link>
       <h1 className="mb-1 text-2xl font-semibold">Apply for {job.title}</h1>
-      <p className="mb-6 text-slate-600">{job.company}</p>
+      <div className="mb-6">
+        <p className="text-slate-600">{job.company}</p>
+        <ClientLine client={job.client} />
+      </div>
 
       {profileComplete ? null : (
         <p className="mb-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -194,6 +200,7 @@ export default function Apply(props: Props) {
             ? ' They also see if your identity is verified, but not if a check failed.'
             : null}
         </p>
+        <HouseReaders company={job.company} isHouse={job.isHouse} />
         <Button disabled={form.processing}>Send application</Button>
       </form>
     </AppLayout>

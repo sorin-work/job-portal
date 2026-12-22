@@ -2,6 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card } from '~/components/ui'
+import { ClientNote, HouseMark } from '~/components/house'
 import StatusBadge from '~/components/status_badge'
 import type { CandidateRequest } from '~/pages/candidate/contact_requests'
 import { CONTACT_LABELS } from '@domain/contact_requests'
@@ -89,6 +90,7 @@ export default function ContactRequestPage(props: Props) {
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold break-words">
           {request.company.name} would like to talk
+          <HouseMark company={request.company} />
         </h1>
         <StatusBadge status={request.status} label={CONTACT_LABELS[request.status]} />
       </div>
@@ -108,6 +110,7 @@ export default function ContactRequestPage(props: Props) {
               ? `, open until ${new Date(request.expiresAt).toLocaleDateString()}`
               : ''}
           </p>
+          <ClientNote company={request.company.name} client={request.job.client} />
           <p className="mt-3 text-sm break-words whitespace-pre-line text-slate-800">
             {request.message}
           </p>

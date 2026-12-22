@@ -10,8 +10,8 @@ export type CandidateRequest = {
   createdAt: string
   expiresAt: string
   message: string
-  company: { name: string; slug: string }
-  job: { title: string; path: string | null; isOpen: boolean }
+  company: { name: string; slug: string; isHouse: boolean }
+  job: { title: string; client: string | null; path: string | null; isOpen: boolean }
   shared: {
     name: string
     email: string
