@@ -1,0 +1,61 @@
+import { DateTime } from 'luxon'
+import { BaseModel, belongsTo, column, hasMany } from '@adonisjs/lucid/orm'
+import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
+import Interview from '#models/interview'
+import InterviewScoreCorrection from '#models/interview_score_correction'
+import type { TopicScore } from '#domain/scorecard'
+
+export default class InterviewScorecard extends BaseModel {
+  @column({ isPrimary: true })
+  declare id: number
+
+  @column()
+  declare interviewId: number
+
+  /** Null until the first card is made. */
+  @column({ prepare: (value) => (value ? JSON.stringify(value) : null) })
+  declare topics: TopicScore[] | null
+
+  /** The end of the interview that the topics are about. */
+  @column.dateTime()
+  declare interviewFinishedAt: DateTime | null
+
+  @column.dateTime()
+  declare scoredAt: DateTime | null
+
+  @column()
+  declare connectionName: string | null
+
+  @column()
+  declare model: string | null
+
+  @column({ serializeAs: null })
+  declare runToken: string | null
+
+  @column.dateTime({ serializeAs: null })
+  declare runAliveAt: DateTime | null
+
+  @column()
+  declare tries: number
+
+  @column.dateTime()
+  declare triesFor: DateTime | null
+
+  @column.dateTime()
+  declare nextTryAt: DateTime | null
+
+  @column()
+  declare problem: string | null
+
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+
+  @belongsTo(() => Interview)
+  declare interview: BelongsTo<typeof Interview>
+
+  @hasMany(() => InterviewScoreCorrection, { foreignKey: 'scorecardId' })
+  declare corrections: HasMany<typeof InterviewScoreCorrection>
+}

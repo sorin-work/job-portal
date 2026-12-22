@@ -310,8 +310,11 @@ function refuseIfBlocked(block: InterviewBlock | null) {
   if (block) throw new InterviewRefused(INTERVIEW_BLOCKS[block])
 }
 
-/** The consent. The clock starts with the first question, not here. */
-export async function start(interview: Interview) {
+/**
+ * The consent, to the version of the explanation that was on the page. The
+ * clock starts with the first question, not here.
+ */
+export async function start(interview: Interview, termsVersion: number) {
   if (interview.status !== 'invited') return
   refuseIfBlocked(await blockOf(interview))
   const guide = await InterviewGuide.findByOrFail('jobId', interview.application.jobId)
@@ -324,6 +327,7 @@ export async function start(interview: Interview) {
     row.status = 'active'
     row.guide = guide.copy()
     row.consentedAt = now
+    row.termsVersion = termsVersion
     row.startedAt = now
     row.expiresAt = now.plus({ hours: ABANDONED_AFTER_HOURS, minutes: guide.minutes })
   })

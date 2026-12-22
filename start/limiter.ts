@@ -91,3 +91,19 @@ export const throttleInterviewTrial = limiter.define('interview-trial', (ctx) =>
       error.setMessage('That was a lot of trial questions. Try again in an hour.')
     })
 })
+
+/**
+ * Scoring asks the model once per topic and goes on after the request, so a
+ * row of clicks would keep a small model busy for hours.
+ */
+export const throttleScoring = limiter.define('scoring', (ctx) => {
+  return limiter
+    .allowRequests(30)
+    .every('1 hour')
+    .usingKey(`scoring:${ctx.auth.user?.id ?? ctx.request.ip()}`)
+    .limitExceeded((error) => {
+      error.setMessage(
+        'That was a lot of scoring. Finished interviews are also scored by themselves.'
+      )
+    })
+})
