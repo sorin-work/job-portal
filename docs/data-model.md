@@ -30,7 +30,9 @@ All tables live in one PostgreSQL database. Migrations are in
   `published_at`, `expires_at`, `closed_at`.
 - `search_vector`: a generated `tsvector` column over title, tags, location
   and description, with a GIN index. `tags_text` holds the tag names for it.
-- `tags` and `job_tags`: tags shared by all companies, matched by slug.
+- `tags` and `job_tags`: tags shared by all companies, matched by slug. The
+  skills on profiles use the same table, so a tag is public only while an
+  open advert has it (the `listed` scope of the model).
 
 A job's public address is `/jobs/<id>-<slug>`. The id is what counts; an
 old slug redirects to the current one.
@@ -40,10 +42,13 @@ old slug redirects to the current one.
 - `candidate_profiles`: one row per candidate (`user_id` is the key):
   headline, location, phone, summary and the stored CV (`cv_path`, the
   original `cv_name`, `cv_size`).
+- `candidate_skills`, `candidate_experiences`, `candidate_educations`: the
+  structured profile, see [structured-profile.md](structured-profile.md).
 - `screening_questions`: up to ten per advert, `text` or `yes_no`, in
   `position` order.
 - `applications`: one per candidate and advert (unique on both). A copy of
-  the candidate's name, email, phone and headline, the cover letter and the
+  the candidate's name, email, phone and headline, of the structured profile
+  (`profile_snapshot`, JSON with a version), the cover letter and the
   path of its own CV copy. `status` is one of `new`, `reviewing`,
   `interview`, `offer`, `hired`, `rejected`, `withdrawn`. `candidate_id`
   becomes null and `anonymised_at` is set when the candidate deletes their
@@ -72,8 +77,9 @@ old slug redirects to the current one.
 
 ## Deleting an account
 
-Foreign keys decide most of it: a deleted user's profile, saved jobs, alerts,
-tokens, memberships and ratings are deleted with the row (`CASCADE`), while
+Foreign keys decide most of it: a deleted user's profile, skills, experience,
+education, saved jobs, alerts, tokens, memberships and ratings are deleted with the row (`CASCADE`), while
 adverts, notes, history and audit entries keep their row with a null user
 (`SET NULL`). Applications are anonymised by `deleteAccount` in
-`app/services/account_deletion.ts` before the user row goes.
+`app/services/account_deletion.ts` before the user row goes. It also deletes
+tags that only the skills of this user had.
