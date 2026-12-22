@@ -96,6 +96,15 @@ export default function Privacy() {
             and phone number are taken out of your answers wherever the program recognises them.
           </li>
           <li>
+            A company can send you a coding exercise. You read what it involves and have to agree
+            before it starts, and you can say that you would rather show your work in another way.
+            Your code is saved while you write, and so is every run with the code as it was then,
+            its time and its results. The company's team reads all of that when the exercise is
+            over; you can read your code there as well. If there are tests that you cannot see, you
+            are told so. The code runs in a separate program on this site's side that has no
+            network. No result decides about your application.
+          </li>
+          <li>
             You can withdraw an application at any time before a decision. The company sees that you
             withdrew.
           </li>
@@ -111,10 +120,10 @@ export default function Privacy() {
             Deleting your account removes your profile, work preferences, CV files, saved jobs,
             alerts and contact requests, with what you shared through them, and removes your
             details, the copy of your profile, CV, cover letter, answers, interviews with their
-            scores, and preferences from every application. The company keeps only that an anonymous
-            application existed and how far it went. If you had your identity checked, we also ask
-            the provider to delete what it collected, and keep the number of that check until the
-            provider confirms.
+            scores, coding exercises with every run, and preferences from every application. The
+            company keeps only that an anonymous application existed and how far it went. If you had
+            your identity checked, we also ask the provider to delete what it collected, and keep
+            the number of that check until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>
@@ -135,7 +144,8 @@ export default function Privacy() {
         <p>
           One session cookie keeps you signed in and one cookie protects forms against cross-site
           requests. There are no tracking or advertising cookies. While you write an answer in an
-          interview, the unsent text is kept in your browser until it is sent.
+          interview, the unsent text is kept in your browser until it is sent. The same goes for the
+          code of a coding exercise, until the exercise is over and you have seen its page.
         </p>
       </article>
     </AppLayout>

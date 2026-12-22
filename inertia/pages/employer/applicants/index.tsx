@@ -4,6 +4,7 @@ import { Card, Select, cx } from '~/components/ui'
 import Pagination from '~/components/pagination'
 import { router } from '@inertiajs/react'
 import StatusBadge from '~/components/status_badge'
+import { ExerciseSetupLink } from '~/components/exercise_card'
 import { AvailabilityFilters, AvailabilityNote } from '~/components/work_preferences'
 import {
   MatchLine,
@@ -32,6 +33,7 @@ type Row = {
 type Props = {
   job: { id: number; title: string; status: string; path: string }
   interviewsAvailable: boolean
+  exercisesAvailable: boolean
   stage: string | null
   sort: ApplicantSort
   q: string
@@ -98,7 +100,7 @@ export default function Applicants(props: Props) {
             </Link>{' '}
           </>
         ) : null}
-        ·{' '}
+        <ExerciseSetupLink jobId={props.job.id} available={props.exercisesAvailable} />·{' '}
         <a
           href={`/employer/jobs/${props.job.id}/applicants.csv`}
           className="text-brand-700 hover:underline"

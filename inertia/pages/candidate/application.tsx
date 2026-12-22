@@ -3,6 +3,7 @@ import AppLayout from '~/layouts/app_layout'
 import { Button, Card } from '~/components/ui'
 import ProfileCopy, { type ProfileCopyData } from '~/components/profile_copy'
 import StatusBadge from '~/components/status_badge'
+import { ExerciseNote, type ExerciseLink } from '~/components/exercise_card'
 import { PreferenceList } from '~/components/work_preferences'
 import type { SharedPreferences } from '@domain/availability'
 
@@ -27,6 +28,7 @@ type Props = {
     expired: boolean
     expiresAt: string
   } | null
+  exercise: ExerciseLink
 }
 
 function InterviewNote(props: { interview: NonNullable<Props['interview']>; closed: boolean }) {
@@ -51,7 +53,7 @@ function InterviewNote(props: { interview: NonNullable<Props['interview']>; clos
   )
 }
 
-export default function CandidateApplication({ application, interview }: Props) {
+export default function CandidateApplication({ application, interview, exercise }: Props) {
   return (
     <AppLayout title={`Application: ${application.job.title}`}>
       <Link href="/applications" className="text-sm text-brand-700 hover:underline">
@@ -116,6 +118,7 @@ export default function CandidateApplication({ application, interview }: Props) 
           {interview ? (
             <InterviewNote interview={interview} closed={!application.canWithdraw} />
           ) : null}
+          <ExerciseNote exercise={exercise} closed={!application.canWithdraw} />
           <Card>
             <h2 className="mb-3 font-semibold">Progress</h2>
             <ol className="space-y-2 text-sm">
