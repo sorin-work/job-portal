@@ -30,7 +30,8 @@ const shieldConfig = defineConfig({
    */
   csrf: {
     enabled: true,
-    exceptRoutes: [],
+    // Providers cannot send a token; this route checks their signature.
+    exceptRoutes: ['/webhooks/identity/:provider'],
     enableXsrfCookie: true,
     methods: ['POST', 'PUT', 'PATCH', 'DELETE'],
   },

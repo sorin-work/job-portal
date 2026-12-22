@@ -65,3 +65,30 @@ export const throttleReport = limiter.define('report', (ctx) => {
       error.setMessage('Too many reports in a short time. Try again later.')
     })
 })
+
+/**
+ * Every identity check costs money at the provider. Five starts a day leave
+ * room for a blurry photo or two.
+ */
+export const throttleIdentityStart = limiter.define('identity_start', (ctx) => {
+  return limiter
+    .allowRequests(5)
+    .every('1 day')
+    .usingKey(`identity_start:${ctx.auth.user?.id ?? ctx.request.ip()}`)
+    .limitExceeded((error) => {
+      error.setMessage('You have started this a few times today. Try again tomorrow.')
+    })
+})
+
+/**
+ * Asking how a check is doing is free, but it is a call to someone else.
+ */
+export const throttleIdentityRefresh = limiter.define('identity_refresh', (ctx) => {
+  return limiter
+    .allowRequests(30)
+    .every('1 hour')
+    .usingKey(`identity_refresh:${ctx.auth.user?.id ?? ctx.request.ip()}`)
+    .limitExceeded((error) => {
+      error.setMessage('That is a lot of checking. Wait a little and try again.')
+    })
+})

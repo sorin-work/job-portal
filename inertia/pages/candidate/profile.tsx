@@ -2,10 +2,12 @@ import { router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Button, Card, Field, TextArea, TextInput } from '~/components/ui'
+import IdentityCard, { type Identity } from '~/components/identity_card'
 
 type Props = {
   profile: { fullName: string; headline: string; location: string; phone: string; summary: string }
   cv: { name: string; size: number; uploadedAt: string | null; url: string } | null
+  identity: Identity | null
 }
 
 function CvCard(props: { cv: Props['cv'] }) {
@@ -145,6 +147,7 @@ export default function ProfilePage(props: Props) {
         </form>
       </Card>
       <CvCard cv={props.cv} />
+      <IdentityCard identity={props.identity} />
     </AppLayout>
   )
 }

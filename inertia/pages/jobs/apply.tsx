@@ -9,9 +9,11 @@ type Props = {
   job: { id: number; title: string; path: string; company: string; questions: Question[] }
   profileCv: { name: string; url: string } | null
   profileComplete: boolean
+  // Null while identity checks are switched off.
+  identity: { asked: boolean; verified: boolean } | null
 }
 
-export default function Apply({ job, profileCv, profileComplete }: Props) {
+export default function Apply({ job, profileCv, profileComplete, identity }: Props) {
   const form = useForm<{
     coverLetter: string
     useProfileCv: boolean
@@ -56,6 +58,16 @@ export default function Apply({ job, profileCv, profileComplete }: Props) {
           . Yours has none yet; you can still apply without them.
         </p>
       )}
+      {identity?.asked && !identity.verified ? (
+        <p className="mb-4 rounded-md bg-slate-100 px-4 py-3 text-sm text-slate-800">
+          {job.company} would like applicants to have their identity verified. You can do that on
+          your{' '}
+          <Link href="/profile" className="underline">
+            profile
+          </Link>
+          , before or after you apply. It is not required.
+        </p>
+      ) : null}
       <form onSubmit={submit} className="space-y-6">
         <Card className="space-y-3">
           <h2 className="font-semibold">CV</h2>
@@ -149,6 +161,9 @@ export default function Apply({ job, profileCv, profileComplete }: Props) {
         <p className="text-xs text-slate-500">
           {job.company} sees your name, email, phone, headline, CV, cover letter and answers. You
           can withdraw the application later.
+          {identity
+            ? ' They also see if your identity is verified, but not if a check failed.'
+            : null}
         </p>
         <Button disabled={form.processing}>Send application</Button>
       </form>

@@ -18,6 +18,7 @@ import NewApplicationNotification from '#mails/new_application_notification'
 import ApplicationReceivedNotification from '#mails/application_received_notification'
 import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notification'
 import { STAGE_LABELS } from '#domain/pipeline'
+import { identityOf } from '#services/identity/verification_service'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -151,6 +152,7 @@ export default class ApplicationsController {
     }
 
     const profile = await CandidateProfile.find(auth.user!.id)
+    const identity = await identityOf(auth.user!.id)
     return inertia.render('jobs/apply', {
       job: {
         id: job.id,
@@ -164,6 +166,7 @@ export default class ApplicationsController {
           required: q.required,
         })),
       },
+      identity: identity ? { asked: job.asksIdentity, verified: identity.badge !== null } : null,
       profileComplete: !!(profile?.headline && profile?.phone),
       profileCv: profile?.cvPath
         ? { name: profile.cvName, url: cvUrl('profile', auth.user!.id) }
