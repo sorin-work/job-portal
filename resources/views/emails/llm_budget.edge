@@ -1,12 +1,5 @@
 @component('components/email_layout')
-  <p>
-    {{ company }}
-    has used
-    {{ spent }}
-    of its
-    {{ budget }}
-    for AI models this month.
-  </p>
+  <p>{{ company }} has used {{ spent }} of its {{ budget }} for AI models this month.</p>
   @if(reached)
     <p>
       New interviews, scorecards, drafts and checks wait until
@@ -18,9 +11,9 @@
       {{ resetsOn }}. Interviews that candidates have started go on to the end.
     </p>
   @end
+
   <p>
-    You can ask the people who run this site for more, or connect a model of your own, which does not
-    count towards the budget.
+    You can ask the people who run this site for more, or connect a model of your own, which does not count towards the budget.
     <a href="{{ url }}" style="color:#1f5fbf;">See the usage</a>
   </p>
 @end
