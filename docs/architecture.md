@@ -76,6 +76,8 @@ member of the company the application went to.
 | Reset and resend emails | 5 an hour                   | IP           |
 | Applying                | 20 a day                    | account      |
 | Reporting an advert     | 10 an hour                  | account      |
+| Identity check, start   | 5 a day                     | account      |
+| Identity check, result  | 30 an hour                  | account      |
 
 Inertia form posts that hit a limit go back to the form with the message;
 other requests get a plain 429 with `Retry-After`.
@@ -84,7 +86,8 @@ other requests get a plain 429 with `Retry-After`.
 
 - **CSRF**: shield checks a token on every POST, PUT and DELETE. Inertia
   sends it from the `XSRF-TOKEN` cookie; the small `postJson` helper does
-  the same.
+  the same. The one exception is `/webhooks/identity/:provider`, which
+  checks the provider's signature over the raw body instead.
 - **Cookies**: the session cookie is `HttpOnly`, `SameSite=Lax` and
   `Secure` in production (`COOKIE_SECURE=false` only for plain http such as
   the local compose setup).

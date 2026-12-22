@@ -101,8 +101,13 @@ Read from the environment (and `.env` in development):
 | `MAIL_FROM`                 | `jobs@example.com`          | Sender address                                               |
 | `STORAGE_PATH`              | `./storage`                 | Where CV files are kept, outside `public/`                   |
 | `LIMITER_STORE`             | `database`                  | Rate limit counters; `memory` in tests                       |
+| `IDENTITY_PROVIDER`         | (none)                      | `stripe` or `mock`; unset hides identity checks everywhere   |
 | `SEED_DEMO`                 | `false` (`true` in compose) | Docker only: seed the demo data on start                     |
 | `RUN_MIGRATIONS`            | `true`                      | Docker only: run migrations on start                         |
+
+`STRIPE_SECRET_KEY`, `STRIPE_IDENTITY_WEBHOOK_SECRET` and
+`IDENTITY_MOCK_IN_PRODUCTION` belong to identity checks and are explained
+in [docs/identity.md](docs/identity.md).
 
 ## Development
 
@@ -172,6 +177,8 @@ docs/            architecture, routes, data model, operations
 - [docs/api.md](docs/api.md): every route
 - [docs/data-model.md](docs/data-model.md): tables and what deleting an
   account does to them
+- [docs/identity.md](docs/identity.md): identity checks, setting up Stripe,
+  adding a provider
 - [docs/operations.md](docs/operations.md): services, scheduler, files,
   email, backups, demo data
 

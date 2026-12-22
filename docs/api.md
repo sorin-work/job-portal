@@ -19,6 +19,10 @@ A handful of routes answer something other than a page:
 | `POST /employer/jobs/preview` | `{"html": "..."}`: sanitised Markdown preview   |
 | `GET /files/cv/:kind/:id`     | The PDF, with a valid signature and permission  |
 
+`POST /webhooks/identity/:provider` is for the identity provider: it needs a
+valid signature instead of a CSRF token and answers `{"received":true}`, or
+400 without one.
+
 ## Public
 
 | Method | Path                         | What                                   |
@@ -52,6 +56,9 @@ Need a candidate account. Applying also needs a confirmed email.
 | PUT    | `/profile`                   | Save the profile                                              |
 | POST   | `/profile/cv`                | Upload a PDF (field `cv`, 5 MB)                               |
 | DELETE | `/profile/cv`                | Remove the CV                                                 |
+| POST   | `/profile/identity`          | Start or continue an identity check at the provider           |
+| GET    | `/profile/identity/return`   | Back from the provider; asks it for the result                |
+| POST   | `/profile/identity/refresh`  | Ask for the result, compare the name again                    |
 | GET    | `/jobs/:ref/apply`           | Apply form                                                    |
 | POST   | `/jobs/:ref/apply`           | Send: `coverLetter`, `cv` or `useProfileCv`, `answers[q<id>]` |
 | GET    | `/applications`              | Your applications                                             |
@@ -63,6 +70,10 @@ Need a candidate account. Applying also needs a confirmed email.
 | POST   | `/alerts`                    | New alert: `query`, `frequency`                               |
 | PUT    | `/alerts/:id`                | Change `frequency`                                            |
 | DELETE | `/alerts/:id`                | Delete                                                        |
+
+The identity routes answer 404 while no provider is set; with
+`IDENTITY_PROVIDER=mock` there is also `/identity/mock/:session`. See
+[identity.md](identity.md).
 
 ## Employers
 
