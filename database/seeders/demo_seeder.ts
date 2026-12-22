@@ -19,6 +19,7 @@ import ApplicationRating from '#models/application_rating'
 import JobAlert from '#models/job_alert'
 import JobReport from '#models/job_report'
 import { storageRoot } from '#services/cv_storage'
+import { seedDemoProfiles } from '#database/demo/profile_data'
 import {
   demoApplications,
   demoCandidates,
@@ -239,6 +240,8 @@ export default class DemoSeeder extends BaseSeeder {
         ],
         { client: trx }
       )
+
+      await seedDemoProfiles(trx)
 
       const casey = candidates.get('candidate@example.com')!.user
       await casey
