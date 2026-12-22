@@ -57,6 +57,9 @@ export default class SchedulerWork extends BaseCommand {
       const { sweepRecordings } = await import('#services/recording_service')
       const swept = await sweepRecordings()
       if (swept) this.logger.info(`${swept} forgotten recordings deleted`)
+      const { sweepVideos } = await import('#services/video_answer_service')
+      const videos = await sweepVideos()
+      if (videos) this.logger.info(`${videos} video answers deleted`)
       // Last, because it waits for a model.
       const { scoreFinishedInterviews } = await import('#services/scorecard_service')
       const scored = await scoreFinishedInterviews()

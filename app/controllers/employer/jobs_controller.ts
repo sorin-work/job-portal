@@ -14,6 +14,7 @@ import { copiedTags, tagsWithRequirements } from '#services/match_service'
 import { serializeForForm, serializeForList } from '#presenters/employer_job_presenter'
 import { identityProvider } from '#services/identity/registry'
 import { copyGuide } from '#services/interview_service'
+import { copyVideoQuestions } from '#services/video_answer_service'
 import { ADVERT_DAYS, JOB_STATUSES, type JobStatus } from '#domain/job_options'
 import { gapsInAdvert, gapsMessage, newGaps, type AdvertText } from '#domain/advert_gaps'
 import { llmAvailable } from '#services/llm/index'
@@ -273,6 +274,7 @@ export default class JobsController {
         )
       }
       await copyGuide(original.id, created.id, trx)
+      await copyVideoQuestions(original.id, created.id, trx)
       return created
     })
 
