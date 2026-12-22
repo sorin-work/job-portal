@@ -1,0 +1,11 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  <p>{{ company }} has {{ questions }} questions for you about <strong>{{ job }}</strong>.</p>
+  <p>
+    You can answer each of them with a short video or in writing, whichever you prefer. You need no camera, and both count the same. You can look at a recording and do it again before anybody at
+    {{ company }}
+    sees it.
+  </p>
+  <p>You can do it until {{ until }}, at any hour.</p>
+  <p><a href="{{ url }}" style="color:#1f5fbf;">See the questions</a></p>
+@end

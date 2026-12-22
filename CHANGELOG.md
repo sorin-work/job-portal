@@ -31,6 +31,9 @@ on my machine; there are no releases on a registry.
 - Skill tests: a timed test per skill that counts for a year. The result is
   private unless the candidate shows a pass, which adds a little to the match
 - Coding exercises in the browser, with example tests to run
+- Two or three questions of a company answered on video or in writing before a
+  date. Uploads go on after a lost connection, nothing analyses a video, it is
+  deleted after 90 days, and the candidate can delete it earlier
 
 ### Employers
 

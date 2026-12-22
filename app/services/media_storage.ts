@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { copyFile, mkdir, readdir, rm, stat } from 'node:fs/promises'
+import { copyFile, mkdir, open, readdir, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { MediaContainer } from '#domain/media_file'
+import { inspectMediaParts, type MediaContainer } from '#domain/media_file'
 import { storageRoot } from '#services/cv_storage'
 
 /**
@@ -11,7 +11,7 @@ import { storageRoot } from '#services/cv_storage'
  * files are only ever served through the signed route in media_links.ts.
  * Another kind of recording is one more folder here.
  */
-export const MEDIA_FOLDERS = ['recordings'] as const
+export const MEDIA_FOLDERS = ['recordings', 'videos'] as const
 export type MediaFolder = (typeof MEDIA_FOLDERS)[number]
 
 const KEY = new RegExp(`^(${MEDIA_FOLDERS.join('|')})/[0-9a-f-]{36}\\.(webm|ogg|mp4)$`)
@@ -27,6 +27,51 @@ export async function storeMedia(folder: MediaFolder, container: MediaContainer,
   await mkdir(join(storageRoot(), folder), { recursive: true })
   await copyFile(from, absolute(key))
   return key
+}
+
+/**
+ * Writes a part of a file that arrives piece by piece. The first one makes
+ * the file, so it needs no key yet. Writing the same part again is fine.
+ */
+export async function storeMediaPart(
+  target: { folder: MediaFolder; container: MediaContainer } | { key: string; at: number },
+  bytes: Uint8Array
+) {
+  const isNew = 'folder' in target
+  const key = isNew ? `${target.folder}/${randomUUID()}.${target.container}` : target.key
+  if (isNew) await mkdir(join(storageRoot(), target.folder), { recursive: true })
+  const file = await open(absolute(key), isNew ? 'wx' : 'r+')
+  try {
+    let done = 0
+    while (done < bytes.length) {
+      const at = (isNew ? 0 : target.at) + done
+      const { bytesWritten } = await file.write(bytes, done, bytes.length - done, at)
+      done += bytesWritten
+    }
+  } finally {
+    await file.close()
+  }
+  return key
+}
+
+/** What is in a stored file, without loading all of it. */
+export async function inspectStored(key: string) {
+  const file = await open(absolute(key), 'r')
+  try {
+    const { size } = await file.stat()
+    return await inspectMediaParts(size, async (at, length) => {
+      const bytes = new Uint8Array(Math.max(0, Math.min(length, size - at)))
+      let done = 0
+      while (done < bytes.length) {
+        const { bytesRead } = await file.read(bytes, done, bytes.length - done, at + done)
+        if (bytesRead === 0) break
+        done += bytesRead
+      }
+      return bytes.subarray(0, done)
+    })
+  } finally {
+    await file.close()
+  }
 }
 
 export async function deleteMedia(key: string) {

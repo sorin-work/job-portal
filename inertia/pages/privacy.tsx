@@ -178,6 +178,17 @@ export default function Privacy() {
             your own device.
           </li>
           <li>
+            A company can ask you two or three questions after you applied, which you answer on
+            video or in writing. Both count the same, and you need no camera. We store a video once
+            you decide to use it, and only you can watch it until you send your answers. Then the
+            team of that company can watch it, and nobody else on this site. No program analyses it:
+            not your face, voice, feelings, looks or surroundings, and nothing writes it down or
+            scores it. It is deleted 90 days after you sent it, or earlier if you delete it
+            yourself, which you can do at any time, also after withdrawing the application. What you
+            do not send is deleted when the time for the questions runs out, after 14 days. Written
+            answers stay with the application like its other parts.
+          </li>
+          <li>
             You can withdraw an application at any time before a decision. The company sees that you
             withdrew.
           </li>
@@ -194,10 +205,10 @@ export default function Privacy() {
             saved jobs, alerts, general interviews and contact requests, with what you shared
             through them, and removes your details, the copy of your profile, CV, cover letter,
             answers, interviews with their recordings and scores, coding exercises with every run,
-            and preferences from every application. The company keeps only that an anonymous
-            application existed and how far it went. If you had your identity checked, we also ask
-            the provider to delete what it collected, and keep the number of that check until the
-            provider confirms.
+            answers on video, and preferences from every application. The company keeps only that an
+            anonymous application existed and how far it went. If you had your identity checked, we
+            also ask the provider to delete what it collected, and keep the number of that check
+            until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>

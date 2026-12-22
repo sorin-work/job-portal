@@ -5,6 +5,7 @@ import ProfileCopy, { type ProfileCopyData } from '~/components/profile_copy'
 import StatusBadge from '~/components/status_badge'
 import { AttachedInterviews, type AttachedInterview } from '~/components/general_attachments'
 import { ExerciseNote, type ExerciseLink } from '~/components/exercise_card'
+import VideoRequestNote, { type VideoRequestSummary } from '~/components/video_request_note'
 import { PreferenceList } from '~/components/work_preferences'
 import { companyWithClient } from '@domain/house'
 import type { SharedPreferences } from '@domain/availability'
@@ -32,6 +33,7 @@ type Props = {
   } | null
   generalInterviews: AttachedInterview[]
   exercise: ExerciseLink
+  videoRequest: VideoRequestSummary | null
 }
 
 function InterviewNote(props: { interview: NonNullable<Props['interview']>; closed: boolean }) {
@@ -57,7 +59,7 @@ function InterviewNote(props: { interview: NonNullable<Props['interview']>; clos
 }
 
 export default function CandidateApplication(props: Props) {
-  const { application, interview, exercise } = props
+  const { application, interview, exercise, videoRequest } = props
   return (
     <AppLayout title={`Application: ${application.job.title}`}>
       <Link href="/applications" className="text-sm text-brand-700 hover:underline">
@@ -130,6 +132,7 @@ export default function CandidateApplication(props: Props) {
             interviews={props.generalInterviews}
           />
           <ExerciseNote exercise={exercise} closed={!application.canWithdraw} />
+          <VideoRequestNote request={videoRequest} />
           <Card>
             <h2 className="mb-3 font-semibold">Progress</h2>
             <ol className="space-y-2 text-sm">

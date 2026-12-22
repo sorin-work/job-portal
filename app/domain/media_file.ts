@@ -15,11 +15,54 @@ export type MediaFacts = {
   seconds: number
 }
 
-/** Null for anything else, and for a file with nothing recorded in it. */
-export function inspectMedia(bytes: Uint8Array): MediaFacts | null {
-  const facts = readWebm(bytes) ?? readOgg(bytes) ?? readMp4(bytes)
+/**
+ * The readers below say which part of the file they need next and are given
+ * what there is of it. So the same code reads a file in memory and one on
+ * disk that is too large for that.
+ */
+type Reading = Generator<{ at: number; length: number }, MediaFacts | null, Uint8Array>
+
+/** No part is longer, whatever a broken file says about itself. */
+const PART_MAX = 1024 * 1024
+/** What is read from the disk at once. Most of what comes next is in it. */
+const WINDOW = 64 * 1024
+
+function* inspect(size: number): Reading {
+  const facts = (yield* readWebm(size)) ?? (yield* readOgg(size)) ?? (yield* readMp4(size))
   if (!facts || (!facts.hasAudio && !facts.hasVideo)) return null
   return Number.isFinite(facts.seconds) && facts.seconds > 0 ? facts : null
+}
+
+/** Null for anything else, and for a file with nothing recorded in it. */
+export function inspectMedia(bytes: Uint8Array): MediaFacts | null {
+  const reading = inspect(bytes.length)
+  let step = reading.next()
+  while (!step.done) {
+    const { at, length } = step.value
+    step = reading.next(bytes.subarray(at, at + length))
+  }
+  return step.value
+}
+
+/** The same for a file that `read` gets piece by piece, so that a video needs no memory. */
+export async function inspectMediaParts(
+  size: number,
+  read: (at: number, length: number) => Promise<Uint8Array>
+): Promise<MediaFacts | null> {
+  const reading = inspect(size)
+  let from = 0
+  let there: Uint8Array = new Uint8Array()
+  let step = reading.next()
+  while (!step.done) {
+    const { at, length } = step.value
+    const end = Math.min(at + length, size)
+    if (at < from || end > from + there.length) {
+      from = at
+      there = await read(at, Math.max(length, WINDOW))
+    }
+    step = reading.next(there.subarray(at - from, at - from + length))
+  }
+  return step.value
 }
 
 const view = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -54,6 +97,14 @@ const OPENED = new Set([
   EBML.cluster,
   EBML.blockGroup,
 ])
+const READ = new Set([
+  EBML.timecodeScale,
+  EBML.duration,
+  EBML.trackType,
+  EBML.timecode,
+  EBML.simpleBlock,
+  EBML.block,
+])
 
 /** An EBML number: the zeros in front say how many bytes it has. */
 function vint(bytes: Uint8Array, at: number, longest: number) {
@@ -79,9 +130,9 @@ function uint(bytes: Uint8Array, start: number, length: number) {
   return value
 }
 
-function readWebm(bytes: Uint8Array): MediaFacts | null {
-  if (bytes.length < 4 || view(bytes).getUint32(0) !== EBML.header) return null
-  const data = view(bytes)
+function* readWebm(size: number): Reading {
+  const start = yield { at: 0, length: 4 }
+  if (start.length < 4 || view(start).getUint32(0) !== EBML.header) return null
   let hasAudio = false
   let hasVideo = false
   let scale = 1_000_000
@@ -90,32 +141,38 @@ function readWebm(bytes: Uint8Array): MediaFacts | null {
   let last = 0
 
   let at = 0
-  while (at < bytes.length) {
-    const id = vint(bytes, at, 4)
-    const size = id && vint(bytes, at + id.length, 8)
-    if (!id || !size) break
-    const start = at + id.length + size.length
+  while (at < size) {
+    const head = yield { at, length: 12 }
+    const id = vint(head, 0, 4)
+    const length = id && vint(head, id.length, 8)
+    if (!id || !length) break
+    const from = at + id.length + length.length
     if (OPENED.has(id.raw)) {
-      at = start
+      at = from
       continue
     }
     // Only what is opened may leave its length open.
-    if (size.unknown) break
-    const end = start + size.value
+    if (length.unknown) break
+    const end = from + length.value
     // The last block can be cut short when the browser is stopped.
-    if (end > bytes.length) break
-    if (id.raw === EBML.timecodeScale) scale = uint(bytes, start, size.value)
-    else if (id.raw === EBML.duration) {
-      written = size.value === 8 ? data.getFloat64(start) : data.getFloat32(start)
-    } else if (id.raw === EBML.trackType) {
-      const type = uint(bytes, start, size.value)
-      if (type === 1) hasVideo = true
-      if (type === 2) hasAudio = true
-    } else if (id.raw === EBML.timecode) cluster = uint(bytes, start, size.value)
-    else if (id.raw === EBML.simpleBlock || id.raw === EBML.block) {
-      const track = vint(bytes, start, 8)
-      if (track && start + track.length + 2 <= end) {
-        last = Math.max(last, cluster + data.getInt16(start + track.length))
+    if (end > size) break
+    if (READ.has(id.raw)) {
+      const content = yield { at: from, length: Math.min(length.value, 10) }
+      const number = () => uint(content, 0, Math.min(content.length, 8))
+      if (id.raw === EBML.timecodeScale) scale = number()
+      else if (id.raw === EBML.duration) {
+        if (content.length === 8) written = view(content).getFloat64(0)
+        else if (content.length === 4) written = view(content).getFloat32(0)
+      } else if (id.raw === EBML.trackType) {
+        const type = number()
+        if (type === 1) hasVideo = true
+        if (type === 2) hasAudio = true
+      } else if (id.raw === EBML.timecode) cluster = number()
+      else {
+        const track = vint(content, 0, 8)
+        if (track && track.length + 2 <= content.length) {
+          last = Math.max(last, cluster + view(content).getInt16(track.length))
+        }
       }
     }
     at = end
@@ -126,9 +183,8 @@ function readWebm(bytes: Uint8Array): MediaFacts | null {
 
 /* ------------------------------------------------------------------- Ogg */
 
-function readOgg(bytes: Uint8Array): MediaFacts | null {
-  if (ascii(bytes, 0, 4) !== 'OggS') return null
-  const data = view(bytes)
+function* readOgg(size: number): Reading {
+  if (ascii(yield { at: 0, length: 4 }, 0, 4) !== 'OggS') return null
   let hasAudio = false
   let hasVideo = false
   let rate = 48_000
@@ -136,27 +192,30 @@ function readOgg(bytes: Uint8Array): MediaFacts | null {
   let last = 0
 
   let at = 0
-  while (at + 27 <= bytes.length && ascii(bytes, at, 4) === 'OggS') {
-    const segments = bytes[at + 26]
-    const start = at + 27 + segments
-    if (start > bytes.length) break
-    let size = 0
-    for (let i = 0; i < segments; i++) size += bytes[at + 27 + i]
-    if (start + size > bytes.length) break
+  while (at + 27 <= size) {
+    // The head, up to 255 lengths, and as much of the content as says what it is.
+    const page = yield { at, length: 27 + 255 + 30 }
+    if (ascii(page, 0, 4) !== 'OggS') break
+    const data = view(page)
+    const start = 27 + page[26]
+    if (at + start > size) break
+    let length = 0
+    for (let i = 27; i < start; i++) length += page[i]
+    if (at + start + length > size) break
 
     // The first page of every stream says what it is.
-    if (bytes[at + 5] & 2) {
-      if (ascii(bytes, start, 8) === 'OpusHead' && size >= 19) {
+    if (page[5] & 2) {
+      if (ascii(page, start, 8) === 'OpusHead' && length >= 19) {
         hasAudio = true
         skipped = data.getUint16(start + 10, true)
-      } else if (ascii(bytes, start, 7) === '\x01vorbis' && size >= 30) {
+      } else if (ascii(page, start, 7) === '\x01vorbis' && length >= 30) {
         hasAudio = true
         rate = data.getUint32(start + 12, true) || rate
       } else hasVideo = true
     }
-    const position = data.getBigInt64(at + 6, true)
+    const position = data.getBigInt64(6, true)
     if (position > 0n) last = Math.max(last, Number(position))
-    at = start + size
+    at += start + length
   }
   return { container: 'ogg', hasAudio, hasVideo, seconds: Math.max(0, last - skipped) / rate }
 }
@@ -164,11 +223,20 @@ function readOgg(bytes: Uint8Array): MediaFacts | null {
 /* ------------------------------------------------------------------- MP4 */
 
 const MP4_OPENED = new Set(['moov', 'trak', 'mdia', 'mvex', 'moof', 'traf'])
+const MP4_READ = new Set(['mvhd', 'mdhd', 'tkhd', 'hdlr', 'trex', 'tfhd', 'tfdt', 'trun'])
 
-function readMp4(bytes: Uint8Array): MediaFacts | null {
-  if (bytes.length < 12 || ascii(bytes, 4, 4) !== 'ftyp') return null
+/** The numbers of a box; 0 where the file ends before them. */
+function numbers(bytes: Uint8Array) {
   const data = view(bytes)
-  const u32 = (at: number) => (at + 4 <= bytes.length ? data.getUint32(at) : 0)
+  return {
+    u32: (at: number) => (at + 4 <= bytes.length ? data.getUint32(at) : 0),
+    u64: (at: number) => (at + 8 <= bytes.length ? Number(data.getBigUint64(at)) : 0),
+  }
+}
+
+function* readMp4(size: number): Reading {
+  const first = yield { at: 0, length: 12 }
+  if (first.length < 12 || ascii(first, 4, 4) !== 'ftyp') return null
   let hasAudio = false
   let hasVideo = false
   /** Units a second and the usual length of a sample, by track. */
@@ -181,60 +249,65 @@ function readMp4(bytes: Uint8Array): MediaFacts | null {
   let seconds = 0
 
   let at = 0
-  while (at + 8 <= bytes.length) {
-    let size = u32(at)
+  while (at + 8 <= size) {
+    const head = yield { at, length: 16 }
+    let length = numbers(head).u32(0)
     let start = at + 8
-    if (size === 1 && at + 16 <= bytes.length) {
-      size = Number(data.getBigUint64(at + 8))
+    if (length === 1 && head.length === 16) {
+      length = numbers(head).u64(8)
       start = at + 16
-    } else if (size === 0) size = bytes.length - at
-    if (size < start - at) break
-    const name = ascii(bytes, at + 4, 4)
+    } else if (length === 0) length = size - at
+    if (length < start - at) break
+    const name = ascii(head, 4, 4)
     if (MP4_OPENED.has(name)) {
       at = start
       continue
     }
-    const end = Math.min(at + size, bytes.length)
-    const wide = bytes[start] === 1
-    const flags = u32(start) & 0xffffff
-    if (name === 'mvhd' || name === 'mdhd') {
-      const scale = u32(start + (wide ? 20 : 12))
-      const length = wide
-        ? start + 32 <= bytes.length
-          ? Number(data.getBigUint64(start + 24))
-          : 0
-        : u32(start + 16)
-      if (name === 'mdhd') scales.set(track, scale)
-      // All ones, or nothing, while the file is still being written.
-      if (scale && length < 0xffffffff) seconds = Math.max(seconds, length / scale)
-    } else if (name === 'tkhd') track = u32(start + (wide ? 20 : 12))
-    else if (name === 'hdlr') {
-      const kind = ascii(bytes, start + 8, 4)
-      if (kind === 'soun') hasAudio = true
-      if (kind === 'vide') hasVideo = true
-    } else if (name === 'trex') defaults.set(u32(start + 4), u32(start + 12))
-    else if (name === 'tfhd') {
-      track = u32(start + 4)
-      const before = (flags & 1 ? 8 : 0) + (flags & 2 ? 4 : 0)
-      sample = flags & 8 ? u32(start + 8 + before) : (defaults.get(track) ?? 0)
-    } else if (name === 'tfdt') {
-      const from =
-        wide && start + 12 <= bytes.length ? Number(data.getBigUint64(start + 4)) : u32(start + 4)
-      reached.set(track, Math.max(from, reached.get(track) ?? 0))
-    } else if (name === 'trun') {
-      const count = u32(start + 4)
-      let entry = start + 8 + (flags & 1 ? 4 : 0) + (flags & 4 ? 4 : 0)
-      const step = [0x100, 0x200, 0x400, 0x800].filter((flag) => flags & flag).length * 4
-      let length = 0
-      if (flags & 0x100) {
-        for (let i = 0; i < count && entry + step <= end; i++, entry += step) length += u32(entry)
-      } else length = count * sample
-      const until = (reached.get(track) ?? 0) + length
-      reached.set(track, until)
-      const scale = scales.get(track)
-      if (scale) seconds = Math.max(seconds, until / scale)
+    if (MP4_READ.has(name)) {
+      // The length of every sample can be in a trun, everything else is short.
+      const inside = Math.min(at + length, size) - start
+      const content = yield {
+        at: start,
+        length: name === 'trun' ? Math.min(inside, PART_MAX) : 40,
+      }
+      const { u32, u64 } = numbers(content)
+      const wide = content[0] === 1
+      const flags = u32(0) & 0xffffff
+      if (name === 'mvhd' || name === 'mdhd') {
+        const scale = u32(wide ? 20 : 12)
+        const duration = wide ? u64(24) : u32(16)
+        if (name === 'mdhd') scales.set(track, scale)
+        // All ones, or nothing, while the file is still being written.
+        if (scale && duration < 0xffffffff) seconds = Math.max(seconds, duration / scale)
+      } else if (name === 'tkhd') track = u32(wide ? 20 : 12)
+      else if (name === 'hdlr') {
+        const kind = ascii(content, 8, 4)
+        if (kind === 'soun') hasAudio = true
+        if (kind === 'vide') hasVideo = true
+      } else if (name === 'trex') defaults.set(u32(4), u32(12))
+      else if (name === 'tfhd') {
+        track = u32(4)
+        const before = (flags & 1 ? 8 : 0) + (flags & 2 ? 4 : 0)
+        sample = flags & 8 ? u32(8 + before) : (defaults.get(track) ?? 0)
+      } else if (name === 'tfdt') {
+        reached.set(track, Math.max(wide ? u64(4) : u32(4), reached.get(track) ?? 0))
+      } else {
+        const count = u32(4)
+        let entry = 8 + (flags & 1 ? 4 : 0) + (flags & 4 ? 4 : 0)
+        const step = [0x100, 0x200, 0x400, 0x800].filter((flag) => flags & flag).length * 4
+        let lasts = 0
+        if (flags & 0x100) {
+          for (let i = 0; i < count && entry + step <= content.length; i++, entry += step) {
+            lasts += u32(entry)
+          }
+        } else lasts = count * sample
+        const until = (reached.get(track) ?? 0) + lasts
+        reached.set(track, until)
+        const scale = scales.get(track)
+        if (scale) seconds = Math.max(seconds, until / scale)
+      }
     }
-    at += size
+    at += length
   }
   return { container: 'mp4', hasAudio, hasVideo, seconds }
 }

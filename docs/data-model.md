@@ -230,6 +230,15 @@ See [coding-exercises.md](coding-exercises.md).
 - `coding_runs`: every run with its code and results; `hidden_results` is for
   the team only.
 
+## Video answers
+
+See [video-answers.md](video-answers.md).
+
+- `video_question_sets`: the questions of an advert, one row each.
+- `video_requests`: an applicant who was asked, one per application, with a copy
+  of the questions.
+- `video_answers`: one per question, a text or a file, and uploads on their way.
+
 ## Deleting an account
 
 Foreign keys decide most of it: a deleted user's profile, skills, experience,
@@ -241,7 +250,8 @@ entries keep their row with a null user (`SET NULL`).
 Applications are anonymised by `deleteAccount` in
 `app/services/account_deletion.ts` before the user row goes; their interviews
 and coding attempts are deleted with everything in them: scorecards and
-corrections, signals, recordings (their files after the commit) and runs.
+corrections, signals, recordings and runs, and so are video requests with their answers. The
+files go after the commit.
 Background jobs about the user go as well.
 It also deletes tags that only the skills of this user had, and has the
 identity provider delete its sessions.

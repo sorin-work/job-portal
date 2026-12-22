@@ -9,6 +9,7 @@ import SkillRequirements, {
 } from '~/components/skill_requirements'
 import { ClientField } from '~/components/house'
 import StatusBadge from '~/components/status_badge'
+import { VideoQuestionsHint } from '~/components/video_answers'
 import { CheckAdvert, DraftFromNotes } from '~/components/advert_drafting'
 import { ExerciseSetup } from '~/components/exercise_card'
 import { gapsInAdvert, listGaps } from '@domain/advert_gaps'
@@ -534,6 +535,7 @@ export default function JobFormPage(props: {
         ) : null}
 
         <ExerciseSetup jobId={job?.id} available={props.exercisesAvailable} />
+        {job ? <VideoQuestionsHint jobId={job.id} /> : null}
 
         {props.identityChecks ? (
           <Card>

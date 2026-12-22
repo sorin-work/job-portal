@@ -40,6 +40,8 @@ export type MailName =
   | 'new_application'
   | 'password_reset'
   | 'verify_email'
+  | 'video_answers_sent'
+  | 'video_invitation'
 
 const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   advert_ending: () => import('#mails/advert_ending_notification'),
@@ -59,6 +61,8 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   new_application: () => import('#mails/new_application_notification'),
   password_reset: () => import('#mails/password_reset_notification'),
   verify_email: () => import('#mails/verify_email_notification'),
+  video_answers_sent: () => import('#mails/video_answers_sent_notification'),
+  video_invitation: () => import('#mails/video_invitation_notification'),
 }
 
 /**

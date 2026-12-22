@@ -108,6 +108,13 @@ export default function Applicants(props: Props) {
           </>
         ) : null}
         <ExerciseSetupLink jobId={props.job.id} available={props.exercisesAvailable} />·{' '}
+        <Link
+          href={`/employer/jobs/${props.job.id}/video-questions`}
+          className="text-brand-700 hover:underline"
+        >
+          Video questions
+        </Link>{' '}
+        ·{' '}
         <a
           href={`/employer/jobs/${props.job.id}/applicants.csv`}
           className="text-brand-700 hover:underline"

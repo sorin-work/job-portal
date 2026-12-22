@@ -1,7 +1,7 @@
 import router from '@adonisjs/core/services/router'
 
 /** Another kind of recording needs a word here and a line in the controller. */
-export const MEDIA_KINDS = ['recording'] as const
+export const MEDIA_KINDS = ['recording', 'video'] as const
 export type MediaKind = (typeof MEDIA_KINDS)[number]
 
 /**

@@ -14,6 +14,8 @@ const shieldConfig = defineConfig({
       scriptSrc: [`'self'`, '@nonce'],
       styleSrc: [`'self'`, `'unsafe-inline'`],
       imgSrc: [`'self'`, 'data:'],
+      // blob: is a video somebody has just recorded and looks at before it is sent.
+      mediaSrc: [`'self'`, 'blob:'],
       fontSrc: [`'self'`],
       connectSrc: [`'self'`],
       objectSrc: [`'none'`],

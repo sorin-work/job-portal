@@ -25,6 +25,7 @@ import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notif
 import { STAGE_LABELS, isActive } from '#domain/pipeline'
 import { identityOf } from '#services/identity/verification_service'
 import { interviewLinkForCandidate, waitingInterviews } from '#presenters/interview_presenter'
+import { videoLinkForCandidate, waitingVideoRequests } from '#presenters/video_answer_presenter'
 import { inviteOnApplying } from '#services/interview_service'
 import { announceApplication, insertApplication } from '#services/application_service'
 import { attachTo, attachable } from '#services/general_interview_service'
@@ -37,9 +38,9 @@ export default class ApplicationsController {
       .where('candidate_id', auth.user!.id)
       .preload('job', (q) => q.preload('company'))
       .orderBy('created_at', 'desc')
-    const interviews = await waitingInterviews(
-      applications.filter((row) => isActive(row.status)).map((row) => row.id)
-    )
+    const active = applications.filter((row) => isActive(row.status)).map((row) => row.id)
+    const interviews = await waitingInterviews(active)
+    const videoRequests = await waitingVideoRequests(active)
 
     return inertia.render('candidate/applications', {
       applications: applications.map((application) => ({
@@ -47,6 +48,7 @@ export default class ApplicationsController {
         status: application.status,
         createdAt: application.createdAt.toISO(),
         interviewId: interviews.get(application.id) ?? null,
+        videoRequestId: videoRequests.get(application.id) ?? null,
         job: {
           title: application.job.title,
           path: application.job.path,
@@ -106,6 +108,7 @@ export default class ApplicationsController {
       interview: await interviewLinkForCandidate(application),
       generalInterviews: await attachmentsForCandidate(application),
       exercise: await exerciseLinkForCandidate(application),
+      videoRequest: await videoLinkForCandidate(application),
     })
   }
 

@@ -56,6 +56,8 @@ needs. What it does not do yet, and what I would add next, is in
 - **Coding exercises**: applicants write and run code in the browser, in a
   sandbox without a network; the team reads the code, the test results and
   every run
+- **Video answers**: two or three questions answered on video or in writing,
+  watched when it suits the team, with no analysis of any kind
 - **Checking the scores for bias**: a command has the scoring model score
   invented interviews with other names, grammar and order and compares that
   with how much it varies by itself
@@ -252,6 +254,8 @@ docs/            architecture, routes, data model, operations
   how an answer was written, and how to read it
 - [docs/spoken-interviews.md](docs/spoken-interviews.md): recordings, speech
   models and what is kept
+- [docs/video-answers.md](docs/video-answers.md): questions answered on video or
+  in writing, uploads and when videos go
 - [docs/general-interviews.md](docs/general-interviews.md): one interview for
   many employers
 - [docs/score-checks.md](docs/score-checks.md): do the scores depend on who

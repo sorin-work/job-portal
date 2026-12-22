@@ -29,6 +29,7 @@ import { invitationBehind } from '#presenters/contact_request_presenter'
 import { exerciseForEmployer } from '#presenters/exercise_presenter'
 import { codeRunner } from '#services/code_runner/registry'
 import { recordingsForEmployer } from '#presenters/recording_presenter'
+import { videoAnswersForEmployer } from '#presenters/video_answer_presenter'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -158,6 +159,7 @@ export default class ApplicantsController {
       },
       interviews: await interviewForEmployer(application),
       recordings: await recordingsForEmployer(application.id),
+      videoAnswers: await videoAnswersForEmployer(application),
       scorecard: await scorecardForEmployer(application),
       invitation: await invitationBehind(application.id),
       generalInterviews: await generalInterviewsForEmployer(application, company.id),

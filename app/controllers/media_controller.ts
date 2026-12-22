@@ -4,12 +4,14 @@ import { parseByteRange } from '#domain/byte_range'
 import { mediaSize, readMedia } from '#services/media_storage'
 import type { MediaKind } from '#services/media_links'
 import { recordingToPlay } from '#services/recording_service'
+import { videoToPlay } from '#services/video_answer_service'
 
 /** Says which file somebody may play, or null. Never why not. */
 type Resolve = (id: number, user: User) => Promise<{ key: string; contentType: string } | null>
 
 const RESOLVERS: Record<MediaKind, Resolve> = {
   recording: recordingToPlay,
+  video: videoToPlay,
 }
 
 /**

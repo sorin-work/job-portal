@@ -10,6 +10,7 @@ import { forgetJobsOf } from '#services/background/queue'
 import { forgetOwnConnection } from '#services/llm/company_connection'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
 import { deleteFiles, recordingFilesOf } from '#services/recording_service'
+import { removeVideoRequests } from '#services/video_answer_service'
 
 export class DeletionRefused extends Error {}
 
@@ -21,7 +22,7 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * Candidates: every application stays as an anonymous row, so the company's
  * counts and history still add up, but the name, contact details, headline,
  * profile copy, cover letter, answers, interviews with their recordings,
- * coding exercises, work preferences and CV are removed. Profile, skills, experience, education,
+ * coding exercises, answers on video, work preferences and CV are removed. Profile, skills, experience, education,
  * preferences, saved jobs and alerts go with the account, and so do their
  * general interviews and where those were shown, the skill tests they took, the
  * tags that only their skills used, the entry in the talent pool, every contact
@@ -62,6 +63,7 @@ export async function deleteAccount(user: User) {
 
       if (ids.length) {
         await trx.from('application_answers').whereIn('application_id', ids).delete()
+        recordings.push(...(await removeVideoRequests(ids, trx)))
         recordings.push(...(await recordingFilesOf(ids, trx)))
         // With everything said in them.
         await trx.from('interviews').whereIn('application_id', ids).delete()

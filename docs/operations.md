@@ -44,12 +44,14 @@ the runner; read "What the runner is trusted with" in
    wait for the runner are run.
 9. Recordings nobody came back to for a day, and files without a row, are
    deleted. The scheduler needs the uploads volume for that.
-10. Counts of calls to AI models are deleted after thirteen months.
-11. Skill tests whose time is up are ended.
-12. Finished interviews without a [scorecard](scorecards.md) are queued for
+10. Unfinished video uploads after a day, answers that were not sent in time,
+    videos 90 days after they were sent, and files without a row are deleted.
+11. Counts of calls to AI models are deleted after thirteen months.
+12. Skill tests whose time is up are ended.
+13. Finished interviews without a [scorecard](scorecards.md) are queued for
     scoring, at most 20 a round. Companies whose AI budget is used up are passed
     over, and the others are not held up.
-13. If work has been due for ten minutes and no worker does it, an error is
+14. If work has been due for ten minutes and no worker does it, an error is
     logged.
 
 The three with a name can also be run by hand, for example from cron:
@@ -77,7 +79,12 @@ CVs live under `STORAGE_PATH` (`/app/storage` in the container, the
 row without its file shows no CV, a file without a row is never served.
 Deleting a CV from the profile removes the file; an application keeps its
 own copy until the candidate deletes their account. Recordings of interviews lie
-in `recordings` below it.
+in `recordings` below it, videos in `videos`: plan for about 75 MB per applicant
+who answers three questions at full length. All instances and the scheduler need
+the same folder.
+
+A proxy that sets `Permissions-Policy` has to leave
+`camera=(self), microphone=(self)`.
 
 ## Email
 

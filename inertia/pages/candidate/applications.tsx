@@ -3,6 +3,7 @@ import AppLayout from '~/layouts/app_layout'
 import { Card } from '~/components/ui'
 import StatusBadge from '~/components/status_badge'
 import { companyWithClient } from '@domain/house'
+import { VideoRequestLink } from '~/components/video_request_note'
 import { STAGE_LABELS } from '@domain/pipeline'
 
 type Row = {
@@ -10,6 +11,7 @@ type Row = {
   status: keyof typeof STAGE_LABELS
   createdAt: string
   interviewId: number | null
+  videoRequestId: number | null
   job: { title: string; path: string; company: string; client: string | null; isOpen: boolean }
 }
 
@@ -51,6 +53,7 @@ export default function MyApplications(props: { applications: Row[] }) {
                       A written interview is waiting for you
                     </Link>
                   ) : null}
+                  <VideoRequestLink id={application.videoRequestId} />
                 </div>
                 <StatusBadge status={application.status} label={STAGE_LABELS[application.status]} />
               </li>

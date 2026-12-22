@@ -41,6 +41,7 @@ import { seedHouseAdvert } from '#database/demo/house_advert'
 import { seedIdentityDemo } from '#database/demo/identity_demo'
 import { seedGeneralInterviews } from '#database/demo/general_interviews'
 import { seedSkillTests } from '#database/demo/skill_test_data'
+import { seedDemoVideoAnswers } from '#database/demo/demo_video_answers'
 
 export const DEMO_PASSWORD = 'demo-password'
 
@@ -296,6 +297,8 @@ export default class DemoSeeder extends BaseSeeder {
       await seedGeneralInterviews(trx)
       await seedSkillTests(trx)
       await seedHouseAdvert(admin, trx)
+      const backend = jobsByTitle.get('Senior Backend Engineer (TypeScript)')!
+      await seedDemoVideoAnswers(backend, demo, trx)
     })
   }
 }

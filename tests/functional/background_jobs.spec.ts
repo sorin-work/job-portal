@@ -28,6 +28,9 @@ import ContactRequestNotification from '#mails/contact_request_notification'
 import InterviewInvitationNotification from '#mails/interview_invitation_notification'
 import InterviewUpdateNotification from '#mails/interview_update_notification'
 import JobAlertDigest from '#mails/job_alert_digest'
+import VideoRequest from '#models/video_request'
+import VideoAnswersSentNotification from '#mails/video_answers_sent_notification'
+import VideoInvitationNotification from '#mails/video_invitation_notification'
 import LlmBudgetNotification from '#mails/llm_budget_notification'
 import { budgetOf, setBudget } from '#services/llm/budget'
 import ModerationNotification from '#mails/moderation_notification'
@@ -407,6 +410,12 @@ test.group('Background jobs: emails', (group) => {
       expiresAt: DateTime.now().plus({ days: 7 }),
     })
 
+    const video = await VideoRequest.create({
+      applicationId: application.id,
+      invitedById: owner.id,
+      questions: [{ prompt: 'Why this job?', seconds: 60 }],
+      expiresAt: DateTime.now().plus({ days: 14 }),
+    })
     await setBudget(company.id, 0)
     const budget = await budgetOf(company.id)
 
@@ -448,6 +457,13 @@ test.group('Background jobs: emails', (group) => {
       }),
       new InterviewUpdateNotification(everyone, job.title, application.id, 'finished'),
       new JobAlertDigest(alert, candidate.email, [job], true),
+      new VideoAnswersSentNotification(everyone, job.title, application.id),
+      new VideoInvitationNotification(candidate.email, {
+        ...names,
+        questions: 1,
+        until: video.expiresAt,
+        requestId: video.id,
+      }),
       new LlmBudgetNotification([owner.email], company, budget),
       new ModerationNotification([owner.email], company, { kind: 'job_restored', job: 'Cook' }),
       new NewApplicationNotification(everyone, job, application.id),

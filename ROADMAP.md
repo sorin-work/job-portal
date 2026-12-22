@@ -40,7 +40,6 @@ file are not listed there; the bigger overlaps are mentioned in the items.
 
 | #   | Item                                             | Group | Area         | Size | Depends on |
 | --- | ------------------------------------------------ | ----- | ------------ | ---- | ---------- |
-| 34  | Video answers                                    | Soon  | files        | L    | 33         |
 | 41  | Booking a talk with a person                     | Soon  | applicants   | M    | 29         |
 | 42  | Offers and contracts                             | Soon  | applicants   | L    | -          |
 | 43  | Contractors and timesheets                       | Soon  | work         | L    | 42         |
@@ -112,6 +111,7 @@ itself in, and the employer starts from a shortlist instead of a pile.
 | 31  | Invite people from the talent pool                  | [docs/talent-invitations.md](docs/talent-invitations.md) |
 | 32  | Interview integrity signals                         | [docs/interview-signals.md](docs/interview-signals.md)   |
 | 33  | Spoken interviews                                   | [docs/spoken-interviews.md](docs/spoken-interviews.md)   |
+| 34  | Video answers                                       | [docs/video-answers.md](docs/video-answers.md)           |
 | 35  | Coding exercises in a sandbox                       | [docs/coding-exercises.md](docs/coding-exercises.md)     |
 | 36  | Skill tests that count for every application        | [docs/skill-tests.md](docs/skill-tests.md)               |
 | 37  | Usage, budgets and a company's own key              | [docs/llm-usage.md](docs/llm-usage.md)                   |
@@ -134,19 +134,6 @@ Three rules hold for these and for every later item that uses a model:
   is something a candidate will try.
 
 ## Soon
-
-### 34. Video answers
-
-Some roles want to see a person present. Two or three questions answered on
-video, watched when it suits the team.
-
-- Chunked upload to storage outside the web root, signed links as for CVs,
-  a limit on length, deletion with the application.
-- No analysis of faces, voices or emotions. In the EU that is forbidden at
-  work, and it does not work anyway.
-- Undecided: transcoding needs ffmpeg and a worker.
-- Depends on 33.
-- Tests: chunk order, the signed link, removal of the files.
 
 ### 41. Booking a talk with a person
 

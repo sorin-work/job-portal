@@ -17,6 +17,7 @@ import { copyGuide } from '#services/interview_service'
 import { cleanClient } from '#domain/house'
 import { copyExercise } from '#services/exercise_service'
 import { codeRunner } from '#services/code_runner/registry'
+import { copyVideoQuestions } from '#services/video_answer_service'
 import { ADVERT_DAYS, JOB_STATUSES, type JobStatus } from '#domain/job_options'
 import { gapsInAdvert, gapsMessage, newGaps, type AdvertText } from '#domain/advert_gaps'
 import { llmAvailable } from '#services/llm/index'
@@ -284,6 +285,7 @@ export default class JobsController {
       }
       await copyGuide(original.id, created.id, trx)
       await copyExercise(original.id, created.id, trx)
+      await copyVideoQuestions(original.id, created.id, trx)
       return created
     })
 

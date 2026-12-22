@@ -79,7 +79,9 @@ minutes and a signed-in user who may see the file: the candidate, or a
 member of the company the application or the shared contact went to.
 
 Recordings of spoken answers are kept next to them and played through
-`/files/media/<kind>/<id>`, signed for an hour.
+`/files/media/<kind>/<id>`, signed for an hour. Videos arrive in parts of 1 MB and
+are played the same way; the content security policy has `media-src 'self' blob:`
+so that a candidate can look at a recording before it is sent.
 
 ## Rate limits
 
@@ -108,6 +110,8 @@ Recordings of spoken answers are kept next to them and played through
 | Starting a skill test   | 30 a day                    | account      |
 | Answers of a skill test | 600 in 10 minutes           | account      |
 | Testing an own AI model | 20 an hour                  | company      |
+| Sending a video         | 40 an hour                  | account      |
+| Parts of videos         | 1,500 an hour               | account      |
 
 Inertia form posts that hit a limit go back to the form with the message;
 other requests get a plain 429 with `Retry-After`.

@@ -11,6 +11,7 @@ import InvitationNote, { type Invitation } from '~/components/invitation_note'
 import ExerciseCard, { type ExerciseState } from '~/components/exercise_card'
 import ScorecardCard, { type Scorecard } from '~/components/scorecard'
 import GeneralInterviews, { type TeamGeneralInterview } from '~/components/general_interviews_team'
+import VideoAnswers, { type VideoAnswersProps } from '~/components/video_answers'
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
@@ -144,6 +145,7 @@ type Props = {
   invitation: Invitation | null
   exercise: ExerciseState
   generalInterviews: TeamGeneralInterview[]
+  videoAnswers: VideoAnswersProps
 }
 
 export default function ApplicantShow(props: Props) {
@@ -214,6 +216,11 @@ export default function ApplicantShow(props: Props) {
               <ProfileCopy profile={application.profile} />
             </Card>
           ) : null}
+          <VideoAnswers
+            application={application}
+            jobId={job.id}
+            videoAnswers={props.videoAnswers}
+          />
           <ScorecardCard applicationId={application.id} scorecard={scorecard} />
           <InterviewTranscript interview={interviews.interview} />
           <GeneralInterviews applicationId={application.id} interviews={props.generalInterviews} />

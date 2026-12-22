@@ -20,7 +20,7 @@ A handful of routes answer something other than a page:
 | `POST /employer/jobs/draft`   | A draft from notes, see [advert-drafting.md](advert-drafting.md) |
 | `POST /employer/jobs/check`   | Remarks on an advert, likewise                                   |
 | `GET /files/cv/:kind/:id`     | The PDF, with a valid signature and permission                   |
-| `GET /files/media/:kind/:id`  | A recording, likewise; answers `Range`                           |
+| `GET /files/media/:kind/:id`  | A recording or video, likewise; answers `Range`                  |
 
 `POST /webhooks/identity/:provider` is for the identity provider: it needs a
 valid signature instead of a CSRF token and answers `{"received":true}`, or
@@ -96,6 +96,12 @@ Need a candidate account. Applying also needs a confirmed email.
 | POST   | `/profile/interviews/:field`                   | Open one (DELETE deletes it, `/stop` ends it)                     |
 | GET    | `/skill-tests`                                 | Skill tests, see [skill-tests.md](skill-tests.md#routes)          |
 | GET    | `/exercises/:id`                               | A coding exercise, see [coding-exercises.md](coding-exercises.md) |
+| GET    | `/video-answers/:id`                           | Questions on video or in writing, and your answers                |
+| POST   | `/video-answers/:id/agree`                     | `consent`, `terms`                                                |
+| POST   | `/video-answers/:id/written`                   | An answer in writing: `question`, `body`                          |
+| POST   | `/video-answers/:id/uploads`                   | JSON: a video in parts, see [video-answers.md](video-answers.md)  |
+| DELETE | `/video-answers/:id/answers/:answerId`         | Delete one, a video after sending too                             |
+| POST   | `/video-answers/:id/send`                      | Hand everything to the team                                       |
 
 `PUT` and `DELETE` on `/profile/skills/:id`, `/profile/experience/:id` and
 `/profile/education/:id` change and remove an entry. The fields are in
@@ -139,6 +145,7 @@ What an advert asks of its tags is sent as `requirements`, a list of `tag`,
 | GET    | `/employer/jobs/:id/interview/trial`                       | Trial run (POST: next step)                           |
 | GET    | `/employer/jobs/:id/exercise`                              | Its coding exercise (PUT to save), `/trial` to try it |
 | GET    | `/employer/jobs/:id/shortlist`                             | Applicants and talent pool, `?show=`                  |
+| GET    | `/employer/jobs/:id/video-questions`                       | Two or three questions (PUT to save)                  |
 | GET    | `/employer/applications/:id`                               | One application                                       |
 | POST   | `/employer/applications/:id/status`                        | Move: `status`                                        |
 | POST   | `/employer/applications/:id/notes`                         | Add a note: `body`                                    |
@@ -147,6 +154,7 @@ What an advert asks of its tags is sent as `requirements`, a list of `tag`,
 | POST   | `/employer/applications/:id/interview`                     | Invite to the interview                               |
 | POST   | `/employer/applications/:id/scorecard`                     | Score it: `replaces`, below                           |
 | POST   | `/employer/applications/:id/exercise`                      | Send the coding exercise (GET: what was handed in)    |
+| POST   | `/employer/applications/:id/video-questions`               | Ask them, or again when the time ran out              |
 | POST   | `/employer/applications/:id/general-interviews/:interview` | Score one that is attached                            |
 | GET    | `/employer/company`                                        | Profile and team                                      |
 | PUT    | `/employer/company`                                        | Save the profile (owners)                             |
