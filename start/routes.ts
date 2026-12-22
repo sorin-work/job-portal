@@ -220,3 +220,4 @@ router
   .use([middleware.noIndex(), middleware.auth(), middleware.admin()])
 
 import '#start/routes/profile'
+import '#start/routes/matching'
