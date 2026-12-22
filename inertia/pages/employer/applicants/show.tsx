@@ -7,6 +7,7 @@ import { ApplicantMatch } from '~/components/match_summary'
 import StatusBadge from '~/components/status_badge'
 import { ApplicantPreferences } from '~/components/work_preferences'
 import InterviewCard, { InterviewTranscript, type Interviews } from '~/components/interview_card'
+import ScorecardCard, { type Scorecard } from '~/components/scorecard'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
@@ -134,9 +135,10 @@ type Props = {
   application: ApplicationDetail
   job: { id: number; title: string; salaryPeriod: SalaryPeriod | null; asksIdentity: boolean }
   interviews: Interviews
+  scorecard: Scorecard | null
 }
 
-export default function ApplicantShow({ application, job, interviews }: Props) {
+export default function ApplicantShow({ application, job, interviews, scorecard }: Props) {
   return (
     <AppLayout title={`${application.name}: ${job.title}`} wide>
       <Link
@@ -203,6 +205,7 @@ export default function ApplicantShow({ application, job, interviews }: Props) {
               <ProfileCopy profile={application.profile} />
             </Card>
           ) : null}
+          <ScorecardCard applicationId={application.id} scorecard={scorecard} />
           <InterviewTranscript interview={interviews.interview} />
           <Notes application={application} />
         </div>

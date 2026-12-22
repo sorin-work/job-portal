@@ -145,9 +145,20 @@ See [interviews.md](interviews.md).
   exactly while it is finished. `guide` is a copy from the start.
   `seconds_used` and `question_opened_at` are the clock, `turn_token` and
   `turn_alive_at` the claim of the request that is asking the model.
+  `terms_version` is the explanation the candidate agreed to.
 - `interview_messages`: `position` (unique per interview), `role`
   (`interviewer` or `candidate`), `topic` (index into the guide's topics),
   `follow_up` and `body`.
+- `interview_scorecards`: at most one per interview, see
+  [scorecards.md](scorecards.md). `topics` is a list of `{title, score, gap,
+reason, quotes}`, null until there is one. `interview_finished_at` is the
+  end of the interview it is about; when `interviews.finished_at` is another,
+  it is out of date. `run_token` and `run_alive_at` are the claim of who is
+  asking the model, `tries`, `tries_for`, `next_try_at` and `problem` the
+  record of what failed.
+- `interview_score_corrections`: a person's `score` for a `topic` (unique per
+  scorecard), null for "not enough to say", with `reason`, `corrected_by_id`
+  and `corrected_at`.
 
 ## Deleting an account
 
@@ -166,4 +177,5 @@ tags that only the skills of this user had.
 checks go with the account too, and the provider is asked to delete its
 session.
 `app/services/account_deletion.ts` before the user row goes; their interviews
-are deleted with everything said in them.
+are deleted with everything said in them, scorecards and corrections
+included.

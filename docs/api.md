@@ -82,7 +82,7 @@ Need a candidate account. Applying also needs a confirmed email.
 | PUT    | `/alerts/:id`                | Change `frequency`                                            |
 | DELETE | `/alerts/:id`                | Delete                                                        |
 | GET    | `/interviews/:id`            | Your interview: consent, open question or what you wrote      |
-| POST   | `/interviews/:id/start`      | Agree and start: `consent`                                    |
+| POST   | `/interviews/:id/start`      | Agree and start: `consent`, `terms`                           |
 | POST   | `/interviews/:id/answers`    | Store an answer: `question` (its position), `body`            |
 | POST   | `/interviews/:id/next`       | JSON: get the next question, may take minutes                 |
 | POST   | `/interviews/:id/person`     | "I would rather talk to a person"                             |
@@ -181,6 +181,7 @@ The applicant list also takes `?q=` (name), `?start_by=` (a date) and
 | DELETE | `/employer/applications/:id/notes/:note` | Delete your note              |
 | POST   | `/employer/applications/:id/rating`      | Your rating: `score` 1 to 5   |
 | POST   | `/employer/applications/:id/interview`   | Invite to the interview       |
+| POST   | `/employer/applications/:id/scorecard`   | Score it: `replaces`, below   |
 | GET    | `/employer/jobs/:id/interview`           | Its guide (PUT to save)       |
 | GET    | `/employer/jobs/:id/interview/trial`     | Trial run (POST: next step)   |
 | GET    | `/employer/company`                      | Profile and team              |
@@ -214,6 +215,11 @@ a company and a confirmed email. See [talent-pool.md](talent-pool.md).
 
 The search takes `q`, `skills` (comma separated, all of them), `years` (with
 each skill), `country` (two letters) and `page`.
+Scoring starts with the request and goes on after it. `replaces` is the
+`scoredAt` of the scorecard that a new one is wanted for; without it nothing
+happens when there is one. `PUT .../scorecard/topics/:topic` corrects a score
+with `score` (null is "not enough to say") and an optional `reason`, and
+`DELETE` takes the correction back.
 
 ## Admins
 

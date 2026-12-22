@@ -24,6 +24,7 @@ import { seedDemoMatching } from '#database/demo/match_data'
 import { seedDemoInterviews } from '#database/demo/demo_interviews'
 import { demoCvLines } from '#database/demo/cv_data'
 import { seedTalentPool } from '#database/demo/talent_data'
+import { seedDemoScorecard } from '#database/demo/demo_scorecards'
 import {
   demoApplications,
   demoCandidates,
@@ -251,6 +252,11 @@ export default class DemoSeeder extends BaseSeeder {
       await seedDemoMatching(trx)
       await seedDemoInterviews(jobsByTitle.get('Senior Backend Engineer (TypeScript)')!, demo, trx)
       await seedTalentPool(trx)
+      await seedDemoScorecard(
+        jobsByTitle.get('Senior Backend Engineer (TypeScript)')!,
+        colleague,
+        trx
+      )
 
       const casey = candidates.get('candidate@example.com')!.user
       await casey

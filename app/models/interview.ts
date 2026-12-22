@@ -31,6 +31,10 @@ export default class Interview extends BaseModel {
   @column.dateTime()
   declare consentedAt: DateTime | null
 
+  /** Which explanation they agreed to, see INTERVIEW_TERMS. */
+  @column()
+  declare termsVersion: number
+
   @column.dateTime()
   declare startedAt: DateTime | null
 

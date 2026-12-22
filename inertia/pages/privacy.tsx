@@ -76,13 +76,24 @@ export default function Privacy() {
             A company can invite you to a written interview in which an AI model asks the questions.
             You are told so and have to agree before it starts, and you can ask for a person
             instead. The questions, your answers and their times are stored. The company's team
-            reads them when the interview is over, and you can read them as well. No program scores
-            your answers or decides about your application.
+            reads them when the interview is over, and you can read them as well. No program decides
+            about your application.
+          </li>
+          <li>
+            After the interview an AI model may suggest a score from 1 to 5 for each topic, with a
+            reason and quotes from your answers. The team can correct it, and the correction is
+            stored with who made it. There is no score for the whole interview, and no score moves
+            or rejects anyone. You do not see the scores here; ask the company if you want to know
+            them and how they came about. Interviews that started when this page still said that no
+            program scores you are not scored.
           </li>
           <li>
             To write the next question, the advert, the topics and your answers are sent to the AI
-            model this site is set up with, which may be run by another company. Your name, contact
-            details, CV and profile are not sent.
+            model this site is set up with, which may be run by another company. To suggest scores,
+            the questions, your answers and what the company hopes to read are sent to such a model
+            as well. Your CV and profile are not sent, and neither are your name and contact
+            details, unless you write them into an answer; before scoring, your name, email address
+            and phone number are taken out of your answers wherever the program recognises them.
           </li>
           <li>
             You can withdraw an application at any time before a decision. The company sees that you
@@ -99,10 +110,11 @@ export default function Privacy() {
           <li>
             Deleting your account removes your profile, work preferences, CV files, saved jobs,
             alerts and contact requests, with what you shared through them, and removes your
-            details, the copy of your profile, CV, cover letter, answers, interviews and preferences
-            from every application. The company keeps only that an anonymous application existed and
-            how far it went. If you had your identity checked, we also ask the provider to delete
-            what it collected, and keep the number of that check until the provider confirms.
+            details, the copy of your profile, CV, cover letter, answers, interviews with their
+            scores, and preferences from every application. The company keeps only that an anonymous
+            application existed and how far it went. If you had your identity checked, we also ask
+            the provider to delete what it collected, and keep the number of that check until the
+            provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>

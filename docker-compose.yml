@@ -83,7 +83,7 @@ services:
       start_period: 30s
       retries: 5
 
-  # Expires old adverts and sends job alert emails.
+  # Expires old adverts, sends job alert emails and has interviews scored.
   scheduler:
     build: .
     image: job-portal-app:local

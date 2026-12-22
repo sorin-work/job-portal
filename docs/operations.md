@@ -38,7 +38,11 @@ database and the uploaded CVs.
 The commands can also be run by hand, for example from cron:
 The two commands can also be run by hand, for example from cron: 3. Suggestions read from CVs that nobody decided on for a week are deleted.
 
-The first two can also be run by hand, for example from cron:
+The first two can also be run by hand, for example from cron: 4. Finished interviews get their [scorecard](scorecards.md), if there is a
+model for it. This comes last because a model can take minutes per
+interview; a round starts no new one after ten minutes.
+
+The two commands can also be run by hand, for example from cron:
 
 ```bash
 docker compose exec app node ace jobs:expire

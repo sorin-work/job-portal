@@ -107,7 +107,7 @@ includes the compose setup.
 ## What to know about it
 
 - **Who receives the text.** Everything a feature sends goes to whoever runs
-  the model. Give `cv_import` and `interview` a model of your own if that
+  the model. Give `cv_import`, `interview` and `scoring` a model of your own if that
   matters. A purpose whose model is switched off stops; it never falls back
   to another one, and a model in use cannot be deleted.
 - **Keys** are encrypted with `APP_KEY` and never sent back to the page. With

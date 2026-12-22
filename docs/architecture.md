@@ -83,6 +83,7 @@ member of the company the application or the shared contact went to.
 | Trial runs              | 100 questions an hour       | account      |
 | Reading a CV            | 10 a day                    | account      |
 | Opening talent profiles | 200 a day                   | company      |
+| Scoring an interview    | 30 an hour                  | account      |
 
 Inertia form posts that hit a limit go back to the form with the message;
 other requests get a plain 429 with `Retry-After`.
@@ -123,7 +124,8 @@ prompts, errors and tests are in [llm.md](llm.md).
 The turn logic is pure and in `app/domain/interview.ts`; the model only
 writes questions and says whether an answer was vague. An answer is stored in
 one request and the next question asked for in another, without a lock or a
-transaction while the model works. See [interviews.md](interviews.md).
+transaction while the model works. See [interviews.md](interviews.md), and
+[scorecards.md](scorecards.md) for what a model may suggest about the answers.
 
 ## Audit log
 

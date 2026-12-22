@@ -26,6 +26,16 @@ export const GRACE_SECONDS = 60
 /** With less than this left there is no point in opening another question. */
 export const MIN_SECONDS_FOR_QUESTION = 30
 
+/**
+ * Which version of the explanation before the start a candidate agreed to.
+ * The first one said that no program scores them, and that stays true for
+ * everyone who read it. Raise the number when the page says something new
+ * about what happens to the answers.
+ */
+export const INTERVIEW_TERMS = 2
+/** The first version that says that a model may suggest scores. */
+export const TERMS_WITH_SCORING = 2
+
 export type InterviewTopic = {
   title: string
   /** For the team and for scoring. Neither the candidate nor the interviewing model gets it. */

@@ -6,6 +6,7 @@ import InterviewQuestion, { EarlierAnswers, drafts } from '~/components/intervie
 import { PostFailed, postJson } from '~/lib/post_json'
 import {
   INTERVIEW_BLOCKS,
+  INTERVIEW_TERMS,
   type InterviewBlock,
   type InterviewEnd,
   type InterviewStatus,
@@ -66,6 +67,7 @@ function Introduction({
   const [consent, setConsent] = useState(false)
   const [starting, setStarting] = useState(false)
   const { company } = interview.job
+  // Whoever changes what happens to the answers raises INTERVIEW_TERMS.
   const facts: Array<[string, string]> = [
     [
       'Who asks',
@@ -77,11 +79,15 @@ function Introduction({
     ],
     [
       'What is stored',
-      'The questions, your answers and when you gave them. To write the next question your answers are sent to the AI model this site is set up with, which may be run by another company.',
+      'The questions, your answers and when you gave them. To write the next question, and to suggest scores, your answers are sent to the AI models this site is set up with, which may be run by another company.',
     ],
     [
       'Who reads it',
       `The team of ${company}, once the interview is over, and you. A person decides about your application, not a program.`,
+    ],
+    [
+      'What a program does with your answers',
+      `When the interview is over, an AI model may suggest a score from 1 to 5 for each topic, with a reason and quotes from your answers. It is told to ignore spelling and grammar. The team of ${company} sees these suggestions next to your answers and can correct them. They move or reject nobody. You do not see them here, but you can ask the company for them and for an explanation.`,
     ],
     [
       'If something goes wrong',
@@ -97,7 +103,7 @@ function Introduction({
     event.preventDefault()
     router.post(
       `/interviews/${interview.id}/start`,
-      { consent },
+      { consent, terms: INTERVIEW_TERMS },
       {
         onStart: () => {
           setStarting(true)
@@ -150,8 +156,9 @@ function Introduction({
                 onChange={(e) => setConsent(e.target.checked)}
               />
               <span>
-                I have read this. I agree that an AI model asks me questions, that my answers are
-                stored and sent to it, and that the team of {company} reads them.
+                I have read this. I agree that an AI model asks me questions and may suggest scores
+                for my answers, that my answers are stored and sent to it, and that the team of{' '}
+                {company} reads them.
               </span>
             </label>
             <div className="flex flex-wrap items-center gap-3">
