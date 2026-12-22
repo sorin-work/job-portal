@@ -182,7 +182,7 @@ router
 router
   .get('/files/cv/:kind/:id', [CvDownloadsController, 'show'])
   .as('cv.download')
-  .where('kind', /^(profile|application)$/)
+  .where('kind', /^(profile|application|contact)$/)
   .where('id', router.matchers.number())
 
 router.get('/alerts/unsubscribe/:token', [AlertUnsubscribeController, 'show'])
@@ -227,3 +227,4 @@ import '#start/routes/matching'
 import '#start/routes/advert_drafting'
 import '#start/routes/interviews'
 import '#start/routes/cv_import'
+import '#start/routes/talent'

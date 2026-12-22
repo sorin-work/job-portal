@@ -7,6 +7,7 @@ import CandidateExperience from '#models/candidate_experience'
 import CandidateEducation from '#models/candidate_education'
 import { tagSlug } from '#domain/slug'
 import { listedTags } from '#services/tag_service'
+import { refreshTalentProfile } from '#services/talent_service'
 import {
   PROFILE_LIMITS,
   educationProblem,
@@ -73,22 +74,34 @@ export async function loadStructuredProfile(
   userId: number,
   trx?: TransactionClientContract
 ): Promise<StructuredProfile> {
+  const profiles = await loadStructuredProfiles([userId], trx)
+  return profiles.get(userId)!
+}
+
+/** The same for several people at once, with an empty profile for the rest. */
+export async function loadStructuredProfiles(
+  userIds: number[],
+  trx?: TransactionClientContract
+): Promise<Map<number, StructuredProfile>> {
   const client = { client: trx }
   const skills = await CandidateSkill.query(client)
-    .where('user_id', userId)
+    .whereIn('user_id', userIds)
     .preload('tag')
     .orderByRaw('level desc nulls last, years desc nulls last, lower(name), id')
   const experiences = await CandidateExperience.query(client)
-    .where('user_id', userId)
+    .whereIn('user_id', userIds)
     .orderByRaw('end_month desc nulls first, start_month desc, id')
   const educations = await CandidateEducation.query(client)
-    .where('user_id', userId)
+    .whereIn('user_id', userIds)
     .orderByRaw('end_year desc nulls first, start_year desc nulls last, id')
-  return {
-    skills: skills.map(toSkill),
-    experiences: experiences.map(toExperience),
-    educations: educations.map(toEducation),
-  }
+
+  const profiles = new Map<number, StructuredProfile>(
+    userIds.map((id) => [id, { skills: [], experiences: [], educations: [] }])
+  )
+  for (const row of skills) profiles.get(row.userId)!.skills.push(toSkill(row))
+  for (const row of experiences) profiles.get(row.userId)!.experiences.push(toExperience(row))
+  for (const row of educations) profiles.get(row.userId)!.educations.push(toEducation(row))
+  return profiles
 }
 
 export async function addSkill(userId: number, input: SkillInput, trx?: TransactionClientContract) {
@@ -238,7 +251,9 @@ async function changeProfile<T>(
 ): Promise<T> {
   const run = async (client: TransactionClientContract) => {
     await User.query({ client }).where('id', userId).forUpdate().firstOrFail()
-    return work(client)
+    const result = await work(client)
+    await refreshTalentProfile(userId, client)
+    return result
   }
   return trx ? run(trx) : db.transaction(run)
 }

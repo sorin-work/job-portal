@@ -398,7 +398,7 @@ export function WorkPreferencesForm(props: {
             I am open to work
           </label>
           <p className="text-xs text-slate-500">
-            Not part of an application, and nobody can search for candidates.
+            Not part of an application, and companies do not see it.
           </p>
         </div>
         <PreferenceFields

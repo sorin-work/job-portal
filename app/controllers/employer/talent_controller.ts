@@ -1,0 +1,114 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import ContactRequest from '#models/contact_request'
+import { askProblem, contactStatus } from '#domain/contact_requests'
+import { publicCandidate, talentCard } from '#domain/talent'
+import { parseTalentSearch } from '#domain/talent_search'
+import { audit } from '#services/audit'
+import { ContactRefused, askToTalk, openAdverts } from '#services/contact_request_service'
+import { skillSuggestions } from '#services/profile_service'
+import { loadTalentSources, searchTalent, visibleTo } from '#services/talent_service'
+import { askValidator } from '#validators/talent'
+
+/**
+ * The talent pool as a company sees it. People are found by their public id
+ * and only through visibleTo; somebody who switched off or hides from this
+ * company is a 404 like an id that never was.
+ */
+export default class TalentController {
+  async index({ inertia, request, company }: HttpContext) {
+    const search = parseTalentSearch(request.qs())
+    if (!(await openAdverts(company.id).first())) {
+      return inertia.render('employer/talent/index', { allowed: false as const, search })
+    }
+
+    const result = await searchTalent(company, search)
+    const rows = result.all()
+    const sources = await loadTalentSources(rows)
+    const asked = await ContactRequest.query()
+      .where('company_id', company.id)
+      .whereIn(
+        'candidate_id',
+        rows.map((row) => row.userId)
+      )
+      .orderBy('created_at', 'asc')
+      .orderBy('id', 'asc')
+    const lastAsked = new Map(asked.map((other) => [other.candidateId, statusNow(other)]))
+
+    const now = new Date()
+    return inertia.render('employer/talent/index', {
+      allowed: true as const,
+      search,
+      candidates: sources.map((source, index) => ({
+        ...talentCard(source, now),
+        asked: lastAsked.get(rows[index].userId) ?? null,
+      })),
+      meta: {
+        total: result.total,
+        currentPage: result.currentPage,
+        lastPage: result.lastPage,
+      },
+      suggestions: await skillSuggestions(),
+    })
+  }
+
+  async show(ctx: HttpContext) {
+    const { inertia, params, response, company } = ctx
+    const adverts = await openAdverts(company.id)
+    if (!adverts.length) return response.redirect('/employer/talent')
+
+    const row = await visibleTo(company).where('public_id', params.id).firstOrFail()
+    const [source] = await loadTalentSources([row])
+    const earlier = await ContactRequest.query()
+      .where('candidate_id', row.userId)
+      .where('company_id', company.id)
+    const now = new Date()
+    const problemFor = (jobId: number | null) =>
+      askProblem(
+        earlier.map((other) => ({
+          jobId: other.jobId,
+          status: other.status,
+          expiresAt: other.expiresAt.toJSDate(),
+          answeredAt: other.answeredAt?.toJSDate() ?? null,
+        })),
+        jobId,
+        now
+      )
+
+    // The id is the public one, so the log does not say who it was.
+    await audit(ctx, 'talent.view', { companyId: company.id, meta: { profile: row.publicId } })
+
+    return inertia.render('employer/talent/show', {
+      candidate: publicCandidate(source, now),
+      problem: problemFor(null),
+      adverts: adverts
+        .filter((job) => !problemFor(job.id))
+        .map((job) => ({ id: job.id, title: job.title })),
+    })
+  }
+
+  async ask(ctx: HttpContext) {
+    const { request, params, response, company, auth, session } = ctx
+    const data = await request.validateUsing(askValidator)
+    let created: ContactRequest | null
+    try {
+      created = await askToTalk(company, auth.user!, params.id, data)
+    } catch (error) {
+      if (!(error instanceof ContactRefused)) throw error
+      if (error.field) session.flashErrors({ [error.field]: error.message })
+      else session.flash('error', error.message)
+      return response.redirect().back()
+    }
+    if (!created) return response.notFound()
+
+    await audit(ctx, 'talent.ask', {
+      companyId: company.id,
+      subject: { type: 'job', id: created.jobId },
+      meta: { profile: params.id },
+    })
+    session.flash('success', 'Your request is sent. You get an email if they say yes.')
+    return response.redirect('/employer/contact-requests')
+  }
+}
+
+const statusNow = (request: ContactRequest) =>
+  contactStatus({ status: request.status, expiresAt: request.expiresAt.toJSDate() }, new Date())

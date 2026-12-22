@@ -147,3 +147,17 @@ export const throttleCvImport = limiter.define('cv_import', (ctx) => {
       error.setMessage('Your CV was read ten times today. Try again tomorrow.')
     })
 })
+
+/**
+ * Two hundred opened profiles a day for a whole company: plenty for hiring,
+ * too few to copy the talent pool.
+ */
+export const throttleTalentViews = limiter.define('talent_views', (ctx) => {
+  return limiter
+    .allowRequests(200)
+    .every('1 day')
+    .usingKey(`talent_views:${ctx.company.id}`)
+    .limitExceeded((error) => {
+      error.setMessage('Your company has opened a lot of profiles today. Try again tomorrow.')
+    })
+})

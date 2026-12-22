@@ -12,12 +12,14 @@ import { loadStructuredProfile, skillSuggestions } from '#services/profile_servi
 import { identityOf } from '#services/identity/verification_service'
 import { currentCvImport, discardCvImport } from '#services/cv_import_service'
 import { llmAvailable } from '#services/llm/index'
+import { refreshTalentProfile, talentSettings } from '#services/talent_service'
 
 export default class ProfileController {
   async show({ inertia, auth }: HttpContext) {
     const user = auth.getUserOrFail()
     const profile = await CandidateProfile.forUser(user)
     const cvImport = await currentCvImport(user.id)
+    const { visibleSince } = await talentSettings(user)
     return inertia.render('candidate/profile', {
       profile: {
         fullName: user.fullName,
@@ -42,6 +44,7 @@ export default class ProfileController {
       skillSuggestions: await skillSuggestions(),
       preferences: serializeOwnPreferences(await CandidatePreference.find(user.id)),
       identity: await identityOf(user.id),
+      inTalentPool: visibleSince !== null,
     })
   }
 
@@ -62,6 +65,7 @@ export default class ProfileController {
       summary: data.summary ?? null,
     })
     await profile.save()
+    await refreshTalentProfile(user.id)
 
     session.flash('success', 'Profile saved.')
     return response.redirect().back()

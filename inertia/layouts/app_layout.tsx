@@ -43,6 +43,7 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
               <NavLink href="/applications">Applications</NavLink>
               <NavLink href="/saved">Saved</NavLink>
               <NavLink href="/alerts">Alerts</NavLink>
+              <NavLink href="/contact-requests">Requests</NavLink>
               <NavLink href="/profile">Profile</NavLink>
             </>
           ) : null}
@@ -62,6 +63,7 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
                 Dashboard
               </NavLink>
               <NavLink href="/employer/jobs">Adverts</NavLink>
+              <NavLink href="/employer/talent">Talent</NavLink>
               <NavLink href="/employer/company">Company</NavLink>
               <NavLink href="/employer/activity">Activity</NavLink>
             </>

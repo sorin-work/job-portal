@@ -17,6 +17,7 @@ type Props = {
   skillSuggestions: string[]
   preferences: { openToWork: boolean; answers: PreferenceAnswers | null }
   identity: Identity | null
+  inTalentPool: boolean
 }
 
 function CvImportBox({ available, status }: Props['cvImport']) {
@@ -124,7 +125,12 @@ export default function ProfilePage(props: Props) {
     <AppLayout title="Your profile">
       <h1 className="mb-2 text-2xl font-semibold">Your profile</h1>
       <p className="mb-6 text-sm text-slate-600">
-        Employers see this when you apply, and only then. It is not public.
+        {props.inTalentPool
+          ? 'Employers see this when you apply. You are also in the talent pool, where companies see parts of it without your name. '
+          : 'Employers see this when you apply, and only then. Companies cannot find you by it unless you let them. '}
+        <Link href="/profile/visibility" className="text-brand-700 underline">
+          {props.inTalentPool ? 'What they see, and how to stop it' : 'Let companies find you'}
+        </Link>
       </p>
       <Card>
         <form onSubmit={submit} className="space-y-4">

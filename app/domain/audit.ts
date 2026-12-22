@@ -21,6 +21,8 @@ export const AUDIT_ACTIONS = {
   'interview.guide': 'changed the interview of an advert',
   'interview.invite': 'invited an applicant to an interview',
   'interview.invite_again': 'let an applicant take an interview again or continue it',
+  'talent.view': 'opened a profile in the talent pool',
+  'talent.ask': 'asked someone from the talent pool to talk',
   'company.update': 'edited the company profile',
   'member.invite': 'invited someone',
   'member.invite_withdraw': 'withdrew an invitation',

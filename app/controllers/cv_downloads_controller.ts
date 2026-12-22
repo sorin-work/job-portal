@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import CandidateProfile from '#models/candidate_profile'
 import Application from '#models/application'
+import ContactRequest from '#models/contact_request'
 import CompanyMember from '#models/company_member'
 import { cvExists, readCv } from '#services/cv_storage'
 
@@ -37,13 +38,23 @@ export default class CvDownloadsController {
       const application = await Application.query().where('id', id).preload('job').first()
       if (!application?.cvPath) return null
       const isCandidate = application.candidateId === userId
-      const isMember = !!(await CompanyMember.query()
-        .where('user_id', userId)
-        .where('company_id', application.job.companyId)
-        .first())
-      if (!isCandidate && !isMember) return null
+      if (!isCandidate && !(await isMember(userId, application.job.companyId))) return null
       return { key: application.cvPath, name: application.cvName ?? 'cv.pdf' }
+    }
+    if (kind === 'contact') {
+      const request = await ContactRequest.find(id)
+      if (!request?.sharedCvPath) return null
+      const isCandidate = request.candidateId === userId
+      if (!isCandidate && !(await isMember(userId, request.companyId))) return null
+      return { key: request.sharedCvPath, name: request.sharedCvName ?? 'cv.pdf' }
     }
     return null
   }
+}
+
+async function isMember(userId: number, companyId: number) {
+  return !!(await CompanyMember.query()
+    .where('user_id', userId)
+    .where('company_id', companyId)
+    .first())
 }

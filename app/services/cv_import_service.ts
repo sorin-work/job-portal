@@ -22,6 +22,7 @@ import {
   updateExperience,
   updateSkill,
 } from '#services/profile_service'
+import { refreshTalentProfile } from '#services/talent_service'
 import { educationValidator, experienceValidator, skillValidator } from '#validators/profile'
 import { cvAnswerValidator, type CvImportChoice } from '#validators/cv_import'
 
@@ -263,6 +264,7 @@ async function saveBasics(
     new CandidateProfile().merge({ userId }).useTransaction(trx)
   for (const field of fields) profile[field] = basics[field]!
   await profile.save()
+  await refreshTalentProfile(userId, trx)
 }
 
 function problemsOf(key: string, error: unknown): Record<string, string> {
