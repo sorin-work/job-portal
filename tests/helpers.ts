@@ -9,6 +9,8 @@ import { renderMarkdown } from '#domain/markdown'
 import { slugify } from '#domain/slug'
 import { LLM_PURPOSE_KEYS, type LlmMessage, type LlmPurpose } from '#domain/llm'
 import { setLlmStandIn } from '#services/llm/index'
+import { workOff } from '#services/background/worker'
+import { queueFinishedInterviews } from '#services/scorecard_service'
 
 let counter = 0
 
@@ -123,6 +125,9 @@ export async function createApplication(
  *   ...
  *   assert.include(llm.calls[0].prompt, 'Berlin')
  *
+ * Sound works the same: `llm.answer('transcription', 'What was said')`, and
+ * for 'speech' a string that stands for the sound.
+ *
  * `fakeLlm({ available: false })` is an app without a model; a list of
  * purposes makes only those available.
  */
@@ -149,16 +154,29 @@ export function fakeLlm(options: { available?: boolean | LlmPurpose[] } = {}) {
     restore: () => setLlmStandIn(null),
   }
 
+  const take = (purpose: LlmPurpose) => {
+    const next = queues.get(purpose)?.shift()
+    if (next === undefined) throw new Error(`fakeLlm() has no answer queued for "${purpose}"`)
+    if (next instanceof Error) throw next
+    return typeof next === 'string' ? next : JSON.stringify(next)
+  }
+  const heard = { system: '', messages: [], maxTokens: 0 }
+
   setLlmStandIn({
     available: (purpose) => purposes.includes(purpose),
+    listen: async (fileName) => {
+      calls.push({ purpose: 'transcription', ...heard, prompt: fileName })
+      return take('transcription')
+    },
+    speak: async (text) => {
+      calls.push({ purpose: 'speech', ...heard, prompt: text })
+      return Buffer.from(take('speech'))
+    },
     answer: async (purpose, { system, messages, maxTokens }) => {
       const prompt = [system, ...messages.map((message) => message.content)].join('\n\n')
       calls.push({ purpose, system, messages, maxTokens, prompt })
-      const next = queues.get(purpose)?.shift()
-      if (next === undefined) throw new Error(`fakeLlm() has no answer queued for "${purpose}"`)
-      if (next instanceof Error) throw next
       return {
-        text: typeof next === 'string' ? next : JSON.stringify(next),
+        text: take(purpose),
         truncated: false,
         usage: { inputTokens: 10, outputTokens: 5 },
       }
@@ -166,4 +184,24 @@ export function fakeLlm(options: { available?: boolean | LlmPurpose[] } = {}) {
   })
   getActiveTest()?.cleanup(fake.restore)
   return fake
+}
+
+/**
+ * Does what a worker would do: runs every background job that is due, one
+ * after the other, until none is left. Nothing runs in tests before this is
+ * called. A later `at` brings retries forward. Answers what became of each,
+ * with what the job returned.
+ *
+ *   await startCvImport(candidate.id)
+ *   await drainJobs()
+ */
+export async function drainJobs(at?: DateTime) {
+  return workOff(at?.toJSDate())
+}
+
+/** A round of the scheduler and of a worker. Answers how many cards were made. */
+export async function scoreFinishedInterviews() {
+  await queueFinishedInterviews()
+  const results = await drainJobs()
+  return results.filter(({ result }) => result === 'scored').length
 }

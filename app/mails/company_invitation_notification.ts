@@ -1,10 +1,11 @@
-import { BaseMail } from '@adonisjs/mail'
-import type CompanyInvitation from '#models/company_invitation'
+import CompanyInvitation from '#models/company_invitation'
 import type Company from '#models/company'
-import type User from '#models/user'
+import User from '#models/user'
 import { absoluteUrl } from '#services/links'
+import { QueuedMail, seal, unseal } from '#services/mail_queue'
 
-export default class CompanyInvitationNotification extends BaseMail {
+export default class CompanyInvitationNotification extends QueuedMail {
+  readonly queueName = 'company_invitation'
   subject: string
 
   constructor(
@@ -15,6 +16,19 @@ export default class CompanyInvitationNotification extends BaseMail {
   ) {
     super()
     this.subject = `Join ${company.name} on job-portal`
+  }
+
+  toQueue() {
+    return { inviterId: this.inviter.id, token: seal(this.token) }
+  }
+
+  static async fromQueue(data: { inviterId: number; token: string }) {
+    const token = unseal(data.token)
+    // Withdrawn, accepted, or sent again with a new link.
+    const invitation = token ? await CompanyInvitation.findOpen(token) : null
+    const inviter = await User.find(data.inviterId)
+    if (!token || !invitation || !inviter) return null
+    return new CompanyInvitationNotification(invitation, invitation.company, inviter, token)
   }
 
   prepare() {

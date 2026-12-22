@@ -100,6 +100,7 @@ export type AdvertText = {
   title: string
   description: string
   location?: string | null
+  client?: string | null
   tags?: string[]
   questions?: Array<{ prompt: string }>
 }
@@ -108,6 +109,7 @@ export function gapsInAdvert(advert: AdvertText): string[] {
   const parts = [
     advert.title,
     advert.location ?? '',
+    advert.client ?? '',
     advert.description,
     ...(advert.tags ?? []),
     ...(advert.questions ?? []).map((question) => question.prompt),

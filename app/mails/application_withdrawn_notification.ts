@@ -1,7 +1,10 @@
-import { BaseMail } from '@adonisjs/mail'
+import Application from '#models/application'
+import { QueuedMail } from '#services/mail_queue'
+import { mailAddressesOf } from '#services/company_people'
 import { absoluteUrl } from '#services/links'
 
-export default class ApplicationWithdrawnNotification extends BaseMail {
+export default class ApplicationWithdrawnNotification extends QueuedMail {
+  readonly queueName = 'application_withdrawn'
   subject: string
 
   constructor(
@@ -11,6 +14,21 @@ export default class ApplicationWithdrawnNotification extends BaseMail {
   ) {
     super()
     this.subject = `An application for ${job.title} was withdrawn`
+  }
+
+  toQueue() {
+    return { applicationId: this.applicationId }
+  }
+
+  static async fromQueue({ applicationId }: { applicationId: number }) {
+    const application = await Application.query()
+      .where('id', applicationId)
+      .whereNull('anonymised_at')
+      .preload('job')
+      .first()
+    const team = application ? await mailAddressesOf(application.job.companyId, 'applications') : []
+    if (!application || !team.length) return null
+    return new ApplicationWithdrawnNotification(team, application.job, applicationId)
   }
 
   prepare() {

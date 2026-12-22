@@ -9,7 +9,8 @@ import {
   takeTurn,
 } from '#services/interview_service'
 import { LlmError } from '#services/llm/index'
-import { INTERVIEW_ANSWER_MAX, INTERVIEW_TERMS } from '#domain/interview'
+import { INTERVIEW_ANSWER_MAX, TERMS_WITH_GENERAL, agreedTerms } from '#domain/interview'
+import { tidyRecordings, wasSpoken } from '#services/recording_service'
 import { interviewAnswerValidator } from '#validators/interview'
 
 /**
@@ -34,9 +35,12 @@ export default class InterviewsController {
       session.flash('error', 'Please agree first, or ask to talk to a person.')
       return this.#back(ctx, interview.id)
     }
-    // A page that was open since before the explanation changed does not say
-    // which one it showed: that was the first.
-    const terms = request.input('terms') === INTERVIEW_TERMS ? INTERVIEW_TERMS : 1
+    const terms = agreedTerms(request.input('terms'))
+    // Before that version nobody was told who reads a general interview.
+    if (interview.field && terms < TERMS_WITH_GENERAL) {
+      session.flash('error', 'What happens to your answers has changed. Please read it again.')
+      return this.#back(ctx, interview.id)
+    }
     await this.#refusable(ctx, () => start(interview, terms))
     return this.#back(ctx, interview.id)
   }
@@ -52,7 +56,16 @@ export default class InterviewsController {
       return this.#back(ctx, interview.id)
     }
     await this.#refusable(ctx, async () => {
-      const result = await saveAnswer(interview, data.question, data.body ?? '')
+      // What the browser noted about typing says nothing about speaking. Asked
+      // first, because the recordings go with the answer.
+      const spoken = await wasSpoken(interview, data.question)
+      const result = await saveAnswer(
+        interview,
+        data.question,
+        data.body ?? '',
+        spoken ? undefined : request.input('signals')
+      )
+      await tidyRecordings(interview.id)
       if (result === 'over' && data.body) {
         session.flash('error', 'The time was up before this answer arrived.')
       }
@@ -85,6 +98,7 @@ export default class InterviewsController {
     const interview = await findForCandidate(auth.user!.id, params.id)
     await this.#refusable(ctx, async () => {
       if (await askForPerson(interview)) {
+        await tidyRecordings(interview.id)
         session.flash('success', 'The team knows that you would rather talk to a person.')
       }
     })

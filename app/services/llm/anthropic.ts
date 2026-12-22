@@ -25,10 +25,18 @@ export const askAnthropic: LlmAdapter = async (target, request) => {
     },
     timeoutSeconds: target.timeoutSeconds,
     secret: target.apiKey,
+    publicOnly: target.own,
   })
+  const usage = {
+    inputTokens: countOrNull(body.usage?.input_tokens),
+    outputTokens: countOrNull(body.usage?.output_tokens),
+  }
 
   if (body.stop_reason === 'refusal') {
-    throw new LlmFailed('refused', { detail: 'The model refused (stop_reason: refusal).' })
+    throw new LlmFailed('refused', {
+      detail: 'The model refused (stop_reason: refusal).',
+      usage,
+    })
   }
   if (!Array.isArray(body.content)) {
     throw new LlmFailed('setup', { detail: 'The server did not answer in the Messages format.' })
@@ -41,9 +49,6 @@ export const askAnthropic: LlmAdapter = async (target, request) => {
       .join('')
       .trim(),
     truncated: ['max_tokens', 'model_context_window_exceeded'].includes(body.stop_reason),
-    usage: {
-      inputTokens: countOrNull(body.usage?.input_tokens),
-      outputTokens: countOrNull(body.usage?.output_tokens),
-    },
+    usage,
   }
 }

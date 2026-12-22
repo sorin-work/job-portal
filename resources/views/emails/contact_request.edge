@@ -1,10 +1,24 @@
 @component('components/email_layout')
   <p>Hello {{ name }},</p>
-  <p>
-    {{ company }}
-    found your profile in the talent pool and would like to talk to you about
-    <strong>{{ job }}</strong>. We have not told them your name or how to reach you.
-  </p>
+  @if(invitation)
+    <p>
+      {{ company }}
+      found your profile in the talent pool and invites you to apply for
+      <strong>{{ job }}</strong>. We have not told them your name or how to reach you.
+    </p>
+  @else
+    <p>
+      {{ company }}
+      found your profile in the talent pool and would like to talk to you about
+      <strong>{{ job }}</strong>. We have not told them your name or how to reach you.
+    </p>
+  @end
+  @if(interview)
+    <p>
+      If you say yes, you can take a written interview right away or within two weeks. An AI model asks the questions.
+    </p>
+  @end
+
   <p>
     <a
       href="{{ url }}"
@@ -14,7 +28,9 @@
     </a>
   </p>
   <p style="font-size:13px;color:#475569;">
-    The request ends by itself after
+    The
+    {{ invitation ? 'invitation' : 'request' }}
+    ends by itself after
     {{ days }}
     days. If you do not want to be found any more,
     <a href="{{ settingsUrl }}" style="color:#475569;">switch it off</a>.

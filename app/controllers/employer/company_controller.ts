@@ -25,6 +25,7 @@ export default class CompanyController {
         website: company.website,
         location: company.location,
         about: company.about,
+        isHouse: company.isHouse,
       },
       canManage: membership.isOwner,
       members: members.map((m) => ({

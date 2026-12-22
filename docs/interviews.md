@@ -6,6 +6,15 @@ on vague answers. The team reads the transcript. Afterwards a model suggests a
 score per topic (see [scorecards.md](scorecards.md)). No application moves by
 itself.
 
+Next to each answer stands how it was written, see
+[interview-signals.md](interview-signals.md).
+This is about the interview of one advert. There are also
+[general interviews](general-interviews.md) about a field, which a candidate
+takes once and attaches to applications. They use the same turns, clock and
+page.
+Where a model for it is set up, an answer can also be spoken and then
+corrected as text, see [spoken-interviews.md](spoken-interviews.md).
+
 It needs a model for the purpose `interview` (see [llm.md](llm.md)). Without
 one the links and buttons are hidden, finished interviews stay readable, and
 an open invitation says that it is not possible at the moment.
@@ -84,10 +93,11 @@ copes with that: it looks every two seconds whether the question is there.
 | Company suspended, advert hidden by moderators | On hold, no new invitations. The time of an open question goes on           |
 | Guide edited                                   | One that has started keeps its topics; an invitation follows the change     |
 | Guide switched off                             | No invitations and no starts; one that has started goes on                  |
+| The company's AI budget is used up             | No starts until next month; invitations stay open, a started one goes on    |
 | Invitation not taken up in 14 days             | Runs out; the team can invite again                                         |
 | Ended before it was complete                   | The team can let the candidate continue where it stopped, with a new clock  |
 | Candidate asks for a person                    | Over. The team gets an email and sees it as a fact, answers so far are kept |
-| Account deleted                                | Deleted with every question and answer                                      |
+| Account deleted                                | Deleted with every question, answer and recording                           |
 
 ## What the model gets
 

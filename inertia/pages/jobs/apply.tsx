@@ -1,6 +1,8 @@
 import { Link, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import ScreeningQuestions from '~/components/screening_questions'
+import { ClientLine, HouseReaders } from '~/components/house'
 import { Button, Card, Field, TextArea } from '~/components/ui'
 import {
   ApplicationPreferences,
@@ -8,10 +10,10 @@ import {
   preferencesForm,
   type PreferencesForm,
 } from '~/components/work_preferences'
+import { AttachInterviews, type AttachableInterview } from '~/components/general_attachments'
 import type { PreferenceAnswers } from '@domain/availability'
 import type { SalaryRange } from '@domain/salary'
-
-type Question = { id: number; prompt: string; kind: 'text' | 'yes_no'; required: boolean }
+import type { QuestionSpec } from '@domain/screening'
 
 type Props = {
   job: {
@@ -19,14 +21,17 @@ type Props = {
     title: string
     path: string
     company: string
+    isHouse: boolean
+    client: string | null
     salary: SalaryRange
-    questions: Question[]
+    questions: QuestionSpec[]
   }
   profileCv: { name: string; url: string } | null
   profileComplete: boolean
   preferences: PreferenceAnswers | null
   // Null while identity checks are switched off.
   identity: { asked: boolean; verified: boolean } | null
+  generalInterviews: AttachableInterview[]
 }
 
 export default function Apply(props: Props) {
@@ -37,12 +42,14 @@ export default function Apply(props: Props) {
     cv: File | null
     answers: Record<string, string>
     preferences: PreferencesForm
+    generalInterviews: string[]
   }>({
     coverLetter: '',
     useProfileCv: !!profileCv,
     cv: null,
     answers: {},
     preferences: preferencesForm(preferences),
+    generalInterviews: [],
   })
   const errors = form.errors as Record<string, string>
 
@@ -54,12 +61,10 @@ export default function Apply(props: Props) {
       ...(data.cv ? { cv: data.cv } : {}),
       answers: data.answers,
       preferences: applicationPreferencesPayload(data.preferences),
+      generalInterviews: data.generalInterviews,
     }))
     form.post(`${job.path}/apply`, { forceFormData: true })
   }
-
-  const setAnswer = (id: number, value: string) =>
-    form.setData('answers', { ...form.data.answers, [`q${id}`]: value })
 
   return (
     <AppLayout title={`Apply: ${job.title}`}>
@@ -67,7 +72,10 @@ export default function Apply(props: Props) {
         Back to the advert
       </Link>
       <h1 className="mb-1 text-2xl font-semibold">Apply for {job.title}</h1>
-      <p className="mb-6 text-slate-600">{job.company}</p>
+      <div className="mb-6">
+        <p className="text-slate-600">{job.company}</p>
+        <ClientLine client={job.client} />
+      </div>
 
       {profileComplete ? null : (
         <p className="mb-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -139,44 +147,13 @@ export default function Apply(props: Props) {
           </Field>
         </Card>
 
-        {job.questions.length > 0 ? (
-          <Card className="space-y-4">
-            <h2 className="font-semibold">Questions from {job.company}</h2>
-            {job.questions.map((question) => {
-              const name = `answers.${question.id}`
-              const label = question.prompt + (question.required ? '' : ' (optional)')
-              return question.kind === 'yes_no' ? (
-                <fieldset key={question.id}>
-                  <legend className="text-sm font-medium text-slate-700">{label}</legend>
-                  <div className="mt-1 flex gap-6 text-sm">
-                    {['yes', 'no'].map((value) => (
-                      <label key={value} className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name={name}
-                          value={value}
-                          checked={form.data.answers[`q${question.id}`] === value}
-                          onChange={() => setAnswer(question.id, value)}
-                        />
-                        {value === 'yes' ? 'Yes' : 'No'}
-                      </label>
-                    ))}
-                  </div>
-                  {errors[name] ? <p className="text-sm text-red-700">{errors[name]}</p> : null}
-                </fieldset>
-              ) : (
-                <Field key={question.id} label={label} name={name} error={errors[name]}>
-                  <TextArea
-                    name={name}
-                    rows={3}
-                    value={form.data.answers[`q${question.id}`] ?? ''}
-                    onChange={(e) => setAnswer(question.id, e.target.value)}
-                  />
-                </Field>
-              )
-            })}
-          </Card>
-        ) : null}
+        <ScreeningQuestions
+          company={job.company}
+          questions={job.questions}
+          answers={form.data.answers}
+          errors={errors}
+          onChange={(answers) => form.setData('answers', answers)}
+        />
 
         <ApplicationPreferences
           company={job.company}
@@ -186,14 +163,23 @@ export default function Apply(props: Props) {
           onChange={(value) => form.setData('preferences', value)}
         />
 
+        <AttachInterviews
+          company={job.company}
+          choices={props.generalInterviews}
+          value={form.data.generalInterviews}
+          error={errors.generalInterviews}
+          onChange={(value) => form.setData('generalInterviews', value)}
+        />
+
         <p className="text-xs text-slate-500">
           {job.company} sees your name, email, phone, headline, CV, cover letter, answers, the
           preferences above, and the skills, experience and education from your profile as they are
-          now. You can withdraw the application later.
+          now, with the skill tests you show. You can withdraw the application later.
           {identity
             ? ' They also see if your identity is verified, but not if a check failed.'
             : null}
         </p>
+        <HouseReaders company={job.company} isHouse={job.isHouse} />
         <Button disabled={form.processing}>Send application</Button>
       </form>
     </AppLayout>

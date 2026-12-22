@@ -2,7 +2,6 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import Job from '#models/job'
 import Application from '#models/application'
-import ApplicationAnswer from '#models/application_answer'
 import ApplicationStatusChange from '#models/application_status_change'
 import CandidateProfile from '#models/candidate_profile'
 import CandidatePreference from '#models/candidate_preference'
@@ -16,21 +15,22 @@ import { applicationValidator } from '#validators/application'
 import { parseJobRef } from '#domain/job_ref'
 import { checkAnswers } from '#domain/screening'
 import { cleanPdfName } from '#domain/pdf'
-import { makeSnapshot } from '#domain/profile'
-import { loadStructuredProfile } from '#services/profile_service'
 import { serializeProfileCopy } from '#presenters/profile_presenter'
 import { CvRejected, copyCv, deleteCv, storeCv } from '#services/cv_storage'
 import { cvUrl } from '#services/cv_links'
 import { DateTime } from 'luxon'
 import mail from '@adonisjs/mail/services/main'
-import User from '#models/user'
-import NewApplicationNotification from '#mails/new_application_notification'
-import ApplicationReceivedNotification from '#mails/application_received_notification'
+import { mailAddressesOf } from '#services/company_people'
 import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notification'
 import { STAGE_LABELS, isActive } from '#domain/pipeline'
 import { identityOf } from '#services/identity/verification_service'
 import { interviewLinkForCandidate, waitingInterviews } from '#presenters/interview_presenter'
+import { videoLinkForCandidate, waitingVideoRequests } from '#presenters/video_answer_presenter'
 import { inviteOnApplying } from '#services/interview_service'
+import { announceApplication, insertApplication } from '#services/application_service'
+import { attachTo, attachable } from '#services/general_interview_service'
+import { attachableChoices, attachmentsForCandidate } from '#presenters/general_interview_presenter'
+import { exerciseLinkForCandidate } from '#presenters/exercise_presenter'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -38,9 +38,9 @@ export default class ApplicationsController {
       .where('candidate_id', auth.user!.id)
       .preload('job', (q) => q.preload('company'))
       .orderBy('created_at', 'desc')
-    const interviews = await waitingInterviews(
-      applications.filter((row) => isActive(row.status)).map((row) => row.id)
-    )
+    const active = applications.filter((row) => isActive(row.status)).map((row) => row.id)
+    const interviews = await waitingInterviews(active)
+    const videoRequests = await waitingVideoRequests(active)
 
     return inertia.render('candidate/applications', {
       applications: applications.map((application) => ({
@@ -48,10 +48,12 @@ export default class ApplicationsController {
         status: application.status,
         createdAt: application.createdAt.toISO(),
         interviewId: interviews.get(application.id) ?? null,
+        videoRequestId: videoRequests.get(application.id) ?? null,
         job: {
           title: application.job.title,
           path: application.job.path,
           company: application.job.company.name,
+          client: application.job.client,
           isOpen: application.job.isOpen,
         },
       })),
@@ -100,9 +102,13 @@ export default class ApplicationsController {
           title: application.job.title,
           path: application.job.path,
           company: application.job.company.name,
+          client: application.job.client,
         },
       },
       interview: await interviewLinkForCandidate(application),
+      generalInterviews: await attachmentsForCandidate(application),
+      exercise: await exerciseLinkForCandidate(application),
+      videoRequest: await videoLinkForCandidate(application),
     })
   }
 
@@ -116,6 +122,9 @@ export default class ApplicationsController {
       session.flash('error', 'This application cannot be withdrawn any more.')
       return response.redirect().back()
     }
+
+    await application.load('job')
+    const team = await mailAddressesOf(application.job.companyId, 'applications')
 
     await db.transaction(async (trx) => {
       const from = application.status
@@ -132,23 +141,13 @@ export default class ApplicationsController {
         },
         { client: trx }
       )
-    })
-
-    await application.load('job')
-    const team = await User.query()
-      .whereIn('id', (q) =>
-        q.from('company_members').where('company_id', application.job.companyId).select('user_id')
-      )
-      .select('email')
-    if (team.length) {
-      await mail.sendLater(
-        new ApplicationWithdrawnNotification(
-          team.map((member) => member.email),
-          application.job,
-          application.id
+      if (team.length) {
+        await mail.sendLater(
+          new ApplicationWithdrawnNotification(team, application.job, application.id),
+          { client: trx }
         )
-      )
-    }
+      }
+    })
 
     session.flash(
       'success',
@@ -178,6 +177,8 @@ export default class ApplicationsController {
         title: job.title,
         path: job.path,
         company: job.company.name,
+        isHouse: job.company.isHouse,
+        client: job.client,
         salary: {
           min: job.salaryMin,
           max: job.salaryMax,
@@ -197,6 +198,7 @@ export default class ApplicationsController {
         ? { name: profile.cvName, url: cvUrl('profile', auth.user!.id) }
         : null,
       preferences: serializeOwnPreferences(await CandidatePreference.find(auth.user!.id)).answers,
+      generalInterviews: await attachableChoices(auth.user!.id),
     })
   }
 
@@ -223,6 +225,11 @@ export default class ApplicationsController {
     const useProfileCv = !data.cv && data.useProfileCv !== false && !!profile?.cvPath
     if (!data.cv && !useProfileCv) {
       errors.cv = 'Attach your CV as a PDF.'
+    }
+    const chosen = data.generalInterviews ?? []
+    const attached = await attachable(user.id, chosen)
+    if (attached.length < chosen.length) {
+      errors.generalInterviews = 'An interview you ticked is not valid any more. Please untick it.'
     }
     if (Object.keys(errors).length) {
       session.flashErrors(errors)
@@ -257,40 +264,22 @@ export default class ApplicationsController {
     let applicationId = 0
     try {
       await db.transaction(async (trx) => {
-        const application = await Application.create(
+        const interviews = await attachable(user.id, chosen, trx)
+        const application = await insertApplication(
+          user,
           {
             jobId: job.id,
-            candidateId: user.id,
-            candidateName: user.fullName,
-            candidateEmail: user.email,
-            candidatePhone: profile?.phone ?? null,
-            candidateHeadline: profile?.headline ?? null,
-            profileSnapshot: makeSnapshot(await loadStructuredProfile(user.id, trx)),
+            profile,
+            phone: profile?.phone ?? null,
+            cv,
             coverLetter: data.coverLetter ?? null,
-            cvPath: cv.key,
-            cvName: cv.name,
-            // What was in the form, never the profile: only that is confirmed.
             preferences: data.preferences ? sharedPreferences(toAnswers(data.preferences)) : null,
-            status: 'new',
+            answers,
           },
-          { client: trx }
-        )
-        await ApplicationStatusChange.create(
-          {
-            applicationId: application.id,
-            fromStatus: null,
-            toStatus: 'new',
-            changedById: user.id,
-          },
-          { client: trx }
+          trx
         )
         applicationId = application.id
-        for (const answer of answers) {
-          await ApplicationAnswer.create(
-            { applicationId: application.id, ...answer },
-            { client: trx }
-          )
-        }
+        await attachTo(application.id, interviews, trx)
       })
     } catch (error) {
       await deleteCv(cv.key)
@@ -302,30 +291,7 @@ export default class ApplicationsController {
       throw error
     }
 
-    const team = await User.query()
-      .whereIn('id', (q) =>
-        q.from('company_members').where('company_id', job.companyId).select('user_id')
-      )
-      .select('email')
-    if (team.length) {
-      await mail.sendLater(
-        new NewApplicationNotification(
-          team.map((member) => member.email),
-          job,
-          applicationId
-        )
-      )
-    }
-
-    await mail.sendLater(
-      new ApplicationReceivedNotification(user.email, {
-        name: user.fullName,
-        job: job.title,
-        company: job.company.name,
-        applicationId,
-      })
-    )
-
+    await announceApplication(applicationId, job, user)
     const invited = await inviteOnApplying(await Application.findOrFail(applicationId))
     session.flash(
       'success',

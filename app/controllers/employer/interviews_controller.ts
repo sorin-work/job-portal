@@ -5,7 +5,7 @@ import { findApplication } from '#controllers/employer/applicants_controller'
 import { audit } from '#services/audit'
 import { InterviewRefused, invite } from '#services/interview_service'
 import { nextTurn } from '#services/interviewer'
-import { LlmError, llmAvailable } from '#services/llm/index'
+import { LlmError, errorOfBlock, llmBlock } from '#services/llm/index'
 import { DEFAULT_GUIDE, guideProblem } from '#domain/interview'
 import { interviewGuideValidator, interviewTrialValidator } from '#validators/interview'
 
@@ -17,10 +17,12 @@ export default class InterviewsController {
   async edit({ inertia, params, company }: HttpContext) {
     const job = await this.#findJob(company.id, params.id)
     const guide = await InterviewGuide.findBy('jobId', job.id)
+    const block = await llmBlock('interview', { companyId: company.id })
     return inertia.render('employer/jobs/interview', {
       job: { id: job.id, title: job.title },
       saved: guide !== null,
-      available: await llmAvailable('interview'),
+      available: block !== 'unavailable',
+      paused: block === 'budget',
       guide: {
         ...(guide?.copy() ?? DEFAULT_GUIDE),
         enabled: guide?.enabled ?? false,
@@ -78,11 +80,9 @@ export default class InterviewsController {
   async trial({ inertia, params, company, response, session }: HttpContext) {
     const job = await this.#findJob(company.id, params.id)
     const guide = await InterviewGuide.findBy('jobId', job.id)
-    if (!guide || !(await llmAvailable('interview'))) {
-      session.flash(
-        'error',
-        guide ? 'A trial run needs an AI model, and none is set up.' : 'Save the interview first.'
-      )
+    const block = await llmBlock('interview', { companyId: company.id })
+    if (!guide || block) {
+      session.flash('error', guide ? errorOfBlock(block!).message : 'Save the interview first.')
       return response.redirect().toPath(`/employer/jobs/${job.id}/interview`)
     }
     return inertia.render('employer/jobs/interview_trial', {
@@ -101,12 +101,10 @@ export default class InterviewsController {
     const guide = await InterviewGuide.findByOrFail('jobId', job.id)
     const { exchanges } = await request.validateUsing(interviewTrialValidator)
     try {
-      const turn = await nextTurn({
-        job,
-        guide: guide.copy(),
-        exchanges,
-        secondsLeft: guide.minutes * 60,
-      })
+      const turn = await nextTurn(
+        { job, guide: guide.copy(), exchanges, secondsLeft: guide.minutes * 60 },
+        { companyId: company.id }
+      )
       return turn.kind === 'end'
         ? { question: null }
         : { question: { topic: turn.topic, followUp: turn.followUp, body: turn.text } }

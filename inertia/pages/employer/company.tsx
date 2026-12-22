@@ -1,6 +1,7 @@
 import { router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import { AdminsAreOwners } from '~/components/house'
 import { Button, Card, Field, Select, TextArea, TextInput } from '~/components/ui'
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
     website: string | null
     location: string | null
     about: string | null
+    isHouse: boolean
   }
   canManage: boolean
   members: Array<{ id: number; role: string; fullName: string; email: string; isYou: boolean }>
@@ -49,12 +51,16 @@ export default function CompanyPage(props: Props) {
     <AppLayout title="Company">
       <div className="mb-6 flex items-baseline justify-between">
         <h1 className="text-2xl font-semibold">Company</h1>
-        <a
-          href={`/companies/${props.company.slug}`}
-          className="text-sm text-brand-700 hover:underline"
-        >
-          See the public page
-        </a>
+        <span className="flex gap-4 text-sm text-brand-700">
+          {props.canManage ? (
+            <a href="/employer/usage" className="hover:underline">
+              AI usage
+            </a>
+          ) : null}
+          <a href={`/companies/${props.company.slug}`} className="hover:underline">
+            See the public page
+          </a>
+        </span>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
@@ -100,6 +106,7 @@ export default function CompanyPage(props: Props) {
 
         <Card>
           <h2 className="mb-4 text-lg font-semibold">Team</h2>
+          {props.company.isHouse ? <AdminsAreOwners /> : null}
           <ul className="divide-y divide-slate-100 text-sm">
             {props.members.map((member) => (
               <li key={member.id} className="flex items-center justify-between py-2">

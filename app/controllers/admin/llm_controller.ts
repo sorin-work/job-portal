@@ -2,10 +2,20 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { errors as vineErrors } from '@vinejs/vine'
 import LlmAssignment from '#models/llm_assignment'
 import LlmConnection from '#models/llm_connection'
-import { LLM_PURPOSES, LLM_PURPOSE_KEYS, type LlmPurpose } from '#domain/llm'
+import {
+  LLM_KINDS,
+  LLM_PURPOSES,
+  LLM_PURPOSE_KEYS,
+  isAudioPurpose,
+  kindServes,
+  type LlmPurpose,
+} from '#domain/llm'
+import { pricesInDollars, pricesFrom } from '#domain/llm_usage'
 import { audit } from '#services/audit'
+import { testAudio } from '#services/llm/audio'
 import { llmAvailable, testConnection } from '#services/llm/index'
 import { encryptKey, envConnection, toTarget } from '#services/llm/connections'
+import type { LlmTarget } from '#services/llm/types'
 import { serializeConnection, serializeEnvConnection } from '#presenters/llm_presenter'
 import { llmAssignmentsValidator, llmConnectionValidator } from '#validators/llm'
 
@@ -52,7 +62,7 @@ export default class AdminLlmController {
     session.flash(
       'success',
       isFirst
-        ? `${connection.name} is added and does everything for now. Try "Say hello" next.`
+        ? `${connection.name} is added and does everything but speech for now. Try "Say hello" next.`
         : `${connection.name} is added. Choose below what it is used for.`
     )
     return response.redirect().toPath('/admin/llm')
@@ -108,7 +118,11 @@ export default class AdminLlmController {
     const choices = await request.validateUsing(llmAssignmentsValidator)
     const connections = await LlmConnection.all()
     const names = new Map(connections.map((row) => [String(row.id), row.name]))
-    if (envConnection()) names.set('env', 'Environment')
+    const kinds = new Map<string, LlmTarget['kind']>(
+      connections.map((row) => [String(row.id), row.kind])
+    )
+    const fromEnv = envConnection()
+    if (fromEnv) names.set('env', 'Environment')
 
     const chosen: Partial<Record<LlmPurpose, string>> = {}
     for (const purpose of LLM_PURPOSE_KEYS) {
@@ -116,6 +130,13 @@ export default class AdminLlmController {
       if (!choice) continue
       if (!names.has(choice)) {
         session.flashErrors({ [purpose]: 'This model does not exist any more.' })
+        return response.redirect().toPath('/admin/llm')
+      }
+      const kind = choice === 'env' ? fromEnv!.target.kind : kinds.get(choice)!
+      // The LLM_* variables name one model, and that one is for chat.
+      const chatOnly = choice === 'env' && kind !== 'fake' && isAudioPurpose(purpose)
+      if (chatOnly || !kindServes(kind, purpose)) {
+        session.flashErrors({ [purpose]: `${names.get(choice)} cannot do this. Choose another.` })
         return response.redirect().toPath('/admin/llm')
       }
       chosen[purpose] = choice
@@ -140,10 +161,25 @@ export default class AdminLlmController {
     return response.redirect().toPath('/admin/llm')
   }
 
-  async #sayHello(ctx: HttpContext, target: ReturnType<typeof toTarget>) {
-    const { ok, text, durationMs } = await testConnection(target)
+  /** A model that only listens or only speaks is asked for that instead. */
+  async #sayHello(ctx: HttpContext, target: LlmTarget) {
+    const uses =
+      target.id === 'env' ? [] : await LlmAssignment.query().where('connection_id', target.id)
+    const audio = uses.map((row) => row.purpose).filter(isAudioPurpose)
+    const { ok, text, durationMs } = await testConnection(
+      target,
+      {},
+      audio.length > 0 && audio.length === uses.length
+        ? async () => {
+            const said = []
+            for (const purpose of audio) said.push(await testAudio(target, purpose))
+            return said.join(' ')
+          }
+        : undefined
+    )
     await audit(ctx, 'admin.llm_test', {
-      subject: target.id === 'env' ? undefined : { type: 'llm_connection', id: target.id },
+      subject:
+        typeof target.id === 'number' ? { type: 'llm_connection', id: target.id } : undefined,
       meta: { name: target.name, ok },
     })
     if (ok) {
@@ -181,6 +217,16 @@ export default class AdminLlmController {
       .first()
     if (twin) return { field: 'name', rule: 'unique', message: 'This name is taken.' }
 
+    const uses = current ? await LlmAssignment.query().where('connection_id', current.id) : []
+    const lost = uses.find((row) => !kindServes(fields.kind, row.purpose))
+    if (lost) {
+      return {
+        field: 'kind',
+        rule: 'in_use',
+        message: `This one is used for "${LLM_PURPOSES[lost.purpose]}", which the format ${LLM_KINDS[fields.kind]} cannot do.`,
+      }
+    }
+
     // Otherwise a changed address is a way to have the saved key sent there.
     const moved =
       current?.apiKey && new URL(current.baseUrl).origin !== new URL(fields.baseUrl).origin
@@ -195,8 +241,13 @@ export default class AdminLlmController {
   }
 
   #columns(fields: Fields) {
-    const { apiKey, removeKey, enabled, ...columns } = fields
-    return { ...columns, enabled: enabled ?? false }
+    const { apiKey, removeKey, enabled, inputPrice, outputPrice, ...columns } = fields
+    return {
+      ...columns,
+      ...pricesFrom(fields),
+      voice: columns.voice ?? null,
+      enabled: enabled ?? false,
+    }
   }
 
   #entry(connection: LlmConnection) {
@@ -207,6 +258,7 @@ export default class AdminLlmController {
         server: new URL(connection.baseUrl).host,
         model: connection.model,
         enabled: connection.enabled,
+        ...pricesInDollars(connection),
       },
     }
   }

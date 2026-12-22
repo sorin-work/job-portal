@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { CLIENT_MAX } from '#domain/house'
 import { MIN_YEARS } from '#domain/matching'
 import {
   ADVERT_DAYS,
@@ -33,6 +34,8 @@ export const jobValidator = vine.compile(
       .range([ADVERT_DAYS.min, ADVERT_DAYS.max])
       .optional(),
     asksIdentity: vine.boolean().optional(),
+    // Kept for adverts of the house company only.
+    client: vine.string().trim().maxLength(CLIENT_MAX).optional(),
     tags: vine.array(vine.string().trim().minLength(1).maxLength(40)).maxLength(8).optional(),
     // What the advert asks of its tags, by the tag's name. Left out, the
     // tags keep what they had.

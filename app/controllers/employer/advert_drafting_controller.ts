@@ -3,7 +3,7 @@ import { renderMarkdown } from '#domain/markdown'
 import type { AuditAction } from '#domain/audit'
 import { checkAdvert, draftAdvert } from '#services/advert_drafting'
 import { audit } from '#services/audit'
-import { LlmError, LlmUnavailable, llmAvailable } from '#services/llm/index'
+import { LlmError, LlmUnavailable } from '#services/llm/index'
 import { checkAdvertValidator, draftNotesValidator } from '#validators/advert_drafting'
 
 /**
@@ -14,7 +14,7 @@ export default class AdvertDraftingController {
   async draft(ctx: HttpContext) {
     const { notes } = await ctx.request.validateUsing(draftNotesValidator)
     return this.#ask(ctx, 'job.draft_ai', async () => {
-      const draft = await draftAdvert(notes, ctx.company.name)
+      const draft = await draftAdvert(notes, ctx.company.name, { companyId: ctx.company.id })
       return { draft, descriptionHtml: renderMarkdown(draft.description) }
     })
   }
@@ -22,7 +22,10 @@ export default class AdvertDraftingController {
   async check(ctx: HttpContext) {
     const { title, description, questions } = await ctx.request.validateUsing(checkAdvertValidator)
     return this.#ask(ctx, 'job.check_ai', () =>
-      checkAdvert({ title: title ?? '', description, questions: questions ?? [] })
+      checkAdvert(
+        { title: title ?? '', description, questions: questions ?? [] },
+        { companyId: ctx.company.id }
+      )
     )
   }
 
@@ -32,7 +35,6 @@ export default class AdvertDraftingController {
       return response.forbidden({ message: 'Your company is suspended.' })
     }
     try {
-      if (!(await llmAvailable('drafting'))) throw new LlmUnavailable()
       const answer = await ask()
       await audit(ctx, action, { companyId: company.id, meta: { answered: true } })
       return answer

@@ -3,11 +3,13 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
 import DemoSeeder from '#database/seeders/demo_seeder'
 import User from '#models/user'
+import Company from '#models/company'
 import Job from '#models/job'
 import Application from '#models/application'
 import Interview from '#models/interview'
 import InterviewScorecard from '#models/interview_scorecard'
 import { findQuote } from '#domain/quotes'
+import { offeredTests } from '#services/skill_test_service'
 import { interviewTranscript } from '#services/interview_service'
 
 test.group('Demo seeder', (group) => {
@@ -28,6 +30,16 @@ test.group('Demo seeder', (group) => {
     for (const email of ['candidate@example.com', 'employer@example.com', 'admin@example.com']) {
       assert.isNotNull(await User.findBy('email', email))
     }
+    // Everything a fresh installation can offer at once, and a badge to see.
+    const offered = await offeredTests()
+    assert.deepEqual(offered.map((bank) => bank.name).sort(), ['PostgreSQL', 'TypeScript'])
+    assert.isTrue(
+      applications.some((a) => a.profileSnapshot?.skills.some((skill) => skill.testPassed))
+    )
+    const house = await Company.query().where('is_house', true).preload('members').firstOrFail()
+    assert.lengthOf(house.members, 0)
+    const own = await Job.findByOrFail('company_id', house.id)
+    assert.equal(own.client, 'a logistics company in Rotterdam')
     const interviews = await Interview.query().orderBy('status')
     assert.deepEqual(
       interviews.map((interview) => interview.status),

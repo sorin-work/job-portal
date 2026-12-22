@@ -14,6 +14,10 @@ import { copiedTags, tagsWithRequirements } from '#services/match_service'
 import { serializeForForm, serializeForList } from '#presenters/employer_job_presenter'
 import { identityProvider } from '#services/identity/registry'
 import { copyGuide } from '#services/interview_service'
+import { cleanClient } from '#domain/house'
+import { copyExercise } from '#services/exercise_service'
+import { codeRunner } from '#services/code_runner/registry'
+import { copyVideoQuestions } from '#services/video_answer_service'
 import { ADVERT_DAYS, JOB_STATUSES, type JobStatus } from '#domain/job_options'
 import { gapsInAdvert, gapsMessage, newGaps, type AdvertText } from '#domain/advert_gaps'
 import { llmAvailable } from '#services/llm/index'
@@ -55,6 +59,7 @@ export default class JobsController {
       job: null,
       identityChecks: identityProvider() !== null,
       canDraft: await this.canDraft(ctx),
+      isHouse: ctx.company.isHouse,
     })
   }
 
@@ -73,7 +78,7 @@ export default class JobsController {
     const job = await db.transaction(async (trx) => {
       const created = await Job.create(
         {
-          ...this.attributes(data),
+          ...this.attributes(data, company),
           companyId: company.id,
           createdById: auth.user!.id,
           status: 'draft',
@@ -106,7 +111,9 @@ export default class JobsController {
       job: serializeForForm(job),
       identityChecks: identityProvider() !== null,
       canDraft: await this.canDraft(ctx),
-      interviewsAvailable: await llmAvailable('interview'),
+      isHouse: ctx.company.isHouse,
+      interviewsAvailable: await llmAvailable('interview', { companyId: company.id }),
+      exercisesAvailable: codeRunner() !== null,
     })
   }
 
@@ -131,7 +138,10 @@ export default class JobsController {
       if (added.length > 0) return added
       job.useTransaction(trx)
       const tags = await Tag.findOrCreateMany(data.tags ?? [], trx, { forAdvert: true })
-      job.merge({ ...this.attributes(data), tagsText: tags.map((tag) => tag.name).join(' ') })
+      job.merge({
+        ...this.attributes(data, company),
+        tagsText: tags.map((tag) => tag.name).join(' '),
+      })
       await job.save()
       await job.related('tags').sync(tagsWithRequirements(tags, data.requirements))
       await this.saveQuestions(job, data.questions ?? [], trx)
@@ -255,6 +265,7 @@ export default class JobsController {
           tagsText: original.tagsText,
           advertDays: original.advertDays,
           asksIdentity: original.asksIdentity,
+          client: original.client,
           status: 'draft',
         },
         { client: trx }
@@ -273,6 +284,8 @@ export default class JobsController {
         )
       }
       await copyGuide(original.id, created.id, trx)
+      await copyExercise(original.id, created.id, trx)
+      await copyVideoQuestions(original.id, created.id, trx)
       return created
     })
 
@@ -365,16 +378,21 @@ export default class JobsController {
     const job = await Job.query({ client: trx }).where('id', id).forUpdate().firstOrFail()
     await job.load('tags')
     await job.load('questions')
-    const { title, description, location, status, questions } = job
-    return { title, description, location, status, questions, tags: job.tags.map((t) => t.name) }
+    const { title, description, location, client, status, questions } = job
+    const tags = job.tags.map((t) => t.name)
+    return { title, description, location, client, status, questions, tags }
   }
 
   /** Whether the form offers drafts and checks by a language model. */
   private async canDraft({ auth, company }: HttpContext) {
-    return auth.user!.isVerified && !company.isSuspended && (await llmAvailable('drafting'))
+    if (!auth.user!.isVerified || company.isSuspended) return false
+    return llmAvailable('drafting', { companyId: company.id })
   }
 
-  private attributes(data: Awaited<ReturnType<typeof jobValidator.validate>>) {
+  private attributes(
+    data: Awaited<ReturnType<typeof jobValidator.validate>>,
+    company: HttpContext['company']
+  ) {
     const hasSalary = data.salaryMin !== undefined || data.salaryMax !== undefined
     return {
       title: data.title,
@@ -390,6 +408,7 @@ export default class JobsController {
       salaryCurrency: hasSalary ? (data.salaryCurrency ?? null) : null,
       salaryPeriod: hasSalary ? (data.salaryPeriod ?? 'year') : null,
       advertDays: data.advertDays ?? ADVERT_DAYS.default,
+      client: company.isHouse ? cleanClient(data.client) : null,
       // The form leaves it out while identity checks are off; the choice
       // stays for when they are back.
       ...(data.asksIdentity === undefined ? {} : { asksIdentity: data.asksIdentity }),

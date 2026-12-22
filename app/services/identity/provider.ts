@@ -32,6 +32,13 @@ export interface IdentityProvider {
   readSession(sessionId: string): Promise<SessionState>
 
   /**
+   * For providers where the address of an unfinished session is a call of
+   * its own: `readSession` leaves `url` empty then, and this is asked when
+   * the person wants to go on.
+   */
+  resumeSession?(sessionId: string): Promise<string | null>
+
+  /**
    * Checks the signature over the raw body and says what the event means.
    * Null for a genuine event that does not matter to us. Throws
    * WebhookRejected for anything not proven to come from the provider.

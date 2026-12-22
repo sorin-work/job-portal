@@ -8,6 +8,7 @@ import CandidateEducation from '#models/candidate_education'
 import { tagSlug } from '#domain/slug'
 import { listedTags } from '#services/tag_service'
 import { refreshTalentProfile } from '#services/talent_service'
+import { shownTests } from '#services/skill_test_service'
 import {
   PROFILE_LIMITS,
   educationProblem,
@@ -98,7 +99,13 @@ export async function loadStructuredProfiles(
   const profiles = new Map<number, StructuredProfile>(
     userIds.map((id) => [id, { skills: [], experiences: [], educations: [] }])
   )
-  for (const row of skills) profiles.get(row.userId)!.skills.push(toSkill(row))
+  const tests = await shownTests(userIds, trx)
+  for (const row of skills) {
+    const testPassed = tests.get(row.userId)?.get(row.tag.slug)
+    profiles
+      .get(row.userId)!
+      .skills.push(testPassed ? { ...toSkill(row), testPassed } : toSkill(row))
+  }
   for (const row of experiences) profiles.get(row.userId)!.experiences.push(toExperience(row))
   for (const row of educations) profiles.get(row.userId)!.educations.push(toEducation(row))
   return profiles

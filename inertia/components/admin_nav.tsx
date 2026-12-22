@@ -6,13 +6,19 @@ const links = [
   { href: '/admin/companies', label: 'Companies' },
   { href: '/admin/users', label: 'Accounts' },
   { href: '/admin/llm', label: 'AI models' },
+  { href: '/admin/score-checks', label: 'Score checks' },
+  { href: '/admin/interviews', label: 'Interviews' },
+  { href: '/admin/skill-tests', label: 'Skill tests' },
+  { href: '/admin/usage', label: 'AI usage' },
   { href: '/admin/audit', label: 'Audit log' },
+  { href: '/admin/house', label: 'Our own company' },
+  { href: '/admin/background', label: 'Background work' },
 ]
 
 export default function AdminNav() {
   const { url } = usePage()
   return (
-    <nav className="mb-6 flex gap-4 border-b border-slate-200 text-sm">
+    <nav className="mb-6 flex flex-wrap gap-4 border-b border-slate-200 text-sm">
       {links.map((link) => (
         <Link
           key={link.href}

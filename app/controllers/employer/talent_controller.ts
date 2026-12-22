@@ -1,10 +1,12 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import ContactRequest from '#models/contact_request'
-import { askProblem, contactStatus } from '#domain/contact_requests'
+import InterviewGuide from '#models/interview_guide'
+import { askProblem, contactStatus, isInvitation } from '#domain/contact_requests'
 import { publicCandidate, talentCard } from '#domain/talent'
 import { parseTalentSearch } from '#domain/talent_search'
 import { audit } from '#services/audit'
 import { ContactRefused, askToTalk, openAdverts } from '#services/contact_request_service'
+import { llmAvailable } from '#services/llm/index'
 import { skillSuggestions } from '#services/profile_service'
 import { loadTalentSources, searchTalent, visibleTo } from '#services/talent_service'
 import { askValidator } from '#validators/talent'
@@ -52,7 +54,7 @@ export default class TalentController {
   }
 
   async show(ctx: HttpContext) {
-    const { inertia, params, response, company } = ctx
+    const { inertia, params, request, response, company } = ctx
     const adverts = await openAdverts(company.id)
     if (!adverts.length) return response.redirect('/employer/talent')
 
@@ -77,12 +79,26 @@ export default class TalentController {
     // The id is the public one, so the log does not say who it was.
     await audit(ctx, 'talent.view', { companyId: company.id, meta: { profile: row.publicId } })
 
+    const free = adverts.filter((job) => !problemFor(job.id))
+    const guides = (await llmAvailable('interview', { companyId: company.id }))
+      ? await InterviewGuide.query()
+          .where('enabled', true)
+          .whereIn(
+            'job_id',
+            free.map((job) => job.id)
+          )
+      : []
+    const wanted = Number(request.input('job'))
     return inertia.render('employer/talent/show', {
       candidate: publicCandidate(source, now),
       problem: problemFor(null),
-      adverts: adverts
-        .filter((job) => !problemFor(job.id))
-        .map((job) => ({ id: job.id, title: job.title })),
+      adverts: free.map((job) => ({
+        id: job.id,
+        title: job.title,
+        interview: guides.some((guide) => guide.jobId === job.id),
+      })),
+      // From the shortlist of this advert.
+      invitingTo: free.find((job) => job.id === wanted)?.id ?? null,
     })
   }
 
@@ -100,12 +116,16 @@ export default class TalentController {
     }
     if (!created) return response.notFound()
 
-    await audit(ctx, 'talent.ask', {
+    const invitation = isInvitation(created.kind)
+    await audit(ctx, invitation ? 'talent.invite' : 'talent.ask', {
       companyId: company.id,
       subject: { type: 'job', id: created.jobId },
       meta: { profile: params.id },
     })
-    session.flash('success', 'Your request is sent. You get an email if they say yes.')
+    session.flash(
+      'success',
+      `Your ${invitation ? 'invitation' : 'request'} is sent. You get an email if they say yes.`
+    )
     return response.redirect('/employer/contact-requests')
   }
 }

@@ -74,6 +74,18 @@ export default await Env.create(new URL('../', import.meta.url), {
   LLM_API_KEY: Env.schema.string.optional(),
   LLM_TIMEOUT: Env.schema.number.optional(),
   LLM_THINKING_TOKENS: Env.schema.number.optional(),
+  // Dollars per million tokens, for the usage pages and the budgets.
+  LLM_INPUT_PRICE: Env.schema.number.optional(),
+  LLM_OUTPUT_PRICE: Env.schema.number.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Background jobs: whether the web process works on them, and how
+  | many may ask one connection of a language model at once
+  |----------------------------------------------------------
+  */
+  WORKER_IN_WEB: Env.schema.boolean.optional(),
+  LLM_PARALLEL: Env.schema.number.optional(),
 
   /*
   |----------------------------------------------------------
@@ -85,4 +97,17 @@ export default await Env.create(new URL('../', import.meta.url), {
   IDENTITY_MOCK_IN_PRODUCTION: Env.schema.boolean.optional(),
   STRIPE_SECRET_KEY: Env.schema.string.optional(),
   STRIPE_IDENTITY_WEBHOOK_SECRET: Env.schema.string.optional(),
+  PERSONA_API_KEY: Env.schema.string.optional(),
+  PERSONA_TEMPLATE_ID: Env.schema.string.optional(),
+  PERSONA_WEBHOOK_SECRET: Env.schema.string.optional(),
+  PERSONA_COMPLETED_IS_VERIFIED: Env.schema.boolean.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Coding exercises: off without a runner. The names are in
+  | app/services/code_runner/registry.ts
+  |----------------------------------------------------------
+  */
+  CODE_RUNNER: Env.schema.string.optional(),
+  CODE_RUNNER_SOCKET: Env.schema.string.optional(),
 })

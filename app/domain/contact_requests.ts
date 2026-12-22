@@ -1,9 +1,27 @@
 /**
- * "Ask to talk": a company asks somebody from the talent pool about one
- * advert, and the candidate says yes or no.
+ * A company asks somebody from the talent pool about one advert, to talk or
+ * to apply, and the candidate says yes or no.
  */
 
 export type ContactStatus = 'pending' | 'accepted' | 'declined' | 'ended'
+
+/**
+ * What the company asks for: a talk, an application, or an application with
+ * the advert's written interview right after it.
+ */
+export const REQUEST_KINDS = ['talk', 'apply', 'interview'] as const
+export type RequestKind = (typeof REQUEST_KINDS)[number]
+
+/** A yes to an invitation is an application; a yes to a talk is not. */
+export function isInvitation(kind: RequestKind) {
+  return kind !== 'talk'
+}
+
+export const REQUEST_KIND_LABELS: Record<RequestKind, string> = {
+  talk: 'asked to talk',
+  apply: 'invited to apply',
+  interview: 'invited to apply and interview',
+}
 
 export const CONTACT_LIMITS = {
   /** Requests of one company within 24 hours, whoever of the team sends them. */

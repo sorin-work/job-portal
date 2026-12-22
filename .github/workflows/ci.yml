@@ -67,3 +67,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t job-portal:ci .
+
+  # The real sandbox, with programs that try to get out of it.
+  code-runner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose --profile code-runner up -d --build --wait code-runner
+      - run: docker compose exec -T code-runner node --input-type=module - < docker/code-runner/check.mjs
+      - if: always()
+        run: docker compose logs code-runner

@@ -3,7 +3,18 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card } from '~/components/ui'
 import InterviewQuestion, { EarlierAnswers, drafts } from '~/components/interview_question'
+import { forgetRecording } from '~/components/interview_signals'
+import {
+  GENERAL_READERS,
+  StopGeneral,
+  generalEnd,
+  generalFacts,
+  type GeneralInterview,
+} from '~/components/general_interview'
+import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
+import SpokenAnswer, { speakingFact, type Voice } from '~/components/spoken_answer'
 import { PostFailed, postJson } from '~/lib/post_json'
+import { companyWithClient } from '@domain/house'
 import {
   INTERVIEW_BLOCKS,
   INTERVIEW_TERMS,
@@ -11,29 +22,38 @@ import {
   type InterviewEnd,
   type InterviewStatus,
 } from '@domain/interview'
+import type { BrowserSignals } from '@domain/answer_recording'
+import { signalsNotice, type AnswerSignals } from '@domain/interview_signals'
 
 type InterviewProps = {
   id: number
-  applicationId: number
+  applicationId: number | null
+  /** Set for a general interview, which has no application and no company. */
+  general: GeneralInterview | null
   status: InterviewStatus
   endReason: InterviewEnd | null
   block: InterviewBlock | null
   expired: boolean
   expiresAt: string
-  job: { title: string; company: string; path: string }
+  job: { title: string; company: string; client: string | null; path: string }
   introduction: string | null
   topics: string[]
   minutes: number
   maxQuestions: number
   question: { position: number; number: number; body: string } | null
+  voice: Voice | null
+  recordings: KeptRecording[]
   paused: boolean
   waiting: boolean
   secondsLeft: number
-  answered: Array<{ question: string; answer: string }>
+  answered: Array<{ question: string; answer: string; signals?: AnswerSignals }>
+  /** Whether the candidate agreed that it is noted how answers are written. */
+  records: boolean
 }
 
 function PersonInstead({ interview }: { interview: InterviewProps }) {
   const started = interview.status === 'active'
+  if (interview.general) return <StopGeneral general={interview.general} started={started} />
   return (
     <Card>
       <h2 className="mb-1 font-semibold">Would you rather talk to a person?</h2>
@@ -67,7 +87,10 @@ function Introduction({
   const [consent, setConsent] = useState(false)
   const [starting, setStarting] = useState(false)
   const { company } = interview.job
-  // Whoever changes what happens to the answers raises INTERVIEW_TERMS.
+  const { general } = interview
+  const readers = general ? GENERAL_READERS : `the team of ${company} reads them`
+  // Whoever changes what happens to the answers raises INTERVIEW_TERMS. Some
+  // are replaced by their name for a general interview, see generalFacts.
   const facts: Array<[string, string]> = [
     [
       'Who asks',
@@ -79,8 +102,9 @@ function Introduction({
     ],
     [
       'What is stored',
-      'The questions, your answers and when you gave them. To write the next question, and to suggest scores, your answers are sent to the AI models this site is set up with, which may be run by another company.',
+      `The questions, your answers and when you gave them. To write the next question, and to suggest scores, your answers are sent to the AI models that ${general ? 'this site' : `this site or ${company}`} has set up, which may be run by another company.`,
     ],
+    ['What is noted about how you write', signalsNotice(general ? null : company)],
     [
       'Who reads it',
       `The team of ${company}, once the interview is over, and you. A person decides about your application, not a program.`,
@@ -89,6 +113,7 @@ function Introduction({
       'What a program does with your answers',
       `When the interview is over, an AI model may suggest a score from 1 to 5 for each topic, with a reason and quotes from your answers. It is told to ignore spelling and grammar. The team of ${company} sees these suggestions next to your answers and can correct them. They move or reject nobody. You do not see them here, but you can ask the company for them and for an explanation.`,
     ],
+    ...(general ? [] : [speakingFact(company)]),
     [
       'If something goes wrong',
       'Every answer is saved before the next question is asked for. You can reload the page or come back later and go on, but the clock of an open question goes on too.',
@@ -118,14 +143,16 @@ function Introduction({
     <div className="space-y-6">
       {interview.introduction ? (
         <Card>
-          <h2 className="mb-2 font-semibold">From {company}</h2>
+          <h2 className="mb-2 font-semibold">
+            {general ? 'About this interview' : `From ${company}`}
+          </h2>
           <p className="text-sm whitespace-pre-line text-slate-800">{interview.introduction}</p>
         </Card>
       ) : null}
       <Card>
         <h2 className="mb-3 font-semibold">Before you start</h2>
         <dl className="space-y-3 text-sm">
-          {facts.map(([term, text]) => (
+          {(general ? generalFacts(facts, general) : facts).map(([term, text]) => (
             <div key={term}>
               <dt className="font-medium text-slate-700">{term}</dt>
               <dd className="text-slate-800">{text}</dd>
@@ -157,15 +184,17 @@ function Introduction({
               />
               <span>
                 I have read this. I agree that an AI model asks me questions and may suggest scores
-                for my answers, that my answers are stored and sent to it, and that the team of{' '}
-                {company} reads them.
+                for my answers, that my answers are stored and sent to it, that it is noted how they
+                were written, and that {readers}.
               </span>
             </label>
             <div className="flex flex-wrap items-center gap-3">
               <Button disabled={!consent || starting}>Start the interview</Button>
-              <span className="text-sm text-slate-500">
-                Possible until {new Date(interview.expiresAt).toLocaleDateString()}
-              </span>
+              {general ? null : (
+                <span className="text-sm text-slate-500">
+                  Possible until {new Date(interview.expiresAt).toLocaleDateString()}
+                </span>
+              )}
             </div>
           </form>
         )}
@@ -240,11 +269,11 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
     return () => quiet.forEach((off) => off())
   }, [])
 
-  function send(position: number, body: string) {
+  function send(position: number, body: string, signals: BrowserSignals | null) {
     let arrived = false
     router.post(
       `/interviews/${id}/answers`,
-      { question: position, body },
+      { question: position, body, signals },
       {
         preserveScroll: true,
         onStart: () => {
@@ -256,6 +285,7 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
           const now = (page.props as unknown as { interview: InterviewProps }).interview
           if (now.question?.position === position || now.block) return
           drafts.write(`interview-${id}-${position}`, '')
+          forgetRecording(`interview-${id}-${position}`)
           setReady(true)
         },
         onFinish: () => {
@@ -282,7 +312,19 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
           secondsLeft={interview.secondsLeft}
           draftKey={`interview-${id}-${question.position}`}
           sending={sending}
-          onSend={(body) => send(question.position, body)}
+          records={interview.records}
+          onSend={(body, signals) => send(question.position, body, signals)}
+          tools={(box) =>
+            interview.voice ? (
+              <SpokenAnswer
+                interviewId={id}
+                company={interview.job.company}
+                question={question}
+                voice={interview.voice}
+                box={box}
+              />
+            ) : null
+          }
         />
       ) : busy ? (
         <Card>
@@ -325,8 +367,9 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
 
 function Over({ interview }: { interview: InterviewProps }) {
   const { company } = interview.job
-  const [title, text] =
-    interview.status === 'person'
+  const [title, text] = interview.general
+    ? generalEnd(interview.general, interview.endReason)
+    : interview.status === 'person'
       ? [
           'You asked to talk to a person',
           `The team of ${company} knows. Nothing else about your application has changed.`,
@@ -375,13 +418,19 @@ export default function CandidateInterview({ interview }: { interview: Interview
   return (
     <AppLayout title={`Interview: ${job.title}`}>
       <Link
-        href={`/applications/${interview.applicationId}`}
+        href={
+          interview.general ? '/profile/interviews' : `/applications/${interview.applicationId}`
+        }
         className="text-sm text-brand-700 hover:underline"
       >
-        Your application
+        {interview.general ? 'Your general interviews' : 'Your application'}
       </Link>
       <h1 className="text-2xl font-semibold">Written interview: {job.title}</h1>
-      <p className="mb-6 text-slate-600">{job.company}</p>
+      <p className="mb-6 text-slate-600">
+        {interview.general
+          ? 'General interview, for the companies you pick'
+          : companyWithClient(job.company, job.client)}
+      </p>
 
       {interview.status === 'invited' && interview.expired ? (
         <Card>
@@ -400,6 +449,11 @@ export default function CandidateInterview({ interview }: { interview: Interview
       ) : (
         <Over interview={interview} />
       )}
+      <KeptRecordings
+        recordings={interview.recordings}
+        interviewId={interview.id}
+        note={`You agreed that the team of ${job.company} can listen to these once the interview is over.`}
+      />
     </AppLayout>
   )
 }

@@ -57,15 +57,26 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_TIMEOUT: ${LLM_TIMEOUT:-}
       LLM_THINKING_TOKENS: ${LLM_THINKING_TOKENS:-}
+      # The worker service does it.
+      WORKER_IN_WEB: 'false'
+      LLM_INPUT_PRICE: ${LLM_INPUT_PRICE:-}
+      LLM_OUTPUT_PRICE: ${LLM_OUTPUT_PRICE:-}
       # Identity checks, off unless set: see docs/identity.md.
       IDENTITY_PROVIDER: ${IDENTITY_PROVIDER:-}
       IDENTITY_MOCK_IN_PRODUCTION: ${IDENTITY_MOCK_IN_PRODUCTION:-false}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_IDENTITY_WEBHOOK_SECRET: ${STRIPE_IDENTITY_WEBHOOK_SECRET:-}
+      PERSONA_API_KEY: ${PERSONA_API_KEY:-}
+      PERSONA_TEMPLATE_ID: ${PERSONA_TEMPLATE_ID:-}
+      PERSONA_WEBHOOK_SECRET: ${PERSONA_WEBHOOK_SECRET:-}
+      PERSONA_COMPLETED_IS_VERIFIED: ${PERSONA_COMPLETED_IS_VERIFIED:-false}
+      # Coding exercises, off unless set: see docs/coding-exercises.md.
+      CODE_RUNNER: ${CODE_RUNNER:-}
       # Creates demo companies, adverts and accounts on first start.
       SEED_DEMO: ${SEED_DEMO:-true}
     volumes:
       - uploads:/app/storage
+      - code-runner:/run/code-runner:ro
     # Lets the app reach a model on the host; Docker on Linux needs this line.
     extra_hosts:
       - 'host.docker.internal:host-gateway'
@@ -83,14 +94,14 @@ services:
       start_period: 30s
       retries: 5
 
-  # Expires old adverts, sends job alert emails and has interviews scored.
-  scheduler:
+  # Expires old adverts and queues alert emails and interviews to score.
+  scheduler: &scheduler
     build: .
     image: job-portal-app:local
     init: true
     restart: unless-stopped
     command: ['node', 'ace', 'scheduler:work']
-    environment:
+    environment: &background
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 3333
@@ -115,18 +126,75 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_TIMEOUT: ${LLM_TIMEOUT:-}
       LLM_THINKING_TOKENS: ${LLM_THINKING_TOKENS:-}
+      LLM_INPUT_PRICE: ${LLM_INPUT_PRICE:-}
+      LLM_OUTPUT_PRICE: ${LLM_OUTPUT_PRICE:-}
       # Identity checks, off unless set: see docs/identity.md.
       IDENTITY_PROVIDER: ${IDENTITY_PROVIDER:-}
       IDENTITY_MOCK_IN_PRODUCTION: ${IDENTITY_MOCK_IN_PRODUCTION:-false}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_IDENTITY_WEBHOOK_SECRET: ${STRIPE_IDENTITY_WEBHOOK_SECRET:-}
+      PERSONA_API_KEY: ${PERSONA_API_KEY:-}
+      PERSONA_TEMPLATE_ID: ${PERSONA_TEMPLATE_ID:-}
+      PERSONA_WEBHOOK_SECRET: ${PERSONA_WEBHOOK_SECRET:-}
+      PERSONA_COMPLETED_IS_VERIFIED: ${PERSONA_COMPLETED_IS_VERIFIED:-false}
+      # Coding exercises, off unless set: see docs/coding-exercises.md.
+      CODE_RUNNER: ${CODE_RUNNER:-}
       RUN_MIGRATIONS: 'false'
+    volumes:
+      - code-runner:/run/code-runner:ro
+      # It deletes forgotten recordings.
+      - uploads:/app/storage
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     depends_on:
       app:
         condition: service_healthy
 
+  # Sends the emails, reads CVs and scores interviews: docs/background-jobs.md.
+  worker:
+    <<: *scheduler
+    command: ['node', 'ace', 'background:work']
+    environment:
+      <<: *background
+      # Jobs that may ask one AI model at once.
+      LLM_PARALLEL: ${LLM_PARALLEL:-}
+    # For what it has begun: after 20 seconds it leaves the rest to the next one.
+    stop_grace_period: 30s
+    volumes:
+      - uploads:/app/storage
+  # Runs the code of applicants. Off by default: read docs/coding-exercises.md,
+  # then set CODE_RUNNER=sandbox and start it with --profile code-runner. It
+  # refuses to start when one of the limits below is missing.
+  code-runner:
+    build: docker/code-runner
+    image: job-portal-code-runner:local
+    profiles: ['code-runner']
+    init: true
+    restart: unless-stopped
+    # No network of any kind. The app reaches it through a file in the volume.
+    network_mode: none
+    read_only: true
+    cap_drop: ['ALL']
+    # To change to the account of a program, and for nothing else.
+    cap_add: ['SETUID', 'SETGID']
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1
+    pids_limit: 128
+    tmpfs:
+      - /work:mode=0755,size=4m
+      - /dev/shm:mode=0700,size=1m
+    # So that no program can leave something in memory for the next one.
+    sysctls:
+      kernel.shmmni: 0
+      kernel.msgmni: 0
+      kernel.sem: '0 0 0 0'
+      fs.mqueue.queues_max: 0
+    volumes:
+      - code-runner:/run/code-runner
+
 volumes:
   db-data:
   uploads:
+  code-runner:

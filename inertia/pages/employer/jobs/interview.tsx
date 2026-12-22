@@ -12,7 +12,8 @@ import {
 
 type Topic = { title: string; lookFor: string }
 
-function TopicsEditor(props: {
+/** Also on the admins' page of a general interview. */
+export function TopicsEditor(props: {
   value: Topic[]
   onChange: (value: Topic[]) => void
   errors: Record<string, string>
@@ -107,10 +108,12 @@ type Props = {
   job: { id: number; title: string }
   saved: boolean
   available: boolean
+  /** The company's AI budget for this month is used up. */
+  paused: boolean
   guide: InterviewGuideCopy & { enabled: boolean; inviteEveryone: boolean }
 }
 
-export default function InterviewGuidePage({ job, saved, available, guide }: Props) {
+export default function InterviewGuidePage({ job, saved, available, paused, guide }: Props) {
   const form = useForm({
     enabled: guide.enabled,
     inviteEveryone: guide.inviteEveryone,
@@ -156,6 +159,15 @@ export default function InterviewGuidePage({ job, saved, available, guide }: Pro
           </Alert>
         </div>
       )}
+
+      {paused ? (
+        <div className="mb-6">
+          <Alert kind="info">
+            Your company's AI budget for this month is used up. Running interviews go on. People you
+            invite can start next month, or once there is more budget.
+          </Alert>
+        </div>
+      ) : null}
 
       <form onSubmit={submit} className="space-y-6">
         <Card className="space-y-3 text-sm">
@@ -259,7 +271,7 @@ export default function InterviewGuidePage({ job, saved, available, guide }: Pro
 
         <div className="flex flex-wrap items-center gap-4">
           <Button disabled={form.processing}>Save</Button>
-          {saved && available ? (
+          {saved && available && !paused ? (
             form.isDirty ? (
               <span className="text-sm text-slate-500">Save first to try it out.</span>
             ) : (

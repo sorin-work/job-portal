@@ -12,12 +12,28 @@ on my machine; there are no releases on a registry.
   is saved without a tick
 - Availability, minimum pay and work preferences; the minimum pay is private
   unless shared
-- An optional identity check at Stripe
+- An optional identity check at Stripe or Persona
 - A "For you" page with the adverts that fit best
 - A talent pool, off until switched on: companies see no name or contact
   details until the candidate accepts a request
 - Written interviews led by a language model, with consent first and a way to
   ask for a person instead
+- Interview answers can be spoken: a speech model of your choice (a local
+  Whisper works) writes them down and the candidate corrects the text.
+  Recordings are deleted then, unless the candidate lets the team listen.
+  Questions can be read aloud
+- Under each answer stands how it was written: how long the question was open,
+  when the first text came, how much was pasted and how often the page was in
+  the background. Told before the start, the same for both sides, and no part
+  of a score
+- General interviews: one per field, taken from the profile and attached to
+  the applications the candidate picks. Valid for six months, once a month
+- Skill tests: a timed test per skill that counts for a year. The result is
+  private unless the candidate shows a pass, which adds a little to the match
+- Coding exercises in the browser, with example tests to run
+- Two or three questions of a company answered on video or in writing before a
+  date. Uploads go on after a lost connection, nothing analyses a video, it is
+  deleted after 90 days, and the candidate can delete it earlier
 
 ### Employers
 
@@ -27,16 +43,50 @@ on my machine; there are no releases on a registry.
   applicants sorted by it
 - Applicants filtered by start date and hours
 - Search in the talent pool and requests to talk
+- A shortlist per advert with applicants and people from the talent pool, and
+  invitations to apply or to take the interview. A yes makes the application,
+  a no says "not interested"
+- Coding exercises in JavaScript, TypeScript and Python with hidden tests. The
+  code runs in an optional container without a network and without
+  `--privileged`; it is off until `CODE_RUNNER` is set
+- What the AI models cost, a monthly budget with an email at 80 percent, and a
+  company can connect a model of its own. At the limit new interviews,
+  scorecards and drafts wait, and running interviews finish
 - Drafts of adverts and remarks on them by a language model; an advert with
   gaps left in it cannot be published
 
 ### Admins
 
 - Connections to language models (OpenAI-compatible or Anthropic), one per
-  purpose, with a test button
+  purpose, with a test button and prices
+- Costs by purpose, model and company, and budgets per company
+- Adverts of the board itself: one house company, set up on `/admin/house`,
+  whose adverts every admin works on in the employer area. An advert of it can
+  name a client ("for a logistics company in Rotterdam")
+- `node ace scores:check` and a page with its results: whether the scores of a
+  model shift with a name, a second language or the order of answers, and how
+  often teams corrected them
+- Guides for general interviews and question banks for skill tests
+- A page for background work with what has failed, to try it again
+- The audit log says whether an admin acted as admin or for the board's own
+  company, and can be filtered by it
+
+### Fixes
+
+- The list of companies for admins showed 0 members for all of them
+- A scorecard that found no language model kept its claim for a minute, and
+  the try counted
+- Two schedulers no longer send the same alert or reminder twice
 
 ### Other
 
+- Emails, reading CVs and scoring interviews go through a queue in PostgreSQL.
+  Emails survive a restart and are tried again. A new compose service `worker`
+  runs `node ace background:work`; without it the web process does the work,
+  unless `WORKER_IN_WEB=false`
+- One language model gets one job at a time when it is local and three
+  otherwise (`LLM_PARALLEL`)
+- Requests to an address that a company typed in go to public addresses only
 - Rate limits start fresh for every test
 
 ## 0.3.0 (2026-10-30)

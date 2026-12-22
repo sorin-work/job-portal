@@ -22,6 +22,19 @@ anybody, and it is never shown without its reasons.
   marked `partial`.
 - Without a single skill in common the score is 0; years in another trade
   do not count.
+- A skill with a passed [skill test](skill-tests.md) that the candidate shows
+  counts a quarter of a skill more: with `n` skills asked for, `p` points for
+  them and `t` passed tests, the share is `(p + t/4) / (n + t/4)`. One of two
+  skills is 50 without a test and 56 with one.
+
+The extra only ever adds. It cannot lift somebody who lacks a skill to 100,
+and somebody who has everything is at 100 without a test. Without a test the
+score is what it was before there were tests, and no reason mentions one, so
+"none", "failed" and "kept private" are the same number and the same words.
+
+All weights here, the quarter included (`TEST_PASSED_EXTRA`), are judgement and
+have not been tuned on data. The quarter is small because the tests are
+multiple choice and taken without supervision.
 
 What never lowers a score:
 
@@ -60,6 +73,10 @@ without `requirements` leaves the marks of the tags it keeps alone.
   a part of their own after the others, with a link to it at the top.
 - **One application**: the score with its reasons.
 - **An advert**: candidates see their own fit, from today's profile.
+- **The shortlist of an advert**: applicants and people from the talent pool
+  in one list. Of the pool only what a company can read anyway counts, so
+  full years and no withheld skills; see
+  [talent-invitations.md](talent-invitations.md).
 - **`/for-you`**: up to 20 open adverts that share a skill with the
   profile, without those applied to.
 

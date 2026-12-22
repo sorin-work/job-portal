@@ -1,5 +1,6 @@
 import { countryName, guessCountry } from './countries.js'
 import { companyKey, withoutLegalForm } from './company_key.js'
+import { GENERAL_FIELD_LABELS, type GeneralField } from './general_interview.js'
 import { REMOVED, maskPersonal, withoutMarks } from './mask.js'
 import { totalExperienceMonths, type SkillLevel, type StructuredProfile } from './profile.js'
 
@@ -20,6 +21,9 @@ export type TalentSource = {
   /** ISO code, chosen for the pool by the candidate. */
   country: string | null
   showEmployers: boolean
+  showInterviews: boolean
+  /** The fields with a valid general interview. */
+  generalInterviews: GeneralField[]
   profile: StructuredProfile
 }
 
@@ -30,7 +34,16 @@ export type PublicCandidate = {
   country: string | null
   /** Full years of work; null without any job on the profile. */
   experienceYears: number | null
-  skills: Array<{ name: string; level: SkillLevel | null; years: number | null }>
+  /**
+   * `testPassed` is there for a passed skill test the candidate shows, without
+   * its date. Nothing says so when there is none, or one that is kept private.
+   */
+  skills: Array<{
+    name: string
+    level: SkillLevel | null
+    years: number | null
+    testPassed?: true
+  }>
   experiences: Array<{
     title: string
     /** Null when the candidate keeps the names of employers to themselves. */
@@ -40,6 +53,11 @@ export type PublicCandidate = {
     endYear: number | null
     description: string | null
   }>
+  /**
+   * That there is a valid general interview, by field and if the candidate
+   * allows it. Never when, how it went or what was said.
+   */
+  generalInterviews: string[]
   // Roadmap items 25 (identity badge) and 29 (availability) add their fields
   // here and in publicCandidate below. Never the pay somebody keeps private.
 }
@@ -76,12 +94,7 @@ export function publicCandidate(source: TalentSource, now: Date): PublicCandidat
     headline: clean(source.headline),
     summary: clean(source.summary),
     country: source.country ? countryName(source.country) : null,
-    experienceYears: profile.experiences.length
-      ? Math.floor(totalExperienceMonths(profile.experiences, now) / 12)
-      : null,
-    skills: profile.skills
-      .filter((skill) => !isWithheldSkill(skill.name, source))
-      .map(({ name, level, years }) => ({ name, level, years })),
+    ...publicFacts(source, now),
     experiences: profile.experiences.map((job) => ({
       title: clean(job.title) ?? REMOVED,
       company: source.showEmployers ? maskPersonal(job.company, person) : null,
@@ -89,6 +102,31 @@ export function publicCandidate(source: TalentSource, now: Date): PublicCandidat
       endYear: job.endMonth ? yearOf(job.endMonth) : null,
       description: clean(job.description),
     })),
+    generalInterviews: source.showInterviews
+      ? source.generalInterviews.map((field) => GENERAL_FIELD_LABELS[field])
+      : [],
+  }
+}
+
+/** The part of it without free text, which is all that a match score needs. */
+export function publicFacts(
+  source: TalentSource,
+  now: Date
+): Pick<PublicCandidate, 'experienceYears' | 'skills'> {
+  const { skills, experiences } = source.profile
+  return {
+    experienceYears: experiences.length
+      ? Math.floor(totalExperienceMonths(experiences, now) / 12)
+      : null,
+    skills: skills
+      .filter((skill) => !isWithheldSkill(skill.name, source))
+      .map(({ name, level, years, testPassed }) => ({
+        name,
+        level,
+        years,
+        // Not the month: together with the skill it could find a person.
+        ...(testPassed ? { testPassed: true as const } : {}),
+      })),
   }
 }
 

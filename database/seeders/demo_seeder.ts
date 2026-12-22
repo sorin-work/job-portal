@@ -22,9 +22,12 @@ import { storageRoot } from '#services/cv_storage'
 import { seedDemoProfiles } from '#database/demo/profile_data'
 import { seedDemoMatching } from '#database/demo/match_data'
 import { seedDemoInterviews } from '#database/demo/demo_interviews'
+import { seedDemoExercises } from '#database/demo/demo_exercises'
 import { demoCvLines } from '#database/demo/cv_data'
 import { seedTalentPool } from '#database/demo/talent_data'
+import { seedInvitation } from '#database/demo/invitation_data'
 import { seedDemoScorecard } from '#database/demo/demo_scorecards'
+import { seedDemoSignals } from '#database/demo/demo_signals'
 import {
   demoApplications,
   demoCandidates,
@@ -34,7 +37,11 @@ import {
   demoJobs,
 } from '#database/demo/demo_data'
 import { seedWorkPreferences } from '#database/demo/work_preferences'
+import { seedHouseAdvert } from '#database/demo/house_advert'
 import { seedIdentityDemo } from '#database/demo/identity_demo'
+import { seedGeneralInterviews } from '#database/demo/general_interviews'
+import { seedSkillTests } from '#database/demo/skill_test_data'
+import { seedDemoVideoAnswers } from '#database/demo/demo_video_answers'
 
 export const DEMO_PASSWORD = 'demo-password'
 
@@ -59,7 +66,7 @@ export default class DemoSeeder extends BaseSeeder {
       const demo = await account('demo@example.com', 'Dana Demo', 'employer')
       const colleague = await account('recruiter@example.com', 'Ravi Recruiter', 'employer')
       const employer = await account('employer@example.com', 'Erin Employer', 'employer')
-      await account('admin@example.com', 'Alex Admin', 'admin')
+      const admin = await account('admin@example.com', 'Alex Admin', 'admin')
 
       const companies = new Map<string, Company>()
       for (const data of demoCompanies) {
@@ -251,12 +258,15 @@ export default class DemoSeeder extends BaseSeeder {
       await seedDemoProfiles(trx)
       await seedDemoMatching(trx)
       await seedDemoInterviews(jobsByTitle.get('Senior Backend Engineer (TypeScript)')!, demo, trx)
+      await seedDemoExercises(jobsByTitle.get('Senior Backend Engineer (TypeScript)')!, demo, trx)
       await seedTalentPool(trx)
+      await seedInvitation(trx)
       await seedDemoScorecard(
         jobsByTitle.get('Senior Backend Engineer (TypeScript)')!,
         colleague,
         trx
       )
+      await seedDemoSignals(jobsByTitle.get('Senior Backend Engineer (TypeScript)')!, trx)
 
       const casey = candidates.get('candidate@example.com')!.user
       await casey
@@ -284,6 +294,11 @@ export default class DemoSeeder extends BaseSeeder {
 
       await seedWorkPreferences(trx)
       await seedIdentityDemo(trx)
+      await seedGeneralInterviews(trx)
+      await seedSkillTests(trx)
+      await seedHouseAdvert(admin, trx)
+      const backend = jobsByTitle.get('Senior Backend Engineer (TypeScript)')!
+      await seedDemoVideoAnswers(backend, demo, trx)
     })
   }
 }

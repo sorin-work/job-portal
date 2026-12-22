@@ -7,7 +7,12 @@ import { ApplicantMatch } from '~/components/match_summary'
 import StatusBadge from '~/components/status_badge'
 import { ApplicantPreferences } from '~/components/work_preferences'
 import InterviewCard, { InterviewTranscript, type Interviews } from '~/components/interview_card'
+import InvitationNote, { type Invitation } from '~/components/invitation_note'
+import ExerciseCard, { type ExerciseState } from '~/components/exercise_card'
 import ScorecardCard, { type Scorecard } from '~/components/scorecard'
+import GeneralInterviews, { type TeamGeneralInterview } from '~/components/general_interviews_team'
+import VideoAnswers, { type VideoAnswersProps } from '~/components/video_answers'
+import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
@@ -136,9 +141,15 @@ type Props = {
   job: { id: number; title: string; salaryPeriod: SalaryPeriod | null; asksIdentity: boolean }
   interviews: Interviews
   scorecard: Scorecard | null
+  recordings: KeptRecording[]
+  invitation: Invitation | null
+  exercise: ExerciseState
+  generalInterviews: TeamGeneralInterview[]
+  videoAnswers: VideoAnswersProps
 }
 
-export default function ApplicantShow({ application, job, interviews, scorecard }: Props) {
+export default function ApplicantShow(props: Props) {
+  const { application, job, interviews, scorecard, invitation, exercise } = props
   return (
     <AppLayout title={`${application.name}: ${job.title}`} wide>
       <Link
@@ -205,8 +216,18 @@ export default function ApplicantShow({ application, job, interviews, scorecard 
               <ProfileCopy profile={application.profile} />
             </Card>
           ) : null}
+          <VideoAnswers
+            application={application}
+            jobId={job.id}
+            videoAnswers={props.videoAnswers}
+          />
           <ScorecardCard applicationId={application.id} scorecard={scorecard} />
           <InterviewTranscript interview={interviews.interview} />
+          <GeneralInterviews applicationId={application.id} interviews={props.generalInterviews} />
+          <KeptRecordings
+            recordings={props.recordings}
+            note="The candidate agreed that your company can listen to these. The written answer is the one that counts."
+          />
           <Notes application={application} />
         </div>
 
@@ -268,11 +289,18 @@ export default function ApplicantShow({ application, job, interviews, scorecard 
               <ApplicantMatch match={application.match} />
             </Card>
           )}
+          <InvitationNote invitation={invitation} />
           <InterviewCard
             applicationId={application.id}
             jobId={job.id}
             name={application.name}
             interviews={interviews}
+          />
+          <ExerciseCard
+            applicationId={application.id}
+            jobId={job.id}
+            name={application.name}
+            exercise={exercise}
           />
           <Card>
             <dl className="space-y-2 text-sm">

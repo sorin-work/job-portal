@@ -56,7 +56,7 @@ test.group('Job alerts', (group) => {
     await createJob(company, { title: 'Chef', publishedAt: DateTime.now().minus({ hours: 3 }) })
 
     assert.equal(await sendDueAlerts(), 1)
-    mails.assertSent(JobAlertDigest, (sent) => {
+    mails.assertQueued(JobAlertDigest, (sent) => {
       const html = sent.message.toJSON().message.html as string
       assert.include(html, 'Golang Developer')
       assert.notInclude(html, 'Chef')

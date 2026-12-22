@@ -3,14 +3,27 @@ import { BaseModel, belongsTo, column, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Application from '#models/application'
 import InterviewMessage from '#models/interview_message'
+import User from '#models/user'
+import type { GeneralField } from '#domain/general_interview'
 import type { InterviewEnd, InterviewGuideCopy, InterviewStatus } from '#domain/interview'
 
 export default class Interview extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
 
+  /** Null for a general interview, which has a candidate and a field instead. */
   @column()
-  declare applicationId: number
+  declare applicationId: number | null
+
+  @column()
+  declare candidateId: number | null
+
+  @column()
+  declare field: GeneralField | null
+
+  /** The version of the field's guide that is in `guide`. */
+  @column()
+  declare guideVersion: number | null
 
   @column()
   declare invitedById: number | null
@@ -75,8 +88,12 @@ export default class Interview extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 
+  /** Not there for a general interview: ask app/services/interview_subject.ts. */
   @belongsTo(() => Application)
   declare application: BelongsTo<typeof Application>
+
+  @belongsTo(() => User, { foreignKey: 'candidateId' })
+  declare candidate: BelongsTo<typeof User>
 
   @hasMany(() => InterviewMessage, { onQuery: (query) => query.orderBy('position', 'asc') })
   declare messages: HasMany<typeof InterviewMessage>

@@ -2,6 +2,7 @@ import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import mail from '@adonisjs/mail/services/main'
 import AdvertEndingNotification from '#mails/advert_ending_notification'
+import { mailAddressesOf } from '#services/company_people'
 
 /**
  * Marks published adverts whose run has ended as expired. Search already
@@ -36,30 +37,30 @@ export async function remindEndingJobs(now = DateTime.now()) {
     .select('jobs.id', 'jobs.title', 'jobs.company_id', 'jobs.expires_at')
 
   for (const job of jobs) {
-    const team = await db
-      .from('users')
-      .join('company_members', 'company_members.user_id', 'users.id')
-      .where('company_members.company_id', job.company_id)
-      .select('users.email')
+    const team = await mailAddressesOf(job.company_id, 'adverts')
     const applicants = await db
       .from('applications')
       .where('job_id', job.id)
       .count('* as total')
       .first()
-    if (team.length) {
+    await db.transaction(async (trx) => {
+      const claimed = await trx
+        .from('jobs')
+        .where('id', job.id)
+        .whereNull('reminder_sent_at')
+        .update({ reminder_sent_at: now.toJSDate() }, ['id'])
+      // Another scheduler was faster.
+      if (!claimed.length || !team.length) return
       await mail.sendLater(
-        new AdvertEndingNotification(
-          team.map((row) => row.email as string),
-          {
-            id: job.id,
-            title: job.title,
-            endsOn: DateTime.fromJSDate(job.expires_at).toFormat('d LLLL yyyy'),
-            applicants: Number(applicants?.total ?? 0),
-          }
-        )
+        new AdvertEndingNotification(team, {
+          id: job.id,
+          title: job.title,
+          endsOn: DateTime.fromJSDate(job.expires_at).toFormat('d LLLL yyyy'),
+          applicants: Number(applicants?.total ?? 0),
+        }),
+        { client: trx }
       )
-    }
-    await db.from('jobs').where('id', job.id).update({ reminder_sent_at: now.toJSDate() })
+    })
   }
   return jobs.length
 }

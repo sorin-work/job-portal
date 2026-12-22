@@ -14,13 +14,15 @@ address, at least one skill or job, and a tick that the preview was read.
 a company, and the preview on `/profile/visibility` is its result. It is an
 allow-list, and a test fails when a field is added to it.
 
-| Shown                                            | Not shown                          |
-| ------------------------------------------------ | ---------------------------------- |
-| Headline and the text about themselves           | Name, email, phone, CV, user id    |
-| Skills with level and years                      | City, and where a job was          |
-| Job titles, years (not months) and descriptions  | Education                          |
-| Country, if chosen                               | Whether they hide from a company   |
-| Names of employers, if the candidate allows them | Names of employers, unless allowed |
+| Shown                                             | Not shown                            |
+| ------------------------------------------------- | ------------------------------------ |
+| Headline and the text about themselves            | Name, email, phone, CV, user id      |
+| Skills with level and years                       | City, and where a job was            |
+| "Test passed", if the candidate shows the test    | Any other skill test, and the date   |
+| Job titles, years (not months) and descriptions   | Education                            |
+| Country, if chosen                                | Whether they hide from a company     |
+| Names of employers, if the candidate allows them  | Names of employers, unless allowed   |
+| Fields with a valid general interview, if allowed | When it was, the answers, the scores |
 
 Free text goes through `maskPersonal` (`app/domain/mask.ts`). It replaces the
 candidate's name, city, email addresses, phone numbers and links, and the
@@ -55,6 +57,9 @@ Nobody checks that a company is who it says it is, so this does not stop
 somebody who signs up under another name.
 
 ## Asking to talk
+
+The same request can be an invitation to apply; what is different then is in
+[talent-invitations.md](talent-invitations.md). The rules here hold for both.
 
 A request is about one open advert. The email to the candidate names the
 company and the advert; the message itself is only on the page, so that nobody

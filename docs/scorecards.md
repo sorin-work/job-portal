@@ -5,7 +5,8 @@ and suggests a score from 1 to 5 for each topic, with two sentences of
 reasoning and quotes from the answers. The team sees it on the application,
 above the transcript, and can correct each score.
 
-It needs a model for the purpose `scoring` (see [llm.md](llm.md)). Without
+It needs a model for the purpose `scoring` (see [llm.md](llm.md)) and waits
+while the company's [AI budget](llm-usage.md) is used up. Without
 one there is no word about scores, and scorecards that exist stay readable.
 
 ## What it is not
@@ -76,9 +77,10 @@ guarantee.
 
 ## When it happens
 
-The scheduler scores what has finished, at most twenty interviews or ten
-minutes per round. "Score now" does not wait for it: the request starts the
-work and returns, and the page looks for the result every three seconds.
+The scheduler queues what has finished, at most twenty interviews per round,
+and a worker scores them ([background-jobs.md](background-jobs.md)). "Score
+now" does not wait for the scheduler and goes ahead of what it queued; the
+page looks for the result every three seconds.
 
 Whoever scores holds a claim (`run_token`) that is renewed every 15 seconds.
 After 60 seconds without a sign of life it is free, and the old run cannot
@@ -89,7 +91,8 @@ account nothing more is sent.
 
 When the model does not answer, or not usably for any topic, the scheduler
 tries again after 15 minutes, 1, 4 and 12 hours. After the fifth try only
-"Score now" does.
+"Score now" does. The other interviews it had queued leave the queue until its
+next round, so that they do not use up their tries on a model that is down.
 
 | What happens                              | Scorecard                                                      |
 | ----------------------------------------- | -------------------------------------------------------------- |
@@ -120,6 +123,10 @@ person. A correction from before the latest scoring is marked, so that
 somebody looks at it again, above all when the candidate has written more
 since. Taking a correction back brings the suggestion back.
 
+Every correction belongs to a company (`company_id`), and is only ever read
+with it. That matters for [general interviews](general-interviews.md), whose
+scorecard several companies can see.
+
 The activity log has who corrected which topic, the suggestion and the new
 score, but not the reason.
 
@@ -146,7 +153,8 @@ in their country.
 
 - `findScorecard(applicationId)` in `app/services/scorecard_service.ts`
   returns `{ interview, card }`; `isCurrent(card, interview)` says whether the
-  card is about everything the candidate wrote. Use no other.
+  card is about everything the candidate wrote. Use no other. For a general interview it is
+  `findGeneralScorecard({ interviewId, companyId })`.
 - `card.topics` is a list in the order of the guide: `title`, `score` (1 to 5
   or null), `gap` (why there is none), `reason`, `quotes`. `card.corrections`
   has `topic` (an index into it), `score` and `reason`.

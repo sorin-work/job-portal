@@ -3,7 +3,7 @@ import { DRAFT_LIMITS, tidyDraft, type AdvertDraft } from '#domain/advert_draft'
 import { tidyRemarks, type CheckedAdvert } from '#domain/advert_check'
 import { EMPLOYMENT_TYPES, REMOTE_POLICIES, SENIORITIES, keysOf } from '#domain/job_options'
 import { untrusted } from '#domain/llm'
-import { LlmBadAnswer, completeJson } from '#services/llm/index'
+import { LlmBadAnswer, completeJson, type LlmContext } from '#services/llm/index'
 
 const choices = (record: Record<string, string>) =>
   keysOf(record)
@@ -65,42 +65,52 @@ const checkAnswer = vine.compile(vine.object({ remarks: vine.array(vine.any().nu
  * A draft from an employer's notes. Nothing is saved. Throws an LlmError,
  * and can take minutes.
  */
-export async function draftAdvert(notes: string, companyName: string): Promise<AdvertDraft> {
-  const { data } = await completeJson({
-    purpose: 'drafting',
-    system: DRAFT_INSTRUCTIONS,
-    messages: [
-      {
-        role: 'user',
-        content: `${untrusted('company', companyName)}\n${untrusted('notes', notes)}`,
-      },
-    ],
-    validator: draftAnswer,
-    maxTokens: 3000,
-  })
+export async function draftAdvert(
+  notes: string,
+  companyName: string,
+  context: LlmContext = {}
+): Promise<AdvertDraft> {
+  const { data } = await completeJson(
+    {
+      purpose: 'drafting',
+      system: DRAFT_INSTRUCTIONS,
+      messages: [
+        {
+          role: 'user',
+          content: `${untrusted('company', companyName)}\n${untrusted('notes', notes)}`,
+        },
+      ],
+      validator: draftAnswer,
+      maxTokens: 3000,
+    },
+    context
+  )
   const draft = tidyDraft(data, notes)
   if (!draft) throw new LlmBadAnswer()
   return draft
 }
 
 /** Advice on an advert, each remark about a sentence that is in it. */
-export async function checkAdvert(advert: CheckedAdvert) {
+export async function checkAdvert(advert: CheckedAdvert, context: LlmContext = {}) {
   const questions = advert.questions.map((question) => `- ${question}`).join('\n')
-  const { data } = await completeJson({
-    purpose: 'drafting',
-    system: CHECK_INSTRUCTIONS,
-    messages: [
-      {
-        role: 'user',
-        content: [
-          untrusted('title', advert.title),
-          untrusted('description', advert.description),
-          questions && untrusted('screening questions', questions),
-        ].join('\n'),
-      },
-    ],
-    validator: checkAnswer,
-    maxTokens: 2500,
-  })
+  const { data } = await completeJson(
+    {
+      purpose: 'drafting',
+      system: CHECK_INSTRUCTIONS,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            untrusted('title', advert.title),
+            untrusted('description', advert.description),
+            questions && untrusted('screening questions', questions),
+          ].join('\n'),
+        },
+      ],
+      validator: checkAnswer,
+      maxTokens: 2500,
+    },
+    context
+  )
   return tidyRemarks(data.remarks, advert)
 }

@@ -1,0 +1,22 @@
+@component('components/email_layout')
+  @if(event === 'finished')
+    <p>
+      An applicant finished the coding exercise for
+      <strong>{{ job }}</strong>. You can read the code now.
+    </p>
+  @elseif(event === 'declined')
+    <p>
+      An applicant for
+      <strong>{{ job }}</strong>
+      would rather show their work in another way than with the coding exercise. That says nothing about how well they fit; please get in touch with them.
+    </p>
+  @else
+    <p>
+      A coding exercise for
+      <strong>{{ job }}</strong>
+      was left open and is closed now. You can read what is there and let the applicant continue.
+    </p>
+  @end
+
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Open the exercise</a></p>
+@end

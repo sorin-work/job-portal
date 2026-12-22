@@ -58,6 +58,7 @@ export const askOpenAiCompatible: LlmAdapter = async (target, request) => {
       },
       timeoutSeconds: target.timeoutSeconds,
       secret: target.apiKey,
+      publicOnly: target.own,
     })
 
   const field = learned.get(key) ?? firstGuess(url)
@@ -71,23 +72,28 @@ export const askOpenAiCompatible: LlmAdapter = async (target, request) => {
     learned.set(key, other)
   }
 
+  const usage = {
+    inputTokens: countOrNull(body.usage?.prompt_tokens),
+    outputTokens: countOrNull(body.usage?.completion_tokens),
+  }
   const choice = body.choices?.[0]
   // OpenRouter reports a failing provider with a 200 and an error inside.
   const problem = choice?.error ? serverMessage({ error: choice.error }) : null
   if (!choice || choice.error || choice.finish_reason === 'error') {
     throw new LlmFailed('unreachable', {
       detail: problem ?? serverMessage(body) ?? 'The server sent no answer (no choices).',
+      usage,
     })
   }
   if (choice.message?.refusal || choice.finish_reason === 'content_filter') {
-    throw new LlmFailed('refused', { detail: 'The model or its content filter refused.' })
+    throw new LlmFailed('refused', {
+      detail: 'The model or its content filter refused.',
+      usage,
+    })
   }
   return {
     text: stripThinking(contentText(choice.message?.content)),
     truncated: choice.finish_reason === 'length',
-    usage: {
-      inputTokens: countOrNull(body.usage?.prompt_tokens),
-      outputTokens: countOrNull(body.usage?.completion_tokens),
-    },
+    usage,
   }
 }

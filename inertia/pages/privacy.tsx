@@ -1,4 +1,5 @@
 import AppLayout from '~/layouts/app_layout'
+import { HOUSE_MARK } from '@domain/house'
 
 export default function Privacy() {
   return (
@@ -22,7 +23,8 @@ export default function Privacy() {
             you chose one. They see the names of your employers only if you allow it. They do not
             see your name, email, phone, CV, city or education. We take names, addresses, phone
             numbers and links out of the text as far as we recognise them; the preview shows you the
-            result. A company you applied to may recognise you by it.
+            result. A company you applied to may recognise you by it. If you allow it, they also see
+            that you have a valid general interview and in which field, and nothing more about it.
           </li>
           <li>
             You are hidden from the companies in your experience unless you let them in, and from
@@ -33,6 +35,12 @@ export default function Privacy() {
             A company can ask to talk about an advert. It gets your name and email, and your phone
             and CV if you tick them, only when you say yes. If you say no it sees "not interested".
             If you do not answer, switch the search off or hide from it, it sees "no answer".
+          </li>
+          <li>
+            A company can also invite you to apply. A yes to that is an application: the company
+            gets the same copy of your profile as when you apply yourself, and your phone and CV if
+            you tick them. If you had applied for that advert already, the company is not told so
+            when it invites you; it learns that the two are the same person only if you say yes.
           </li>
           <li>
             Switching off works at once and ends the requests you have not answered. What you shared
@@ -57,6 +65,15 @@ export default function Privacy() {
             later.
           </li>
           <li>
+            Some adverts may be from whoever runs this site. They carry the mark "{HOUSE_MARK}" next
+            to the company. The admins of this site read those applications, with the CV, answers
+            and everything else that a company sees, and so do colleagues they invited to work on
+            these adverts. While such an advert is open, they can also search the candidates who
+            switched that on, like any other company. If the advert is for a client, the client has
+            no account and sees nothing here. In the app admins cannot open an application to any
+            other company.
+          </li>
+          <li>
             Your minimum pay is private unless you choose to share it. While it is private it is not
             part of the application, and no company can see it, filter by it or tell that you
             entered one.
@@ -66,11 +83,18 @@ export default function Privacy() {
             about you.
           </li>
           <li>
-            The app can compare the skills and years on your application with what the advert asks
-            for, and the company can sort its applicants by that. It is a fixed calculation that
-            leaves out your name, age, location and gaps in your CV. It decides nothing, and it is
-            not stored. On an advert you see how your own profile fits; nobody else sees that, and
-            you never see how others fit.
+            The app can compare the skills, years and passed skill tests on your application with
+            what the advert asks for, and the company can sort its applicants by that. It is a fixed
+            calculation that leaves out your name, age, location and gaps in your CV. It decides
+            nothing, and it is not stored. On an advert you see how your own profile fits; nobody
+            else sees that, and you never see how others fit.
+          </li>
+          <li>
+            If companies can find you, the same calculation compares you with their adverts and puts
+            you on a list next to the people who applied. It uses only what the preview shows, so
+            your skills, full years and the skill tests you show, and your name is not on it. If you
+            applied as well, you are on it twice and the company is not told, but it may recognise
+            you.
           </li>
           <li>
             A company can invite you to a written interview in which an AI model asks the questions.
@@ -78,6 +102,16 @@ export default function Privacy() {
             instead. The questions, your answers and their times are stored. The company's team
             reads them when the interview is over, and you can read them as well. No program decides
             about your application.
+          </li>
+          <li>
+            For each of these answers we note how long the question was open, when the first text
+            came, how many characters were pasted and how often the page was in the background. We
+            do not note which keys you press, what you do elsewhere or where a pasted text came
+            from. The company's team sees these numbers next to the answer, and so do you. They go
+            to no AI model, are no part of a score and nobody can sort or filter by them. Until an
+            answer is sent, your browser keeps them next to the unsent text. They are deleted with
+            the interview when you delete your account, and nothing is noted about interviews that
+            started before the page said so.
           </li>
           <li>
             After the interview an AI model may suggest a score from 1 to 5 for each topic, with a
@@ -88,12 +122,71 @@ export default function Privacy() {
             program scores you are not scored.
           </li>
           <li>
+            To see how good these suggestions are, the people who run this site see how often
+            companies changed them, per topic and AI model. They see counts over at least ten
+            interviews at three companies, without names, answers or companies. Tests of whether the
+            scores depend on a name or a second language use invented interviews, never yours.
+          </li>
+          <li>
             To write the next question, the advert, the topics and your answers are sent to the AI
-            model this site is set up with, which may be run by another company. To suggest scores,
-            the questions, your answers and what the company hopes to read are sent to such a model
-            as well. Your CV and profile are not sent, and neither are your name and contact
-            details, unless you write them into an answer; before scoring, your name, email address
-            and phone number are taken out of your answers wherever the program recognises them.
+            model this site is set up with, or to one that the company you applied to has chosen
+            itself. Either may be run by another company. To suggest scores, the questions, your
+            answers and what the company hopes to read are sent to such a model as well. Your CV and
+            profile are not sent, and neither are your name and contact details, unless you write
+            them into an answer; before scoring, your name, email address and phone number are taken
+            out of your answers wherever the program recognises them.
+          </li>
+          <li>
+            You can also take a general interview about your field, which no company asked for. The
+            questions, your answers and suggested scores are stored and sent to an AI model in the
+            same way, with the name of the field instead of an advert. A company reads them only on
+            an application you attach the interview to, and only the latest one you finished. If you
+            take it again, the earlier one is deleted with its scores, and companies are not told
+            about it. A company's corrections of the scores are seen by that company alone. After
+            six months it cannot be attached to new applications; where it is attached, it stays
+            until you take it off, delete it or delete your account. After you delete one we keep
+            the day you last started, because you can take it once a month.
+          </li>
+          <li>
+            If you take a skill test, we store when, which questions you got, how many answers were
+            right and whether you passed. What you ticked is deleted once it is counted. You see the
+            result; companies do not, and neither do the pages for the admins of this site. If you
+            passed, you can show that: companies then see "Test passed" next to the skill, with the
+            month on applications and without it in the talent pool, for a year at most, and it adds
+            a little to your match. If you did not pass or keep it to yourself, nothing says so
+            anywhere and your match stays as it was. An application you sent keeps what it was sent
+            with.
+          </li>
+          <li>
+            A company can send you a coding exercise. You read what it involves and have to agree
+            before it starts, and you can say that you would rather show your work in another way.
+            Your code is saved while you write, and so is every run with the code as it was then,
+            its time and its results. The company's team reads all of that when the exercise is
+            over; you can read your code there as well. If there are tests that you cannot see, you
+            are told so. The code runs in a separate program on this site's side that has no
+            network. No result decides about your application.
+          </li>
+          <li>
+            If this site is set up for it, you can speak an answer in an interview instead of typing
+            it. The recording is sent to an AI model that writes it down, which may be run by
+            another company, and you correct the text before you send it. We delete the recording as
+            soon as it is written down, or after about a day if that does not work, and the
+            uncorrected text when you send your answer. Only if you tick that a recording may be
+            kept, the company's team can listen to it once the interview is over. You can delete it
+            on the page of the interview at any time. Nobody analyses your voice. If you have a
+            question read aloud, its text is sent to such a model, or read by a voice that is on
+            your own device.
+          </li>
+          <li>
+            A company can ask you two or three questions after you applied, which you answer on
+            video or in writing. Both count the same, and you need no camera. We store a video once
+            you decide to use it, and only you can watch it until you send your answers. Then the
+            team of that company can watch it, and nobody else on this site. No program analyses it:
+            not your face, voice, feelings, looks or surroundings, and nothing writes it down or
+            scores it. It is deleted 90 days after you sent it, or earlier if you delete it
+            yourself, which you can do at any time, also after withdrawing the application. What you
+            do not send is deleted when the time for the questions runs out, after 14 days. Written
+            answers stay with the application like its other parts.
           </li>
           <li>
             You can withdraw an application at any time before a decision. The company sees that you
@@ -108,13 +201,14 @@ export default function Privacy() {
             and whether the names are the same; they are never told about a check that failed.
           </li>
           <li>
-            Deleting your account removes your profile, work preferences, CV files, saved jobs,
-            alerts and contact requests, with what you shared through them, and removes your
-            details, the copy of your profile, CV, cover letter, answers, interviews with their
-            scores, and preferences from every application. The company keeps only that an anonymous
-            application existed and how far it went. If you had your identity checked, we also ask
-            the provider to delete what it collected, and keep the number of that check until the
-            provider confirms.
+            Deleting your account removes your profile, skill tests, work preferences, CV files,
+            saved jobs, alerts, general interviews and contact requests, with what you shared
+            through them, and removes your details, the copy of your profile, CV, cover letter,
+            answers, interviews with their recordings and scores, coding exercises with every run,
+            answers on video, and preferences from every application. The company keeps only that an
+            anonymous application existed and how far it went. If you had your identity checked, we
+            also ask the provider to delete what it collected, and keep the number of that check
+            until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>
@@ -124,18 +218,43 @@ export default function Privacy() {
             recorded in the activity log, with the email of who did it. So is every profile opened
             in the talent pool, with a random code instead of a name.
           </li>
-          <li>CV links work for ten minutes and only for members of the company.</li>
+          <li>
+            CV links work for ten minutes and only for members of the company; for our own adverts
+            that includes the admins of this site.
+          </li>
           <li>
             If this site has an AI model set up and you ask it to draft or check an advert, your
             notes and the company name, or the advert's text, go to whoever runs that model. That
             happens only when you press the button. The app does not store the notes or the answer.
           </li>
+          <li>
+            For every call to an AI model the app counts what it was for, your company, the model,
+            the tokens, the time, the result and the cost, for thirteen months. It keeps neither the
+            text nor whom it was about. Your owners see the sums for your company, and the people
+            who run this site see them for all.
+          </li>
+          <li>
+            If your company connects a model of its own, its key is stored encrypted and shown to
+            nobody. It is deleted when you remove it or when the last person leaves the company.
+            What candidates write in interviews then goes to the provider you chose, except for
+            those who agreed to an interview before this page said so.
+          </li>
         </ul>
+        <h2 className="pt-2 text-lg font-semibold">Emails and other work in the background</h2>
+        <p>
+          Emails, reading a CV and scoring an interview wait in a list until the app gets to them,
+          usually a second. The list says what to do and for which record, by number, and not your
+          name, address or texts. Links that open an account are kept in it encrypted. What an entry
+          says is deleted when it is done, and after two weeks if it keeps failing; that it was done
+          is kept for a day. Entries for your account are deleted with it.
+        </p>
         <h2 className="pt-2 text-lg font-semibold">Cookies</h2>
         <p>
           One session cookie keeps you signed in and one cookie protects forms against cross-site
           requests. There are no tracking or advertising cookies. While you write an answer in an
-          interview, the unsent text is kept in your browser until it is sent.
+          interview or tick answers in a skill test, what is not sent yet is kept in your browser
+          until it is sent. The same goes for the code of a coding exercise, until the exercise is
+          over and you have seen its page.
         </p>
       </article>
     </AppLayout>

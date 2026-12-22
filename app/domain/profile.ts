@@ -26,6 +26,12 @@ export type ProfileSkill = {
   level: SkillLevel | null
   years: number | null
   source: ProfileSource
+  /**
+   * The month of a passed skill test, "2026-11", while it is valid and the
+   * candidate shows it. Left out otherwise, whatever the reason: no code
+   * that reads a profile can tell a failed test from none.
+   */
+  testPassed?: string
 }
 
 export type ProfileExperience = {

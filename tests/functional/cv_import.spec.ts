@@ -11,7 +11,7 @@ import CvImport from '#models/cv_import'
 import User from '#models/user'
 import { storageRoot } from '#services/cv_storage'
 import { CvUnreadable, readCvText } from '#services/cv_text'
-import { cvImportsSettled, deleteOldCvImports, startCvImport } from '#services/cv_import_service'
+import { deleteOldCvImports, startCvImport } from '#services/cv_import_service'
 import { LlmFailed } from '#services/llm/index'
 import { addExperience, addSkill, loadStructuredProfile } from '#services/profile_service'
 import { deleteAccount } from '#services/account_deletion'
@@ -20,7 +20,7 @@ import { demoCandidates, demoCvPdf } from '#database/demo/demo_data'
 import { demoCvLines } from '#database/demo/cv_data'
 import { readAnswer } from '#domain/cv_answer'
 import { switchOn } from '#services/talent_service'
-import { createCompany, createJob, createUser, fakeLlm } from '#tests/helpers'
+import { createCompany, createJob, createUser, drainJobs, fakeLlm } from '#tests/helpers'
 
 const PAGE = '/profile/cv-import'
 
@@ -69,7 +69,7 @@ const ANSWER = {
 
 async function start(client: ApiClient, candidate: User) {
   const response = await client.post(PAGE).withCsrfToken().loginAs(candidate).redirects(0)
-  await cvImportsSettled()
+  await drainJobs()
   return response
 }
 
@@ -488,7 +488,7 @@ test.group('Filling in the profile from the CV', (group) => {
     const candidate = await candidateWithCv()
     await startCvImport(candidate.id)
     await client.delete('/profile/cv').withCsrfToken().loginAs(candidate).redirects(0)
-    await cvImportsSettled()
+    await drainJobs()
     assert.lengthOf(llm.calls, 0)
     assert.isNull(await statusOf(candidate))
   })

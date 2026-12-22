@@ -25,6 +25,7 @@ type Topic = TopicScore & {
 export type Scorecard = {
   status: ScorecardStatus
   canScore: boolean
+  paused: string | null
   note: string | null
   problem: string | null
   nextTryAt: string | null
@@ -38,7 +39,8 @@ export type Scorecard = {
 
 const time = (value: string) => new Date(value).toLocaleString()
 
-function describe({ status, note, nextTryAt }: Scorecard): string | null {
+function describe({ status, note, nextTryAt, paused }: Scorecard): string | null {
+  if (paused) return paused
   switch (status) {
     case 'unscored':
       return note
@@ -205,16 +207,22 @@ function TopicRow(props: { url: string; place: number; topic: Topic; editable: b
 
 /**
  * What a model suggests about the interview, topic by topic. Apart from the
- * team's rating, and without a number for the whole.
+ * team's rating, and without a number for the whole. `general` when it is
+ * about a general interview that is attached to the application.
  */
 export default function ScorecardCard(props: {
   applicationId: number
   scorecard: Scorecard | null
+  general?: { interviewId: number; label: string }
 }) {
-  const { applicationId, scorecard } = props
+  const { applicationId, scorecard, general } = props
   const [asking, setAsking] = useState(false)
   const running = scorecard?.status === 'running'
-  const poll = usePoll(3000, { only: ['scorecard'] }, { autoStart: false })
+  const poll = usePoll(
+    3000,
+    { only: [general ? 'generalInterviews' : 'scorecard'] },
+    { autoStart: false }
+  )
   useEffect(() => {
     if (!running) return
     poll.start()
@@ -223,12 +231,12 @@ export default function ScorecardCard(props: {
 
   if (!scorecard) return null
   const { status, card, problem, canScore } = scorecard
-  const url = `/employer/applications/${applicationId}/scorecard`
+  const url = `/employer/applications/${applicationId}/${general ? `general-interviews/${general.interviewId}` : 'scorecard'}`
   const text = describe(scorecard)
 
   return (
     <Card>
-      <h2 className="mb-1 font-semibold">Suggested scores</h2>
+      <h2 className="mb-1 font-semibold">Suggested scores{general ? `: ${general.label}` : ''}</h2>
       <div role="status">{text ? <p className="text-sm text-slate-700">{text}</p> : null}</div>
       {problem && !running ? (
         <p className="mt-1 text-sm text-slate-600">

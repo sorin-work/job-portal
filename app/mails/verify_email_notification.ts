@@ -1,12 +1,26 @@
-import { BaseMail } from '@adonisjs/mail'
-import type User from '#models/user'
+import User from '#models/user'
 import { emailVerificationUrl } from '#services/links'
+import { QueuedMail } from '#services/mail_queue'
 
-export default class VerifyEmailNotification extends BaseMail {
+export default class VerifyEmailNotification extends QueuedMail {
+  readonly queueName = 'verify_email'
   subject = 'Confirm your email address'
 
   constructor(private user: User) {
     super()
+  }
+
+  get userId() {
+    return this.user.id
+  }
+
+  toQueue() {
+    return { userId: this.user.id }
+  }
+
+  static async fromQueue({ userId }: { userId: number }) {
+    const user = await User.find(userId)
+    return user && !user.isVerified ? new VerifyEmailNotification(user) : null
   }
 
   prepare() {

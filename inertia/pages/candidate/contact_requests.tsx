@@ -2,16 +2,23 @@ import { Link } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
 import { Card } from '~/components/ui'
 import StatusBadge from '~/components/status_badge'
-import { CONTACT_LABELS, type ContactStatus } from '@domain/contact_requests'
+import {
+  CONTACT_LABELS,
+  REQUEST_KIND_LABELS,
+  type ContactStatus,
+  type RequestKind,
+} from '@domain/contact_requests'
 
 export type CandidateRequest = {
   id: number
+  kind: RequestKind
   status: ContactStatus
+  applicationId: number | null
   createdAt: string
   expiresAt: string
   message: string
-  company: { name: string; slug: string }
-  job: { title: string; path: string | null; isOpen: boolean }
+  company: { name: string; slug: string; isHouse: boolean }
+  job: { title: string; client: string | null; path: string | null; isOpen: boolean }
   shared: {
     name: string
     email: string
@@ -25,7 +32,8 @@ export default function ContactRequests(props: { requests: CandidateRequest[] })
     <AppLayout title="Contact requests">
       <h1 className="mb-2 text-2xl font-semibold">Contact requests</h1>
       <p className="mb-6 text-sm text-slate-600">
-        Companies that found you and would like to talk. Whether they can find you is up to you:{' '}
+        Companies that found you and would like to talk, or invite you to apply. Whether they can
+        find you is up to you:{' '}
         <Link href="/profile/visibility" className="text-brand-700 underline">
           see what they see
         </Link>
@@ -51,7 +59,8 @@ export default function ContactRequests(props: { requests: CandidateRequest[] })
                     {request.company.name}
                   </Link>
                   <p className="text-sm break-words text-slate-600">
-                    {request.job.title} · asked {new Date(request.createdAt).toLocaleDateString()}
+                    {request.job.title} · {REQUEST_KIND_LABELS[request.kind]}{' '}
+                    {new Date(request.createdAt).toLocaleDateString()}
                   </p>
                 </div>
                 <StatusBadge status={request.status} label={CONTACT_LABELS[request.status]} />

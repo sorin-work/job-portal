@@ -1,7 +1,20 @@
 import { Link, router } from '@inertiajs/react'
 import { useState } from 'react'
 import { Button, Card } from '~/components/ui'
+import { AnswerSignalsLine, SignalsForTeam } from '~/components/interview_signals'
 import { INTERVIEW_ENDS, type InterviewEnd, type InterviewStatus } from '@domain/interview'
+import type { AnswerSignals } from '@domain/interview_signals'
+
+export type InterviewTopicAnswers = {
+  title: string
+  lookFor: string | null
+  exchanges: Array<{
+    question: string
+    answer: string | null
+    followUp: boolean
+    signals?: AnswerSignals
+  }>
+}
 
 type Interview = {
   status: InterviewStatus
@@ -17,15 +30,12 @@ type Interview = {
   minutes: number | null
   model: string | null
   answers: number
-  topics: Array<{
-    title: string
-    lookFor: string | null
-    exchanges: Array<{ question: string; answer: string | null; followUp: boolean }>
-  }> | null
+  topics: InterviewTopicAnswers[] | null
+  records: boolean
 }
 
 export type Interviews = {
-  offer: { available: boolean; enabled: boolean; canInvite: boolean }
+  offer: { available: boolean; paused: boolean; enabled: boolean; canInvite: boolean }
   interview: Interview | null
 }
 
@@ -90,6 +100,12 @@ export default function InterviewCard(props: {
           </Link>
         </p>
       )}
+      {offer.canInvite && offer.paused ? (
+        <p className="mt-2 text-sm text-slate-600">
+          Your company's AI budget for this month is used up. You can invite {props.name} now; a new
+          interview can start next month, or once there is more budget.
+        </p>
+      ) : null}
       {offer.canInvite ? (
         <Button
           type="button"
@@ -119,16 +135,33 @@ export default function InterviewCard(props: {
   )
 }
 
-/** Questions and answers by topic, once the interview is over. */
-export function InterviewTranscript({ interview }: { interview: Interview | null }) {
-  if (!interview?.topics || !interview.startedAt) return null
+/**
+ * Questions and answers by topic, once the interview is over. `shared` is for
+ * a general interview, which other companies may be able to read as well.
+ */
+export function InterviewTranscript(props: {
+  interview: {
+    topics: InterviewTopicAnswers[] | null
+    startedAt?: string | null
+    records: boolean
+  } | null
+  title?: string
+  shared?: boolean
+}) {
+  const { interview, title = 'Interview', shared = false } = props
+  if (!interview?.topics || (!shared && !interview.startedAt)) return null
   return (
     <Card>
-      <h2 className="mb-1 font-semibold">Interview</h2>
+      <h2 className="mb-1 font-semibold">{title}</h2>
       <p className="mb-4 text-xs text-slate-500">
-        The questions were written by an AI model. Only your company and the candidate can read
-        this.
+        The questions were written by an AI model.{' '}
+        {shared
+          ? 'You can read this because the candidate attached it.'
+          : 'Only your company and the candidate can read this.'}
       </p>
+      {interview.topics.some(({ exchanges }) => exchanges.some(({ answer }) => answer !== null)) ? (
+        <SignalsForTeam records={interview.records} />
+      ) : null}
       <div className="space-y-6">
         {interview.topics.map((topic, index) => (
           <section key={index}>
@@ -151,6 +184,7 @@ export function InterviewTranscript({ interview }: { interview: Interview | null
                     <dd className="mt-1 break-words whitespace-pre-line text-slate-900">
                       {exchange.answer ?? <em className="text-slate-500">No answer.</em>}
                     </dd>
+                    <AnswerSignalsLine signals={exchange.signals} answer={exchange.answer} />
                   </div>
                 ))}
               </dl>

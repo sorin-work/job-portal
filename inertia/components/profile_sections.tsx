@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react'
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button, Card, Field, Select, TextArea, TextInput } from '~/components/ui'
 import { EducationText, ExperienceText } from '~/components/profile_copy'
+import TestPassed from '~/components/skill_test_badge'
 import { tagSlug } from '@domain/slug'
 import {
   MONTH_NAMES,
@@ -453,6 +454,7 @@ export default function ProfileSections(props: {
           <p className="min-w-0 text-sm break-words">
             <span className="font-medium text-slate-900">{skill.name}</span>{' '}
             <span className="text-slate-600">{formatSkillDetail(skill)}</span>
+            <TestPassed when={skill.testPassed} />
           </p>
         )}
         form={(skill, close) => <SkillForm skill={skill} onClose={close} />}

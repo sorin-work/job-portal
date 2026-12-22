@@ -23,7 +23,13 @@ import { identityProvider } from '#services/identity/registry'
 import { identityBadgeFor } from '#services/identity/verification_service'
 import { llmAvailable } from '#services/llm/index'
 import { interviewForEmployer } from '#presenters/interview_presenter'
+import { generalInterviewsForEmployer } from '#presenters/general_interview_presenter'
 import { scorecardForEmployer } from '#presenters/scorecard_presenter'
+import { invitationBehind } from '#presenters/contact_request_presenter'
+import { exerciseForEmployer } from '#presenters/exercise_presenter'
+import { codeRunner } from '#services/code_runner/registry'
+import { recordingsForEmployer } from '#presenters/recording_presenter'
+import { videoAnswersForEmployer } from '#presenters/video_answer_presenter'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -68,7 +74,8 @@ export default class ApplicantsController {
 
     return inertia.render('employer/applicants/index', {
       job: { id: job.id, title: job.title, status: job.status, path: job.path },
-      interviewsAvailable: await llmAvailable('interview'),
+      interviewsAvailable: await llmAvailable('interview', { companyId: company.id }),
+      exercisesAvailable: codeRunner() !== null,
       stage: stage ?? null,
       sort,
       q: name,
@@ -151,7 +158,12 @@ export default class ApplicantsController {
         asksIdentity: application.job.asksIdentity && identityProvider() !== null,
       },
       interviews: await interviewForEmployer(application),
+      recordings: await recordingsForEmployer(application.id),
+      videoAnswers: await videoAnswersForEmployer(application),
       scorecard: await scorecardForEmployer(application),
+      invitation: await invitationBehind(application.id),
+      generalInterviews: await generalInterviewsForEmployer(application, company.id),
+      exercise: await exerciseForEmployer(application),
     })
   }
 

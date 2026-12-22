@@ -7,7 +7,7 @@ import Pagination from '~/components/pagination'
 import { Button, Card, Select, TextInput } from '~/components/ui'
 
 type Props = {
-  filters: { action: string; actor: string; company: number | null }
+  filters: { action: string; actor: string; company: number | null; hat: string }
   actions: string[]
   entries: AuditEntry[]
   meta: { currentPage: number; lastPage: number; total: number }
@@ -18,6 +18,7 @@ function query(filters: Props['filters'], page = 1) {
   if (filters.action) params.set('action', filters.action)
   if (filters.actor) params.set('actor', filters.actor)
   if (filters.company) params.set('company', String(filters.company))
+  if (filters.hat) params.set('hat', filters.hat)
   if (page > 1) params.set('page', String(page))
   const text = params.toString()
   return text ? `/admin/audit?${text}` : '/admin/audit'
@@ -67,6 +68,17 @@ export default function AdminAudit(props: Props) {
             setFilters({ ...filters, company: e.target.value ? Number(e.target.value) : null })
           }
         />
+        <Select
+          name="hat"
+          aria-label="What admins did"
+          className="w-56"
+          value={filters.hat}
+          onChange={(e) => setFilters({ ...filters, hat: e.target.value })}
+        >
+          <option value="">Everybody</option>
+          <option value="moderation">Admins, as admins</option>
+          <option value="hiring">Admins, for our own company</option>
+        </Select>
         <Button variant="secondary">Filter</Button>
         <span className="text-sm text-slate-500">{props.meta.total} entries</span>
       </form>

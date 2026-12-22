@@ -1,5 +1,5 @@
 import type AuditLog from '#models/audit_log'
-import { describeAction } from '#domain/audit'
+import { adminHat, describeAction } from '#domain/audit'
 
 export function serializeAudit(entry: AuditLog) {
   return {
@@ -7,6 +7,7 @@ export function serializeAudit(entry: AuditLog) {
     at: entry.createdAt.toISO(),
     actor: entry.actorEmail ?? 'System',
     actorRole: entry.actorRole,
+    hat: adminHat(entry.action, entry.actorRole),
     action: entry.action,
     description: describeAction(entry.action),
     subject: entry.subjectType ? `${entry.subjectType} #${entry.subjectId}` : null,

@@ -1,0 +1,9 @@
+{{ company }} has used {{ spent }} of its {{ budget }} for AI models this month.
+
+@if(reached)
+New interviews, scorecards, drafts and checks wait until {{ resetsOn }}. Interviews that candidates have started go on to the end.
+@else
+When it is used up, new interviews, scorecards, drafts and checks wait until {{ resetsOn }}. Interviews that candidates have started go on to the end.
+@end
+
+You can ask the people who run this site for more, or connect a model of your own, which does not count towards the budget: {{ url }}

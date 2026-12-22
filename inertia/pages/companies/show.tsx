@@ -1,11 +1,13 @@
 import AppLayout from '~/layouts/app_layout'
 import JobCard, { type JobCardData } from '~/components/job_card'
+import { HouseMark } from '~/components/house'
 import { Card } from '~/components/ui'
 
 type Props = {
   company: {
     name: string
     slug: string
+    isHouse: boolean
     website: string | null
     location: string | null
     about: string | null
@@ -16,7 +18,10 @@ type Props = {
 export default function CompanyShow({ company, jobs }: Props) {
   return (
     <AppLayout title={company.name}>
-      <h1 className="text-3xl font-semibold">{company.name}</h1>
+      <h1 className="text-3xl font-semibold">
+        {company.name}
+        <HouseMark company={company} />
+      </h1>
       {company.location ? <p className="mt-1 text-slate-600">{company.location}</p> : null}
       {company.website ? (
         <a

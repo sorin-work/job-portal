@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button, Card, TextArea } from '~/components/ui'
+import { AnswerSignalsLine, useAnswerSignals } from '~/components/interview_signals'
 import { INTERVIEW_ANSWER_MAX, clockText } from '@domain/interview'
+import type { BrowserSignals } from '@domain/answer_recording'
+import type { AnswerSignals } from '@domain/interview_signals'
 
 /** Unsent text, kept in this browser until the server has the answer. */
 export const drafts = {
@@ -27,19 +30,29 @@ export const drafts = {
   },
 }
 
+/** What something next to the box may do with it, such as filling in what was said. */
+export type AnswerBox = {
+  timeUp: boolean
+  /** Holds back sending; `working` stops the clock as well, as the server does. */
+  setBusy: (busy: 'recording' | 'working' | null) => void
+  answer: string
+  setAnswer: (answer: string) => void
+}
+
 /**
  * Counts down from what the server said was left. The server decides; this
  * only shows it.
  */
-function useSecondsLeft(secondsLeft: number) {
+export function useSecondsLeft(secondsLeft: number, held = false) {
   const [left, setLeft] = useState(secondsLeft)
   useEffect(() => {
+    if (held) return
     const end = Date.now() + secondsLeft * 1000
     const tick = () => setLeft((end - Date.now()) / 1000)
     tick()
     const timer = setInterval(tick, 500)
     return () => clearInterval(timer)
-  }, [secondsLeft])
+  }, [secondsLeft, held])
   return left
 }
 
@@ -53,14 +66,20 @@ export default function InterviewQuestion(props: {
   body: string
   secondsLeft: number
   draftKey?: string
+  /** Only for a candidate who was told: notes how the answer is written. */
+  records?: boolean
   sending: boolean
-  onSend: (answer: string) => void
+  onSend: (answer: string, signals: BrowserSignals | null) => void
+  /** Goes between the question and the box. */
+  tools?: (box: AnswerBox) => ReactNode
 }) {
   const { draftKey, onSend, sending } = props
+  const [busy, setBusy] = useState<'recording' | 'working' | null>(null)
   const [answer, setAnswer] = useState(() => (draftKey ? drafts.read(draftKey) : ''))
-  const left = useSecondsLeft(props.secondsLeft)
+  const left = useSecondsLeft(props.secondsLeft, busy === 'working')
   const box = useRef<HTMLTextAreaElement>(null)
   const sentAtTheEnd = useRef(false)
+  const signals = useAnswerSignals(box, props.records ? draftKey : undefined, props.body)
 
   useEffect(() => box.current?.focus(), [])
 
@@ -68,14 +87,19 @@ export default function InterviewQuestion(props: {
   // a moment. An empty answer tells it that nothing more comes.
   const timeUp = left <= -1
   useEffect(() => {
-    if (!timeUp || sending || sentAtTheEnd.current) return
+    if (!timeUp || busy || sending || sentAtTheEnd.current) return
     sentAtTheEnd.current = true
-    onSend(answer.trim())
-  }, [timeUp, sending])
+    onSend(answer.trim(), signals())
+  }, [timeUp, sending, busy])
+
+  function change(text: string) {
+    setAnswer(text)
+    if (draftKey) drafts.write(draftKey, text)
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (answer.trim()) onSend(answer.trim())
+    if (answer.trim() && !busy) onSend(answer.trim(), signals())
   }
 
   const warning = left <= 0 ? 'The time is up.' : left <= 60 ? 'Less than a minute left.' : ''
@@ -97,6 +121,7 @@ export default function InterviewQuestion(props: {
         <p id="interview-question" className="text-lg whitespace-pre-line text-slate-900">
           {props.body}
         </p>
+        {props.tools?.({ timeUp, setBusy, answer, setAnswer: change })}
         <div>
           <label htmlFor="answer" className="mb-1 block text-sm font-medium text-slate-700">
             Your answer
@@ -108,10 +133,7 @@ export default function InterviewQuestion(props: {
             maxLength={INTERVIEW_ANSWER_MAX}
             aria-describedby="interview-question answer-hint"
             value={answer}
-            onChange={(e) => {
-              setAnswer(e.target.value)
-              if (draftKey) drafts.write(draftKey, e.target.value)
-            }}
+            onChange={(e) => change(e.target.value)}
           />
           <p id="answer-hint" className="mt-1 text-xs text-slate-500">
             {answer.length > INTERVIEW_ANSWER_MAX * 0.8
@@ -119,19 +141,24 @@ export default function InterviewQuestion(props: {
               : 'A few sentences are enough. If you would rather not answer, say so and go on.'}
           </p>
         </div>
-        <Button disabled={sending || !answer.trim()}>{sending ? 'Sending…' : 'Send answer'}</Button>
+        <Button disabled={sending || !!busy || !answer.trim()}>
+          {sending ? 'Sending…' : 'Send answer'}
+        </Button>
       </form>
     </Card>
   )
 }
 
-export function EarlierAnswers(props: { answered: Array<{ question: string; answer: string }> }) {
+export function EarlierAnswers(props: {
+  answered: Array<{ question: string; answer: string; signals?: AnswerSignals }>
+}) {
   return (
     <dl className="space-y-4 text-sm">
       {props.answered.map((item, index) => (
         <div key={index}>
           <dt className="font-medium whitespace-pre-line text-slate-700">{item.question}</dt>
           <dd className="mt-1 break-words whitespace-pre-line text-slate-800">{item.answer}</dd>
+          <AnswerSignalsLine signals={item.signals} answer={item.answer} />
         </div>
       ))}
     </dl>

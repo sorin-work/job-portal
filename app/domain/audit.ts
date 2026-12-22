@@ -21,12 +21,22 @@ export const AUDIT_ACTIONS = {
   'interview.guide': 'changed the interview of an advert',
   'interview.invite': 'invited an applicant to an interview',
   'interview.invite_again': 'let an applicant take an interview again or continue it',
+  'exercise.update': 'changed the coding exercise of an advert',
+  'exercise.invite': 'sent an applicant the coding exercise',
+  'exercise.invite_again': 'let an applicant do the coding exercise again or continue it',
+  'video.questions': 'changed the video questions of an advert',
+  'video.ask': 'asked an applicant to answer questions on video or in writing',
+  'video.ask_again': 'asked an applicant again to answer questions on video or in writing',
   'talent.view': 'opened a profile in the talent pool',
   'talent.ask': 'asked someone from the talent pool to talk',
+  'talent.invite': 'invited someone from the talent pool to apply',
   'interview.score': 'asked the AI model to score an interview',
   'interview.score_correct': 'corrected a score of an interview',
   'interview.score_restore': 'took back a corrected score',
   'company.update': 'edited the company profile',
+  'company.llm_save': "set up the company's own AI model",
+  'company.llm_remove': "removed the company's own AI model",
+  'company.llm_test': "tested the company's own AI model",
   'member.invite': 'invited someone',
   'member.invite_withdraw': 'withdrew an invitation',
   'member.join': 'joined the company',
@@ -39,17 +49,46 @@ export const AUDIT_ACTIONS = {
   'admin.company_suspend': 'suspended the company',
   'admin.company_restore': 'lifted the suspension',
   'admin.reports_dismiss': 'dismissed reports',
+  'admin.interview_guide': 'changed a general interview',
+  'admin.house_create': 'set up our own company',
+  'admin.house_mail': 'chose which mail about our own adverts to get',
   'admin.llm_create': 'added an AI model',
   'admin.llm_update': 'changed an AI model',
   'admin.llm_delete': 'removed an AI model',
   'admin.llm_test': 'tested an AI model',
   'admin.llm_assign': 'chose which AI model does what',
+  'admin.skill_test_create': 'added a skill test',
+  'admin.skill_test_update': 'changed a skill test',
+  'admin.skill_question_add': 'added a question to a skill test',
+  'admin.skill_question_update': 'edited a question of a skill test',
+  'admin.skill_question_retire': 'retired a question of a skill test',
+  'admin.skill_question_restore': 'brought back a question of a skill test',
+  'admin.skill_question_import': 'imported questions for a skill test',
+  'admin.background_retry': 'had failed background work tried again',
+  'admin.llm_budget': 'changed an AI budget',
 } as const
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS
 
 export function describeAction(action: string) {
   return (AUDIT_ACTIONS as Record<string, string>)[action] ?? action
+}
+
+/**
+ * An admin moderates the board and also hires for the house company. The
+ * name of the action says which of the two it was: everything done as an
+ * admin starts with "admin.". Null for people who are not admins.
+ */
+export type AdminHat = 'moderation' | 'hiring'
+
+export function adminHat(action: string, actorRole: string | null): AdminHat | null {
+  if (actorRole !== 'admin') return null
+  return action.startsWith('admin.') ? 'moderation' : 'hiring'
+}
+
+export const ADMIN_HATS: Record<AdminHat, string> = {
+  moderation: 'as admin',
+  hiring: 'for our own company',
 }
 
 /**

@@ -1,0 +1,27 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  @if(started)
+    <p>
+      {{ company }}
+      lets you continue your coding exercise for
+      <strong>{{ job }}</strong>. Your code is still there, and you have
+      {{ minutes }}
+      minutes again.
+    </p>
+  @else
+    <p>{{ company }} sent you a coding exercise for <strong>{{ job }}</strong>.</p>
+    <p>
+      You write and run a small program in your browser, for up to
+      {{ minutes }}
+      minutes, at any hour that suits you. People at
+      {{ company }}
+      read your code. No program decides about your application.
+    </p>
+  @end
+
+  <p>
+    You can do it until
+    {{ until }}. If you would rather show your work in another way, say so on the same page.
+  </p>
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Open the exercise</a></p>
+@end

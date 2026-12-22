@@ -6,7 +6,11 @@ import Tag from '#models/tag'
 import CompanyMember from '#models/company_member'
 import { deleteCv } from '#services/cv_storage'
 import { inBackground } from '#services/identity/background'
+import { forgetJobsOf } from '#services/background/queue'
+import { forgetOwnConnection } from '#services/llm/company_connection'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
+import { deleteFiles, recordingFilesOf } from '#services/recording_service'
+import { removeVideoRequests } from '#services/video_answer_service'
 
 export class DeletionRefused extends Error {}
 
@@ -17,18 +21,22 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  *
  * Candidates: every application stays as an anonymous row, so the company's
  * counts and history still add up, but the name, contact details, headline,
- * profile copy, cover letter, answers, interviews, work preferences and CV are
- * removed. Profile, skills, experience, education, preferences, saved jobs and
- * alerts go with the account, and so do the tags that only their skills used,
- * the entry in the talent pool, every contact request with the details a
- * company got through one, and the identity checks, which the provider is
- * asked to delete as well.
+ * profile copy, cover letter, answers, interviews with their recordings,
+ * coding exercises, answers on video, work preferences and CV are removed. Profile, skills, experience, education,
+ * preferences, saved jobs and alerts go with the account, and so do their
+ * general interviews and where those were shown, the skill tests they took, the
+ * tags that only their skills used, the entry in the talent pool, every contact
+ * request with the details a company got through one, and the identity checks,
+ * which the provider is asked to delete as well. Emails and other work still
+ * waiting for the account go too.
  * Notes and ratings the company wrote are kept; they are the company's records
  * (see the roadmap).
  *
  * Employers: the company stays with its other members. The last owner of a
  * company with other members has to hand over first. If nobody is left,
- * published adverts are closed so they stop taking applications.
+ * published adverts are closed so they stop taking applications, and the key
+ * of the company's own AI model is deleted. Neither is so for the house
+ * company: its admins are always there.
  */
 export async function deleteAccount(user: User) {
   if (user.isAdmin) {
@@ -37,6 +45,7 @@ export async function deleteAccount(user: User) {
 
   const files: string[] = []
   const skillTags: number[] = []
+  const recordings: string[] = []
 
   await db.transaction(async (trx) => {
     if (user.isCandidate) {
@@ -54,8 +63,13 @@ export async function deleteAccount(user: User) {
 
       if (ids.length) {
         await trx.from('application_answers').whereIn('application_id', ids).delete()
+        recordings.push(...(await removeVideoRequests(ids, trx)))
+        recordings.push(...(await recordingFilesOf(ids, trx)))
         // With everything said in them.
         await trx.from('interviews').whereIn('application_id', ids).delete()
+        await trx.from('application_general_interviews').whereIn('application_id', ids).delete()
+        // With the code and every run of it.
+        await trx.from('coding_attempts').whereIn('application_id', ids).delete()
         await trx.from('applications').whereIn('id', ids).update({
           candidate_id: null,
           candidate_name: ANONYMOUS_NAME,
@@ -71,6 +85,9 @@ export async function deleteAccount(user: User) {
           updated_at: DateTime.now().toJSDate(),
         })
       }
+
+      // With the scores, and every company's corrections of them.
+      await trx.from('interviews').where('candidate_id', user.id).delete()
 
       const profile = await trx.from('candidate_profiles').where('user_id', user.id).first()
       if (profile?.cv_path) files.push(profile.cv_path)
@@ -91,8 +108,9 @@ export async function deleteAccount(user: User) {
     if (user.isEmployer) {
       const membership = await CompanyMember.query({ client: trx })
         .where('user_id', user.id)
+        .preload('company')
         .first()
-      if (membership) {
+      if (membership && !membership.company.isHouse) {
         const others = await CompanyMember.query({ client: trx })
           .where('company_id', membership.companyId)
           .whereNot('id', membership.id)
@@ -107,10 +125,12 @@ export async function deleteAccount(user: User) {
             .where('company_id', membership.companyId)
             .where('status', 'published')
             .update({ status: 'closed', closed_at: DateTime.now().toJSDate() })
+          await forgetOwnConnection(membership.companyId, trx)
         }
       }
     }
 
+    await forgetJobsOf(user.id, trx)
     await trx.from('users').where('id', user.id).delete()
     await Tag.deleteUnused(skillTags, trx)
   })
@@ -118,6 +138,7 @@ export async function deleteAccount(user: User) {
   // Not awaited: a provider that is down must not hold up the deletion.
   if (user.isCandidate) inBackground('delete sessions at the provider', sendRedactions)
 
+  await deleteFiles(recordings)
   for (const key of files) {
     try {
       await deleteCv(key)
