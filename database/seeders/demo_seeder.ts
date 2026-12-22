@@ -35,6 +35,7 @@ import {
 } from '#database/demo/demo_data'
 import { seedWorkPreferences } from '#database/demo/work_preferences'
 import { seedIdentityDemo } from '#database/demo/identity_demo'
+import { seedDemoVideoAnswers } from '#database/demo/demo_video_answers'
 
 export const DEMO_PASSWORD = 'demo-password'
 
@@ -284,6 +285,8 @@ export default class DemoSeeder extends BaseSeeder {
 
       await seedWorkPreferences(trx)
       await seedIdentityDemo(trx)
+      const backend = jobsByTitle.get('Senior Backend Engineer (TypeScript)')!
+      await seedDemoVideoAnswers(backend, demo, trx)
     })
   }
 }
