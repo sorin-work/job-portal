@@ -5,7 +5,8 @@ and suggests a score from 1 to 5 for each topic, with two sentences of
 reasoning and quotes from the answers. The team sees it on the application,
 above the transcript, and can correct each score.
 
-It needs a model for the purpose `scoring` (see [llm.md](llm.md)). Without
+It needs a model for the purpose `scoring` (see [llm.md](llm.md)) and waits
+while the company's [AI budget](llm-usage.md) is used up. Without
 one there is no word about scores, and scorecards that exist stay readable.
 
 ## What it is not
