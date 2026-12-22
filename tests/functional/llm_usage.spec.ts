@@ -127,6 +127,17 @@ const usedUp = async (company: Company) => {
   await spend(company, 10)
 }
 
+/**
+ * Tests of things that happen at the same time cannot run in a transaction,
+ * and the calls they made are still there. Here the counts have to start at
+ * nothing; the transaction puts them back.
+ */
+async function begin() {
+  const rollback = await testUtils.db().withGlobalTransaction()
+  await LlmCall.query().delete()
+  return rollback
+}
+
 const errorOf = (work: Promise<unknown>) =>
   work.then(
     () => null,
@@ -134,7 +145,7 @@ const errorOf = (work: Promise<unknown>) =>
   )
 
 test.group('AI usage: counting calls', (group) => {
-  group.each.setup(() => testUtils.db().withGlobalTransaction())
+  group.each.setup(begin)
   group.each.teardown(() => mail.restore())
 
   test('a call is counted with its cost, and with nothing of what was said', async ({ assert }) => {
@@ -231,7 +242,7 @@ test.group('AI usage: counting calls', (group) => {
 })
 
 test.group('AI usage: budgets', (group) => {
-  group.each.setup(() => testUtils.db().withGlobalTransaction())
+  group.each.setup(begin)
   group.each.teardown(() => mail.restore())
 
   test('a budget of its own goes before the default, also when it is no limit', async ({
@@ -417,7 +428,7 @@ const SCORE = {
 test.group('AI usage: features at the limit', (group) => {
   group.each.setup(() => {
     mail.fake()
-    return testUtils.db().withGlobalTransaction()
+    return begin()
   })
   group.each.teardown(() => mail.restore())
 
@@ -566,7 +577,7 @@ test.group('AI usage: features at the limit', (group) => {
 test.group("AI usage: a company's own model", (group) => {
   group.each.setup(() => {
     mail.fake()
-    return testUtils.db().withGlobalTransaction()
+    return begin()
   })
   group.each.teardown(() => mail.restore())
 
@@ -669,7 +680,7 @@ const save = (client: ApiClient, user: User, fields: object) =>
 test.group('AI usage: the page of the owners', (group) => {
   group.each.setup(() => {
     mail.fake()
-    return testUtils.db().withGlobalTransaction()
+    return begin()
   })
   group.each.teardown(() => mail.restore())
 
@@ -859,7 +870,7 @@ test.group('AI usage: the page of the owners', (group) => {
 test.group('AI usage: the page of the admins', (group) => {
   group.each.setup(() => {
     mail.fake()
-    return testUtils.db().withGlobalTransaction()
+    return begin()
   })
   group.each.teardown(() => mail.restore())
 
