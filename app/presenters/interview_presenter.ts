@@ -3,6 +3,7 @@ import Interview from '#models/interview'
 import InterviewGuide from '#models/interview_guide'
 import type { InterviewGuideCopy } from '#domain/interview'
 import { isActive } from '#domain/pipeline'
+import { recordingsForCandidate, voiceForCandidate } from '#presenters/recording_presenter'
 import { llmAvailable } from '#services/llm/index'
 import {
   blockOf,
@@ -50,6 +51,8 @@ export async function interviewForCandidate(interview: Interview) {
     question: question
       ? { position: question.position, number: exchanges.length, body: question.body }
       : null,
+    voice: question ? await voiceForCandidate(interview, question.position) : null,
+    recordings: await recordingsForCandidate(interview),
     paused,
     waiting: isWaiting(interview),
     secondsLeft: Math.max(0, Math.round(secondsLeftOf(interview))),

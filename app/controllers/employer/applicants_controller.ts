@@ -24,6 +24,7 @@ import { identityBadgeFor } from '#services/identity/verification_service'
 import { llmAvailable } from '#services/llm/index'
 import { interviewForEmployer } from '#presenters/interview_presenter'
 import { scorecardForEmployer } from '#presenters/scorecard_presenter'
+import { recordingsForEmployer } from '#presenters/recording_presenter'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -151,6 +152,7 @@ export default class ApplicantsController {
         asksIdentity: application.job.asksIdentity && identityProvider() !== null,
       },
       interviews: await interviewForEmployer(application),
+      recordings: await recordingsForEmployer(application.id),
       scorecard: await scorecardForEmployer(application),
     })
   }

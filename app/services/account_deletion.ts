@@ -7,6 +7,7 @@ import CompanyMember from '#models/company_member'
 import { deleteCv } from '#services/cv_storage'
 import { inBackground } from '#services/identity/background'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
+import { deleteFiles, recordingFilesOf } from '#services/recording_service'
 
 export class DeletionRefused extends Error {}
 
@@ -17,8 +18,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  *
  * Candidates: every application stays as an anonymous row, so the company's
  * counts and history still add up, but the name, contact details, headline,
- * profile copy, cover letter, answers, interviews, work preferences and CV are
- * removed. Profile, skills, experience, education, preferences, saved jobs and
+ * profile copy, cover letter, answers, interviews with their recordings, work
+ * preferences and CV are removed. Profile, skills, experience, education, preferences, saved jobs and
  * alerts go with the account, and so do the tags that only their skills used,
  * the entry in the talent pool, every contact request with the details a
  * company got through one, and the identity checks, which the provider is
@@ -37,6 +38,7 @@ export async function deleteAccount(user: User) {
 
   const files: string[] = []
   const skillTags: number[] = []
+  const recordings: string[] = []
 
   await db.transaction(async (trx) => {
     if (user.isCandidate) {
@@ -54,6 +56,7 @@ export async function deleteAccount(user: User) {
 
       if (ids.length) {
         await trx.from('application_answers').whereIn('application_id', ids).delete()
+        recordings.push(...(await recordingFilesOf(ids, trx)))
         // With everything said in them.
         await trx.from('interviews').whereIn('application_id', ids).delete()
         await trx.from('applications').whereIn('id', ids).update({
@@ -118,6 +121,7 @@ export async function deleteAccount(user: User) {
   // Not awaited: a provider that is down must not hold up the deletion.
   if (user.isCandidate) inBackground('delete sessions at the provider', sendRedactions)
 
+  await deleteFiles(recordings)
   for (const key of files) {
     try {
       await deleteCv(key)

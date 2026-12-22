@@ -9,7 +9,8 @@ import {
   takeTurn,
 } from '#services/interview_service'
 import { LlmError } from '#services/llm/index'
-import { INTERVIEW_ANSWER_MAX, INTERVIEW_TERMS } from '#domain/interview'
+import { tidyRecordings } from '#services/recording_service'
+import { INTERVIEW_ANSWER_MAX, agreedTerms } from '#domain/interview'
 import { interviewAnswerValidator } from '#validators/interview'
 
 /**
@@ -34,9 +35,7 @@ export default class InterviewsController {
       session.flash('error', 'Please agree first, or ask to talk to a person.')
       return this.#back(ctx, interview.id)
     }
-    // A page that was open since before the explanation changed does not say
-    // which one it showed: that was the first.
-    const terms = request.input('terms') === INTERVIEW_TERMS ? INTERVIEW_TERMS : 1
+    const terms = agreedTerms(request.input('terms'))
     await this.#refusable(ctx, () => start(interview, terms))
     return this.#back(ctx, interview.id)
   }
@@ -53,6 +52,7 @@ export default class InterviewsController {
     }
     await this.#refusable(ctx, async () => {
       const result = await saveAnswer(interview, data.question, data.body ?? '')
+      await tidyRecordings(interview.id)
       if (result === 'over' && data.body) {
         session.flash('error', 'The time was up before this answer arrived.')
       }
@@ -85,6 +85,7 @@ export default class InterviewsController {
     const interview = await findForCandidate(auth.user!.id, params.id)
     await this.#refusable(ctx, async () => {
       if (await askForPerson(interview)) {
+        await tidyRecordings(interview.id)
         session.flash('success', 'The team knows that you would rather talk to a person.')
       }
     })

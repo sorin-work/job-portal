@@ -146,7 +146,7 @@ export function isWaiting(interview: Interview) {
  * it is saved. Only database work belongs into `work`, never a model call.
  * Undefined when the interview is gone, because the account was deleted.
  */
-async function change<Result>(
+export async function change<Result>(
   id: number,
   work: (interview: Interview, trx: TransactionClientContract) => Promise<Result> | Result
 ): Promise<Result | undefined> {

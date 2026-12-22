@@ -121,6 +121,9 @@ services:
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_IDENTITY_WEBHOOK_SECRET: ${STRIPE_IDENTITY_WEBHOOK_SECRET:-}
       RUN_MIGRATIONS: 'false'
+    # It deletes forgotten recordings.
+    volumes:
+      - uploads:/app/storage
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     depends_on:
