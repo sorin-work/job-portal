@@ -15,6 +15,8 @@ import { serializeForForm, serializeForList } from '#presenters/employer_job_pre
 import { identityProvider } from '#services/identity/registry'
 import { copyGuide } from '#services/interview_service'
 import { cleanClient } from '#domain/house'
+import { copyExercise } from '#services/exercise_service'
+import { codeRunner } from '#services/code_runner/registry'
 import { ADVERT_DAYS, JOB_STATUSES, type JobStatus } from '#domain/job_options'
 import { gapsInAdvert, gapsMessage, newGaps, type AdvertText } from '#domain/advert_gaps'
 import { llmAvailable } from '#services/llm/index'
@@ -110,6 +112,7 @@ export default class JobsController {
       canDraft: await this.canDraft(ctx),
       isHouse: ctx.company.isHouse,
       interviewsAvailable: await llmAvailable('interview'),
+      exercisesAvailable: codeRunner() !== null,
     })
   }
 
@@ -280,6 +283,7 @@ export default class JobsController {
         )
       }
       await copyGuide(original.id, created.id, trx)
+      await copyExercise(original.id, created.id, trx)
       return created
     })
 

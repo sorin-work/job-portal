@@ -266,7 +266,7 @@ export function interviewBlock(facts: {
   onHold: boolean
   guideEnabled: boolean
   modelAvailable: boolean
-}): InterviewBlock | null {
+}): Exclude<InterviewBlock, 'not_offered'> | null {
   if (!facts.applicationActive) return 'closed'
   if (facts.onHold) return 'hold'
   if (facts.started) return null

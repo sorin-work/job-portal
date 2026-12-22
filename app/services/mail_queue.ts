@@ -30,6 +30,8 @@ export type MailName =
   | 'company_invitation'
   | 'contact_accepted'
   | 'contact_request'
+  | 'exercise_invitation'
+  | 'exercise_update'
   | 'interview_invitation'
   | 'interview_update'
   | 'job_alert'
@@ -46,6 +48,8 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   company_invitation: () => import('#mails/company_invitation_notification'),
   contact_accepted: () => import('#mails/contact_accepted_notification'),
   contact_request: () => import('#mails/contact_request_notification'),
+  exercise_invitation: () => import('#mails/exercise_invitation_notification'),
+  exercise_update: () => import('#mails/exercise_update_notification'),
   interview_invitation: () => import('#mails/interview_invitation_notification'),
   interview_update: () => import('#mails/interview_update_notification'),
   job_alert: () => import('#mails/job_alert_digest'),

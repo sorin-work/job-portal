@@ -26,6 +26,8 @@ import { interviewForEmployer } from '#presenters/interview_presenter'
 import { generalInterviewsForEmployer } from '#presenters/general_interview_presenter'
 import { scorecardForEmployer } from '#presenters/scorecard_presenter'
 import { invitationBehind } from '#presenters/contact_request_presenter'
+import { exerciseForEmployer } from '#presenters/exercise_presenter'
+import { codeRunner } from '#services/code_runner/registry'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -71,6 +73,7 @@ export default class ApplicantsController {
     return inertia.render('employer/applicants/index', {
       job: { id: job.id, title: job.title, status: job.status, path: job.path },
       interviewsAvailable: await llmAvailable('interview'),
+      exercisesAvailable: codeRunner() !== null,
       stage: stage ?? null,
       sort,
       q: name,
@@ -156,6 +159,7 @@ export default class ApplicantsController {
       scorecard: await scorecardForEmployer(application),
       invitation: await invitationBehind(application.id),
       generalInterviews: await generalInterviewsForEmployer(application, company.id),
+      exercise: await exerciseForEmployer(application),
     })
   }
 

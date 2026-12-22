@@ -10,6 +10,7 @@ import SkillRequirements, {
 import { ClientField } from '~/components/house'
 import StatusBadge from '~/components/status_badge'
 import { CheckAdvert, DraftFromNotes } from '~/components/advert_drafting'
+import { ExerciseSetup } from '~/components/exercise_card'
 import { gapsInAdvert, listGaps } from '@domain/advert_gaps'
 import { splitTags, type AdvertForm } from '@domain/advert_form'
 import {
@@ -229,6 +230,7 @@ export default function JobFormPage(props: {
   canDraft: boolean
   isHouse: boolean
   interviewsAvailable?: boolean
+  exercisesAvailable?: boolean
 }) {
   const job = props.job
   const [draftsTaken, setDraftsTaken] = useState(0)
@@ -530,6 +532,8 @@ export default function JobFormPage(props: {
             </p>
           </Card>
         ) : null}
+
+        <ExerciseSetup jobId={job?.id} available={props.exercisesAvailable} />
 
         {props.identityChecks ? (
           <Card>

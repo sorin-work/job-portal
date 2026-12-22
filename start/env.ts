@@ -98,4 +98,13 @@ export default await Env.create(new URL('../', import.meta.url), {
   PERSONA_TEMPLATE_ID: Env.schema.string.optional(),
   PERSONA_WEBHOOK_SECRET: Env.schema.string.optional(),
   PERSONA_COMPLETED_IS_VERIFIED: Env.schema.boolean.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Coding exercises: off without a runner. The names are in
+  | app/services/code_runner/registry.ts
+  |----------------------------------------------------------
+  */
+  CODE_RUNNER: Env.schema.string.optional(),
+  CODE_RUNNER_SOCKET: Env.schema.string.optional(),
 })

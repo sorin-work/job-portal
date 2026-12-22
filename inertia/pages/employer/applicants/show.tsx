@@ -8,6 +8,7 @@ import StatusBadge from '~/components/status_badge'
 import { ApplicantPreferences } from '~/components/work_preferences'
 import InterviewCard, { InterviewTranscript, type Interviews } from '~/components/interview_card'
 import InvitationNote, { type Invitation } from '~/components/invitation_note'
+import ExerciseCard, { type ExerciseState } from '~/components/exercise_card'
 import ScorecardCard, { type Scorecard } from '~/components/scorecard'
 import GeneralInterviews, { type TeamGeneralInterview } from '~/components/general_interviews_team'
 import { STAGE_LABELS } from '@domain/pipeline'
@@ -139,11 +140,12 @@ type Props = {
   interviews: Interviews
   scorecard: Scorecard | null
   invitation: Invitation | null
+  exercise: ExerciseState
   generalInterviews: TeamGeneralInterview[]
 }
 
 export default function ApplicantShow(props: Props) {
-  const { application, job, interviews, scorecard, invitation } = props
+  const { application, job, interviews, scorecard, invitation, exercise } = props
   return (
     <AppLayout title={`${application.name}: ${job.title}`} wide>
       <Link
@@ -280,6 +282,12 @@ export default function ApplicantShow(props: Props) {
             jobId={job.id}
             name={application.name}
             interviews={interviews}
+          />
+          <ExerciseCard
+            applicationId={application.id}
+            jobId={job.id}
+            name={application.name}
+            exercise={exercise}
           />
           <Card>
             <dl className="space-y-2 text-sm">

@@ -19,6 +19,10 @@ import ApplicationReceivedNotification from '#mails/application_received_notific
 import ApplicationStatusNotification from '#mails/application_status_notification'
 import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notification'
 import CompanyInvitationNotification from '#mails/company_invitation_notification'
+import CodingAttempt from '#models/coding_attempt'
+import CodingExercise from '#models/coding_exercise'
+import ExerciseInvitationNotification from '#mails/exercise_invitation_notification'
+import ExerciseUpdateNotification from '#mails/exercise_update_notification'
 import ContactAcceptedNotification from '#mails/contact_accepted_notification'
 import ContactRequestNotification from '#mails/contact_request_notification'
 import InterviewInvitationNotification from '#mails/interview_invitation_notification'
@@ -385,6 +389,22 @@ test.group('Background jobs: emails', (group) => {
     const resetToken = await UserToken.issue(candidate, 'password_reset', 60)
     const names = { name: candidate.fullName, job: job.title, company: company.name }
 
+    await CodingExercise.create({
+      jobId: job.id,
+      enabled: true,
+      text: 'Add two numbers.',
+      minutes: 45,
+      languages: ['python'],
+      starters: {},
+      visibleTests: [],
+      hiddenTests: [],
+    })
+    const attempt = await CodingAttempt.create({
+      applicationId: application.id,
+      status: 'invited',
+      expiresAt: DateTime.now().plus({ days: 7 }),
+    })
+
     const originals: QueuedMail[] = [
       new AdvertEndingNotification(everyone, {
         id: job.id,
@@ -406,6 +426,14 @@ test.group('Background jobs: emails', (group) => {
         days: CONTACT_LIMITS.answerDays,
         requestId: request.id,
       }),
+      new ExerciseInvitationNotification(candidate.email, {
+        ...names,
+        minutes: 45,
+        until: attempt.expiresAt,
+        started: false,
+        attemptId: attempt.id,
+      }),
+      new ExerciseUpdateNotification(everyone, job.title, application.id, 'declined'),
       new InterviewInvitationNotification(candidate.email, {
         ...names,
         minutes: 30,

@@ -11,7 +11,7 @@ export const CLIENT_MAX = 120
 /** The mail a company's people get, by what it is about. */
 export const TEAM_MAIL = {
   applications: 'New applications and withdrawn ones',
-  interviews: 'Written interviews: finished, or somebody would rather talk to a person',
+  interviews: 'Interviews and coding exercises: finished, or somebody would rather not take one',
   contacts: 'Somebody from the talent pool said yes to a request',
   adverts: 'Adverts that end soon, and adverts a moderator hid or showed again',
 } as const
