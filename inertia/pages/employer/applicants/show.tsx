@@ -3,12 +3,14 @@ import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card, TextArea, cx } from '~/components/ui'
 import ProfileCopy, { type ProfileCopyData } from '~/components/profile_copy'
+import { ApplicantMatch } from '~/components/match_summary'
 import StatusBadge from '~/components/status_badge'
 import { ApplicantPreferences } from '~/components/work_preferences'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
 import { badgeMonth, type IdentityBadge } from '@domain/identity'
+import type { Match } from '@domain/matching'
 
 type Status = keyof typeof STAGE_LABELS
 
@@ -26,6 +28,7 @@ export type ApplicationDetail = {
   anonymised: boolean
   cv: { name: string; url: string } | null
   profile: ProfileCopyData | null
+  match: Match
   answers: Array<{ prompt: string; answer: string }>
   identity: IdentityBadge | null
   moves: Status[]
@@ -254,6 +257,11 @@ export default function ApplicantShow({ application, job }: Props) {
               </p>
             </Card>
           ) : null}
+          {application.anonymised ? null : (
+            <Card>
+              <ApplicantMatch match={application.match} />
+            </Card>
+          )}
           <Card>
             <dl className="space-y-2 text-sm">
               {application.headline ? (

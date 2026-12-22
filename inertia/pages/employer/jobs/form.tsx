@@ -3,6 +3,10 @@ import { useState, type FormEvent } from 'react'
 import { postJson } from '~/lib/post_json'
 import AppLayout from '~/layouts/app_layout'
 import { Button, Card, Field, Select, TextArea, TextInput } from '~/components/ui'
+import SkillRequirements, {
+  requirementsToSend,
+  toRequirements,
+} from '~/components/skill_requirements'
 import StatusBadge from '~/components/status_badge'
 import {
   ADVERT_DAYS,
@@ -12,6 +16,7 @@ import {
   SALARY_PERIODS,
   SENIORITIES,
 } from '@domain/job_options'
+import type { JobSkill } from '@domain/matching'
 
 type Question = { id?: number; prompt: string; kind: 'text' | 'yes_no'; required: boolean }
 
@@ -114,6 +119,7 @@ type JobForm = {
   advertDays: number
   asksIdentity: boolean
   tags: string[]
+  requirements: JobSkill[]
   questions: Question[]
   path: string
   actions: string[]
@@ -212,6 +218,7 @@ export default function JobFormPage(props: { job: JobForm | null; identityChecks
     advertDays: (job?.advertDays ?? ADVERT_DAYS.default).toString(),
     asksIdentity: job?.asksIdentity ?? false,
     tags: (job?.tags ?? []).join(', '),
+    requirements: toRequirements(job?.requirements ?? []),
     questions: job?.questions ?? ([] as Question[]),
   })
 
@@ -236,6 +243,7 @@ export default function JobFormPage(props: { job: JobForm | null; identityChecks
           .split(',')
           .map((tag) => tag.trim())
           .filter(Boolean),
+        requirements: requirementsToSend(data.tags, data.requirements),
         questions: data.questions,
       }
     })
@@ -336,6 +344,12 @@ export default function JobFormPage(props: { job: JobForm | null; identityChecks
               onChange={(e) => form.setData('tags', e.target.value)}
             />
           </Field>
+          <SkillRequirements
+            tags={form.data.tags}
+            value={form.data.requirements}
+            onChange={(requirements) => form.setData('requirements', requirements)}
+            errors={form.errors as Record<string, string>}
+          />
         </Card>
 
         <Card className="grid gap-4 md:grid-cols-3">

@@ -8,6 +8,7 @@ import { jobListMeta, jobMeta } from '#services/page_meta'
 import { searchJobs } from '#services/job_search_service'
 import { identityProvider } from '#services/identity/registry'
 import Tag from '#models/tag'
+import { matchCandidate } from '#services/match_service'
 import db from '@adonisjs/lucid/services/db'
 
 export default class JobsController {
@@ -112,6 +113,8 @@ export default class JobsController {
           expiresAt: job.expiresAt?.toISO() ?? null,
           saved,
           applicationId: application?.id ?? null,
+          skills: job.skills,
+          match: viewer && job.isOpen ? await matchCandidate(job, viewer.id) : null,
           similar: similar.map(serializeJobCard),
           company: {
             name: job.company.name,

@@ -5,8 +5,16 @@ import Pagination from '~/components/pagination'
 import { router } from '@inertiajs/react'
 import StatusBadge from '~/components/status_badge'
 import { AvailabilityFilters, AvailabilityNote } from '~/components/work_preferences'
+import {
+  MatchLine,
+  RankingNote,
+  UNKNOWN_MATCHES_ID,
+  UnknownHeading,
+  type Ranking,
+} from '~/components/match_summary'
 import { STAGE_LABELS, STAGES } from '@domain/pipeline'
 import { availabilityParams, type AvailabilityFilter } from '@domain/availability'
+import type { ApplicantSort, Match } from '@domain/matching'
 
 type Row = {
   id: number
@@ -17,16 +25,19 @@ type Row = {
   rating: number | null
   availableFrom: string | null
   hoursPerWeek: number | null
+  /** Only when the list is sorted by it. */
+  match: Match | null
 }
 
 type Props = {
   job: { id: number; title: string; status: string; path: string }
   stage: string | null
-  sort: 'newest' | 'rating'
+  sort: ApplicantSort
   q: string
   availability: AvailabilityFilter & { leftOut: number }
   meta: { currentPage: number; lastPage: number }
   counts: Record<string, number>
+  ranking: Ranking | null
   applications: Row[]
 }
 
@@ -49,7 +60,7 @@ export default function Applicants(props: Props) {
       ...changes,
     }
     if (values.stage) params.set('stage', String(values.stage))
-    if (values.sort === 'rating') params.set('sort', 'rating')
+    if (values.sort !== 'newest') params.set('sort', String(values.sort))
     if (values.q) params.set('q', String(values.q))
     if (values.start_by) params.set('start_by', String(values.start_by))
     if (values.min_hours) params.set('min_hours', String(values.min_hours))
@@ -57,6 +68,9 @@ export default function Applicants(props: Props) {
     const query = params.toString()
     return query ? `${base}?${query}` : base
   }
+  const firstUnknown = props.ranking?.advertHasSkills
+    ? props.applications.find((application) => application.match && !application.match.known)
+    : null
 
   return (
     <AppLayout title={`Applicants: ${props.job.title}`} wide>
@@ -120,17 +134,25 @@ export default function Applicants(props: Props) {
           Sort by
           <Select
             name="sort"
-            className="w-40"
+            className="w-52"
             value={props.sort}
             onChange={(e) => router.get(href({ sort: e.target.value }))}
           >
             <option value="newest">Newest first</option>
             <option value="rating">Team rating</option>
+            <option value="match">Match with the advert</option>
           </Select>
         </label>
       </div>
 
       <AvailabilityFilters filter={props.availability} href={href} />
+      {props.ranking && props.applications.length > 0 ? (
+        <RankingNote
+          ranking={props.ranking}
+          editHref={`/employer/jobs/${props.job.id}/edit`}
+          unknownHref={`${href({ page: props.ranking.unknownPage })}#${UNKNOWN_MATCHES_ID}`}
+        />
+      ) : null}
 
       {props.applications.length === 0 ? (
         <Card>
@@ -141,9 +163,10 @@ export default function Applicants(props: Props) {
           <ul className="divide-y divide-slate-100">
             {props.applications.map((application) => (
               <li key={application.id}>
+                {application === firstUnknown ? <UnknownHeading /> : null}
                 <Link
                   href={`/employer/applications/${application.id}`}
-                  className="flex items-center justify-between px-5 py-3 hover:bg-slate-50"
+                  className="flex items-center justify-between gap-4 px-5 py-3 hover:bg-slate-50"
                 >
                   <span>
                     <span className="font-medium">{application.name}</span>
@@ -151,8 +174,9 @@ export default function Applicants(props: Props) {
                       <span className="block text-sm text-slate-600">{application.headline}</span>
                     ) : null}
                     <AvailabilityNote applicant={application} filter={props.availability} />
+                    {application.match ? <MatchLine match={application.match} /> : null}
                   </span>
-                  <span className="flex items-center gap-4 text-sm text-slate-500">
+                  <span className="flex shrink-0 flex-col items-end gap-x-4 gap-y-1 text-sm text-slate-500 sm:flex-row sm:items-center">
                     {application.rating !== null ? (
                       <span className="text-amber-600" title="Team average">
                         ★ {application.rating}

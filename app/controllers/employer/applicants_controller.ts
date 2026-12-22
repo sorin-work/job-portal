@@ -12,7 +12,9 @@ import { summariseRatings } from '#domain/ratings'
 import { escapeLike } from '#services/job_search_service'
 import { toCsv } from '#domain/csv'
 import { STAGE_LABELS } from '#domain/pipeline'
+import { parseApplicantSort } from '#domain/matching'
 import { slugify } from '#domain/slug'
+import { matchApplication, pageByMatch } from '#services/match_service'
 import { serializeProfileCopy } from '#presenters/profile_presenter'
 import { applyAvailabilityFilter } from '#services/availability_filter'
 import { serializeSharedPreferences } from '#presenters/availability_presenter'
@@ -32,7 +34,7 @@ export default class ApplicantsController {
       .firstOrFail()
 
     const stage = request.input('stage')
-    const sort = request.input('sort') === 'rating' ? 'rating' : 'newest'
+    const sort = parseApplicantSort(request.input('sort'))
     const page = parsePage(request.input('page'))
     const query = Application.query().where('job_id', job.id)
     if ([...STAGES, 'withdrawn'].includes(stage)) query.where('status', stage)
@@ -47,7 +49,8 @@ export default class ApplicantsController {
       )
     }
     query.orderBy('created_at', 'desc').orderBy('id', 'desc')
-    const result = await query.preload('ratings').paginate(page, 50)
+    const ranked = sort === 'match' ? await pageByMatch(job, query, page, 50) : null
+    const result = ranked ?? (await query.preload('ratings').paginate(page, 50))
     const applications = result.all()
     const leftOut = hasAvailabilityFilter(availability)
       ? Number((await unfiltered.count('* as total').first())!.$extras.total) - result.total
@@ -68,6 +71,7 @@ export default class ApplicantsController {
       availability: { ...availability, leftOut },
       meta: { currentPage: result.currentPage, lastPage: result.lastPage },
       counts: Object.fromEntries(counts.map((row) => [row.status, Number(row.total)])),
+      ranking: ranked?.ranking ?? null,
       applications: applications.map((application) => ({
         id: application.id,
         name: application.candidateName,
@@ -76,6 +80,7 @@ export default class ApplicantsController {
         createdAt: application.createdAt.toISO(),
         availableFrom: application.preferences?.availableFrom ?? null,
         hoursPerWeek: application.preferences?.hoursPerWeek ?? null,
+        match: ranked?.matches.get(application.id) ?? null,
         rating: summariseRatings(application.ratings.map((r) => r.score)).average,
       })),
     })
@@ -87,6 +92,7 @@ export default class ApplicantsController {
     await application.load('history', (q) => q.preload('changedBy'))
     await application.load('notes', (q) => q.preload('author'))
     await application.load('ratings', (q) => q.preload('user'))
+    await application.job.load('tags')
 
     return inertia.render('employer/applicants/show', {
       application: {
@@ -105,6 +111,7 @@ export default class ApplicantsController {
           ? { name: application.cvName ?? 'cv.pdf', url: cvUrl('application', application.id) }
           : null,
         profile: serializeProfileCopy(application),
+        match: matchApplication(application.job, application),
         answers: application.answers
           .sort((a, b) => a.question.position - b.question.position)
           .map((answer) => ({ prompt: answer.question.prompt, answer: answer.answer })),
@@ -174,6 +181,8 @@ export default class ApplicantsController {
  * The applicants of one advert as CSV: contact details, stage, dates and
  * the team's average rating, start date and hours. No CVs, cover letters or
  * notes, and no minimum pay even where it is shared; those stay in the app.
+ * No match either: a file with a bare number would be passed on without the
+ * reasons.
  */
 export async function exportApplicants(ctx: HttpContext) {
   const { params, response, company } = ctx

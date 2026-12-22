@@ -32,6 +32,13 @@ export default function Privacy() {
             about you.
           </li>
           <li>
+            The app can compare the skills and years on your application with what the advert asks
+            for, and the company can sort its applicants by that. It is a fixed calculation that
+            leaves out your name, age, location and gaps in your CV. It decides nothing, and it is
+            not stored. On an advert you see how your own profile fits; nobody else sees that, and
+            you never see how others fit.
+          </li>
+          <li>
             You can withdraw an application at any time before a decision. The company sees that you
             withdrew.
           </li>

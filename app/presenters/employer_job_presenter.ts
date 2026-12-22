@@ -39,6 +39,7 @@ export function serializeForForm(job: Job) {
     advertDays: job.advertDays,
     asksIdentity: job.asksIdentity,
     tags: job.tags.map((tag) => tag.name),
+    requirements: job.skills,
     questions: job.questions.map((q) => ({
       id: q.id,
       prompt: q.prompt,

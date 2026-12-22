@@ -32,7 +32,8 @@ All tables live in one PostgreSQL database. Migrations are in
   and description, with a GIN index. `tags_text` holds the tag names for it.
 - `tags` and `job_tags`: tags shared by all companies, matched by slug. The
   skills on profiles use the same table, so a tag is public only while an
-  open advert has it (the `listed` scope of the model).
+  open advert has it (the `listed` scope of the model). `job_tags.required`
+  and `min_years` say what the advert asks for, see [matching.md](matching.md).
 
 A job's public address is `/jobs/<id>-<slug>`. The id is what counts; an
 old slug redirects to the current one.
