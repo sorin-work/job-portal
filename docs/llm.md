@@ -118,6 +118,16 @@ includes the compose setup.
 - **The log** has purpose, model, duration, token counts and the kind of
   failure, never prompts, answers or what a server said.
 
+## Models for sound
+
+Two purposes need a model that listens or speaks: "Writing down spoken
+answers" and "Reading questions aloud". A chat model cannot do that, so they
+never fall back to the default or to the `LLM_*` variables, and stay off until
+a connection is chosen for them on `/admin/llm`. It has to be an
+OpenAI-compatible one; Anthropic's API has nothing for sound and is not
+offered. Servers, addresses and the code are in
+[spoken-interviews.md](spoken-interviews.md#models).
+
 ## Using it from the code
 
 ```ts
@@ -136,7 +146,8 @@ const { data, model, connectionName } = await completeJson({
 ```
 
 - **Purposes** are listed in `app/domain/llm.ts`: `default`, `interview`,
-  `scoring`, `cv_import`, `drafting`.
+  `scoring`, `cv_import`, `drafting`, and the two for sound, `transcription`
+  and `speech`.
 - **Text from people** goes into `messages` through `untrusted(label, text)`,
   never into `system`. The rule that fenced text is not an instruction is
   added by itself. It lowers the risk and does not remove it, so check what
