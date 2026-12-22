@@ -126,8 +126,9 @@ and a signed-in user: the candidate, or a member of the company once the
 interview is over. It answers with parts of the file, without which Safari
 plays nothing.
 
-The content security policy needs no change: players use the site's own
-address (`default-src 'self'`), and the voice of a model is decoded by the page
+Players use the site's own address, which the content security policy allows
+(`media-src 'self' blob:`, where `blob:` is for the
+[video answers](video-answers.md)), and the voice of a model is decoded by the page
 instead of being played from a `blob:` address. The app sends no
 `Permissions-Policy`, so browsers allow the microphone on the site itself and
 nowhere in a frame. A proxy that adds that header must leave
