@@ -35,6 +35,9 @@ All tables live in one PostgreSQL database. Migrations are in
   open advert has it (the `listed` scope of the model). `job_tags.required`
   and `min_years` say what the advert asks for, see [matching.md](matching.md).
 
+Whether an advert has gaps ("[salary range]") is not stored; it is read from
+the text when somebody publishes it, see [advert-drafting.md](advert-drafting.md).
+
 A job's public address is `/jobs/<id>-<slug>`. The id is what counts; an
 old slug redirects to the current one.
 

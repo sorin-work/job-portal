@@ -66,6 +66,11 @@ export default function Privacy() {
             recorded in the activity log, with the email of who did it.
           </li>
           <li>CV links work for ten minutes and only for members of the company.</li>
+          <li>
+            If this site has an AI model set up and you ask it to draft or check an advert, your
+            notes and the company name, or the advert's text, go to whoever runs that model. That
+            happens only when you press the button. The app does not store the notes or the answer.
+          </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Cookies</h2>
         <p>

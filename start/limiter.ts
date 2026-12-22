@@ -92,3 +92,19 @@ export const throttleIdentityRefresh = limiter.define('identity_refresh', (ctx) 
       error.setMessage('That is a lot of checking. Wait a little and try again.')
     })
 })
+
+/**
+ * Drafts and checks by a language model, which cost money: twenty an hour
+ * for the whole company.
+ */
+export const throttleDrafting = limiter.define('drafting', (ctx) => {
+  return limiter
+    .allowRequests(20)
+    .every('1 hour')
+    .usingKey(`drafting:${ctx.company.id}`)
+    .limitExceeded((error) => {
+      error.setMessage(
+        'Your company has asked for a lot of drafts and checks. Try again in an hour.'
+      )
+    })
+})

@@ -2,12 +2,15 @@ import { Link, router, useForm } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 import { postJson } from '~/lib/post_json'
 import AppLayout from '~/layouts/app_layout'
-import { Button, Card, Field, Select, TextArea, TextInput } from '~/components/ui'
+import { Alert, Button, Card, Field, Select, TextArea, TextInput } from '~/components/ui'
 import SkillRequirements, {
   requirementsToSend,
   toRequirements,
 } from '~/components/skill_requirements'
 import StatusBadge from '~/components/status_badge'
+import { CheckAdvert, DraftFromNotes } from '~/components/advert_drafting'
+import { gapsInAdvert, listGaps } from '@domain/advert_gaps'
+import { splitTags, type AdvertForm } from '@domain/advert_form'
 import {
   ADVERT_DAYS,
   CURRENCIES,
@@ -202,25 +205,48 @@ function options(record: Record<string, string>) {
   ))
 }
 
-export default function JobFormPage(props: { job: JobForm | null; identityChecks: boolean }) {
+/** A new advert before anybody typed something. */
+const BLANK: AdvertForm = {
+  title: '',
+  description: '',
+  location: '',
+  remotePolicy: 'onsite',
+  employmentType: 'full_time',
+  seniority: 'mid',
+  salaryMin: '',
+  salaryMax: '',
+  salaryCurrency: 'EUR',
+  salaryPeriod: 'year',
+  tags: '',
+  questions: [],
+}
+
+export default function JobFormPage(props: {
+  job: JobForm | null
+  identityChecks: boolean
+  canDraft: boolean
+}) {
   const job = props.job
+  const [draftsTaken, setDraftsTaken] = useState(0)
   const form = useForm({
-    title: job?.title ?? '',
-    description: job?.description ?? '',
-    location: job?.location ?? '',
-    remotePolicy: job?.remotePolicy ?? 'onsite',
-    employmentType: job?.employmentType ?? 'full_time',
-    seniority: job?.seniority ?? 'mid',
+    title: job?.title ?? BLANK.title,
+    description: job?.description ?? BLANK.description,
+    location: job?.location ?? BLANK.location,
+    remotePolicy: job?.remotePolicy ?? BLANK.remotePolicy,
+    employmentType: job?.employmentType ?? BLANK.employmentType,
+    seniority: job?.seniority ?? BLANK.seniority,
     salaryMin: job?.salaryMin?.toString() ?? '',
     salaryMax: job?.salaryMax?.toString() ?? '',
-    salaryCurrency: job?.salaryCurrency ?? 'EUR',
-    salaryPeriod: job?.salaryPeriod ?? 'year',
+    salaryCurrency: job?.salaryCurrency ?? BLANK.salaryCurrency,
+    salaryPeriod: job?.salaryPeriod ?? BLANK.salaryPeriod,
     advertDays: (job?.advertDays ?? ADVERT_DAYS.default).toString(),
     asksIdentity: job?.asksIdentity ?? false,
     tags: (job?.tags ?? []).join(', '),
     requirements: toRequirements(job?.requirements ?? []),
     questions: job?.questions ?? ([] as Question[]),
   })
+
+  const gaps = gapsInAdvert({ ...form.data, tags: splitTags(form.data.tags) })
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -239,10 +265,7 @@ export default function JobFormPage(props: { job: JobForm | null; identityChecks
         salaryPeriod: hasSalary ? data.salaryPeriod : undefined,
         advertDays: Number(data.advertDays),
         asksIdentity: props.identityChecks ? data.asksIdentity : undefined,
-        tags: data.tags
-          .split(',')
-          .map((tag) => tag.trim())
-          .filter(Boolean),
+        tags: splitTags(data.tags),
         requirements: requirementsToSend(data.tags, data.requirements),
         questions: data.questions,
       }
@@ -317,6 +340,19 @@ export default function JobFormPage(props: { job: JobForm | null; identityChecks
         ) : null}
       </div>
 
+      {props.canDraft ? (
+        <div className="mb-6">
+          <DraftFromNotes
+            form={form.data}
+            blank={job ? undefined : { ...form.data, ...BLANK }}
+            onTake={(data) => {
+              form.setData(data)
+              setDraftsTaken((count) => count + 1)
+            }}
+          />
+        </div>
+      ) : null}
+
       <form onSubmit={submit} className="space-y-6">
         <Card className="space-y-4">
           <Field label="Job title" name="title" error={form.errors.title}>
@@ -328,6 +364,8 @@ export default function JobFormPage(props: { job: JobForm | null; identityChecks
             />
           </Field>
           <DescriptionEditor
+            // Back to the text when a draft arrives, the preview is of the old one.
+            key={draftsTaken}
             value={form.data.description}
             onChange={(value) => form.setData('description', value)}
             error={form.errors.description}
@@ -487,8 +525,19 @@ export default function JobFormPage(props: { job: JobForm | null; identityChecks
           </Card>
         ) : null}
 
+        {gaps.length > 0 ? (
+          <Alert kind="info">
+            Before this advert can be published, fill in or delete: {listGaps(gaps)}
+          </Alert>
+        ) : null}
         <Button disabled={form.processing}>{job ? 'Save changes' : 'Save draft'}</Button>
       </form>
+
+      {props.canDraft ? (
+        <div className="mt-6">
+          <CheckAdvert form={form.data} />
+        </div>
+      ) : null}
     </AppLayout>
   )
 }

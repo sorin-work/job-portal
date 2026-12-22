@@ -78,6 +78,7 @@ member of the company the application went to.
 | Reporting an advert     | 10 an hour                  | account      |
 | Identity check, start   | 5 a day                     | account      |
 | Identity check, result  | 30 an hour                  | account      |
+| Drafts and checks by AI | 20 an hour                  | company      |
 
 Inertia form posts that hit a limit go back to the form with the message;
 other requests get a plain 429 with `Retry-After`.

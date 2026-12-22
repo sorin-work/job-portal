@@ -11,6 +11,8 @@ export const AUDIT_ACTIONS = {
   'job.reopen': 'put the advert back up',
   'job.delete': 'deleted the draft',
   'job.duplicate': 'duplicated the advert',
+  'job.draft_ai': 'asked AI for a draft of an advert',
+  'job.check_ai': 'asked AI to check an advert',
   'application.move': 'moved an applicant',
   'application.note': 'added a note',
   'application.note_delete': 'deleted a note',
