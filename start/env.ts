@@ -74,6 +74,9 @@ export default await Env.create(new URL('../', import.meta.url), {
   LLM_API_KEY: Env.schema.string.optional(),
   LLM_TIMEOUT: Env.schema.number.optional(),
   LLM_THINKING_TOKENS: Env.schema.number.optional(),
+  // Dollars per million tokens, for the usage pages and the budgets.
+  LLM_INPUT_PRICE: Env.schema.number.optional(),
+  LLM_OUTPUT_PRICE: Env.schema.number.optional(),
 
   /*
   |----------------------------------------------------------

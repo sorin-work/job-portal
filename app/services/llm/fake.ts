@@ -110,9 +110,12 @@ function fakeScorer({ messages }: LlmRequest): string {
 }
 
 export async function askFake(purpose: LlmPurpose, request: LlmRequest): Promise<LlmAnswer> {
+  const text = CANNED_ANSWERS[purpose](request)
+  const sent = [request.system, ...request.messages.map((message) => message.content)].join('')
   return {
-    text: CANNED_ANSWERS[purpose](request),
+    text,
     truncated: false,
-    usage: { inputTokens: null, outputTokens: null },
+    // About four characters are a token, enough to try the usage pages with.
+    usage: { inputTokens: Math.ceil(sent.length / 4), outputTokens: Math.ceil(text.length / 4) },
   }
 }

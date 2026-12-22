@@ -12,14 +12,25 @@ import {
   type LlmPurpose,
   type LlmUsage,
 } from '#domain/llm'
+import { isFree } from '#domain/llm_usage'
 import { askAnthropic } from '#services/llm/anthropic'
+import { budgetIsReached } from '#services/llm/budget'
+import { recordCall } from '#services/llm/calls'
+import { ownTarget } from '#services/llm/company_connection'
 import { connectionFor } from '#services/llm/connections'
-import { LlmBadAnswer, LlmFailed, LlmUnavailable } from '#services/llm/errors'
+import { LlmBadAnswer, LlmBudgetReached, LlmFailed, LlmUnavailable } from '#services/llm/errors'
 import { askFake } from '#services/llm/fake'
 import { askOpenAiCompatible } from '#services/llm/openai'
-import type { LlmAdapter, LlmAnswer, LlmRequest, LlmTarget } from '#services/llm/types'
+import type { LlmAdapter, LlmAnswer, LlmContext, LlmRequest, LlmTarget } from '#services/llm/types'
 
-export { LlmBadAnswer, LlmError, LlmFailed, LlmUnavailable } from '#services/llm/errors'
+export {
+  LlmBadAnswer,
+  LlmBudgetReached,
+  LlmError,
+  LlmFailed,
+  LlmUnavailable,
+} from '#services/llm/errors'
+export type { LlmContext } from '#services/llm/types'
 
 /** Enough for a page of text or a CV as JSON. */
 const DEFAULT_MAX_TOKENS = 2000
@@ -70,30 +81,70 @@ const STAND_IN_TARGET: LlmTarget = {
   apiKey: null,
   timeoutSeconds: 1,
   thinkingTokens: 0,
+  inputPrice: null,
+  outputPrice: null,
+  own: false,
 }
 
-async function targetFor(purpose: LlmPurpose): Promise<LlmTarget | null> {
-  if (standIn) return standIn.available(purpose) ? STAND_IN_TARGET : null
-  return connectionFor(purpose)
+async function targetFor(purpose: LlmPurpose, context: LlmContext): Promise<LlmTarget | null> {
+  if (!standIn) return connectionFor(purpose, context)
+  const own = await ownTarget(purpose, context)
+  return own ?? (standIn.available(purpose) ? STAND_IN_TARGET : null)
+}
+
+/** Why no model can be asked: none is set up, or the budget is used up. */
+export type LlmBlock = 'unavailable' | 'budget'
+
+async function blockOf(target: LlmTarget | null, context: LlmContext): Promise<LlmBlock | null> {
+  if (!target) return 'unavailable'
+  if (context.underway || !context.companyId || target.own || isFree(target)) return null
+  return (await budgetIsReached(context.companyId)) ? 'budget' : null
+}
+
+/**
+ * Whether a feature can be used right now, for features that explain
+ * themselves while the budget is used up instead of disappearing.
+ */
+export async function llmBlock(
+  purpose: LlmPurpose,
+  context: LlmContext = {}
+): Promise<LlmBlock | null> {
+  return blockOf(await targetFor(purpose, context), context)
+}
+
+export function errorOfBlock(block: LlmBlock) {
+  return block === 'budget' ? new LlmBudgetReached() : new LlmUnavailable()
+}
+
+async function targetToAsk(purpose: LlmPurpose, context: LlmContext): Promise<LlmTarget> {
+  const target = await targetFor(purpose, context)
+  const block = await blockOf(target, context)
+  if (block) throw errorOfBlock(block)
+  return target!
 }
 
 /**
  * Whether a feature can be offered. Hide what needs a model when it is
- * false; true does not promise that the model answers.
+ * false; true does not promise that the model answers, or that the company
+ * has budget left (see `llmBlock`).
  */
-export async function llmAvailable(purpose: LlmPurpose): Promise<boolean> {
-  return (await targetFor(purpose)) !== null
+export async function llmAvailable(
+  purpose: LlmPurpose,
+  context: LlmContext = {}
+): Promise<boolean> {
+  return (await targetFor(purpose, context)) !== null
 }
 
 /**
  * Asks the model of a purpose and returns its text. Throws LlmUnavailable
- * or LlmFailed. This can take minutes: never hold a database transaction or
- * a row lock while waiting for it.
+ * (LlmBudgetReached is one) or LlmFailed. This can take minutes: never hold a
+ * database transaction or a row lock while waiting for it.
+ *
+ * `context` says for which company; without one the call is counted as the
+ * site's own.
  */
-export async function completeText(call: LlmCall): Promise<LlmResult> {
-  const target = await targetFor(call.purpose)
-  if (!target) throw new LlmUnavailable()
-  return ask(target, call)
+export async function completeText(call: LlmCall, context: LlmContext = {}): Promise<LlmResult> {
+  return ask(await targetToAsk(call.purpose, context), call, context)
 }
 
 /**
@@ -102,17 +153,18 @@ export async function completeText(call: LlmCall): Promise<LlmResult> {
  * does not fit goes back once with the reason, then LlmBadAnswer is thrown.
  */
 export async function completeJson<Data>(
-  call: LlmCall & { validator: JsonValidator<Data> }
+  call: LlmCall & { validator: JsonValidator<Data> },
+  context: LlmContext = {}
 ): Promise<LlmResult & { data: Data }> {
-  const target = await targetFor(call.purpose)
-  if (!target) throw new LlmUnavailable()
+  const target = await targetToAsk(call.purpose, context)
   const request = { ...call, system: `${call.system}\n\n${JSON_RULE}` }
 
-  const first = await ask(target, request)
+  const first = await ask(target, request, context)
   const checked = await checkJson(first, call.validator)
   if ('data' in checked) return { ...first, data: checked.data }
 
-  const second = await ask(target, {
+  // Not checked against the budget again: half an answer is money for nothing.
+  const correction: LlmCall = {
     ...request,
     messages: [
       ...call.messages,
@@ -122,7 +174,8 @@ export async function completeJson<Data>(
         content: `That answer cannot be used: ${checked.problem} Send the whole corrected JSON value and nothing else.`,
       },
     ],
-  })
+  }
+  const second = await ask(target, correction, context)
   const usage = addUsage(first.usage, second.usage)
   const checkedAgain = await checkJson(second, call.validator)
   if ('data' in checkedAgain) return { ...second, usage, data: checkedAgain.data }
@@ -156,11 +209,12 @@ async function checkJson<Data>(
 }
 
 /**
- * Says hello to one connection, for the admin page. One try only, and the
+ * Says hello to one connection, for the pages where they are set up. One try only, and the
  * answer or the reason is cut short: the address could be any server.
  */
 export async function testConnection(
-  target: LlmTarget
+  target: LlmTarget,
+  context: LlmContext = {}
 ): Promise<{ ok: boolean; text: string; durationMs: number }> {
   const started = performance.now()
   const done = (ok: boolean, text: string) => ({
@@ -177,6 +231,7 @@ export async function testConnection(
         messages: [{ role: 'user', content: 'Say hello.' }],
         maxTokens: 100,
       },
+      context,
       { tries: 1 }
     )
     return done(true, text)
@@ -197,9 +252,16 @@ function adapterFor(target: LlmTarget, purpose: LlmPurpose): LlmAdapter {
 
 /**
  * One question to one connection, with a second try when that may help. The
- * log gets the numbers, never the prompt, the answer or what a server said.
+ * log gets the numbers, never the prompt, the answer or what a server said,
+ * and so does the table that the usage pages read. Every try is counted,
+ * since every try may cost something.
  */
-async function ask(target: LlmTarget, call: LlmCall, options = { tries: 2 }): Promise<LlmResult> {
+async function ask(
+  target: LlmTarget,
+  call: LlmCall,
+  context: LlmContext,
+  options = { tries: 2 }
+): Promise<LlmResult> {
   const adapter = adapterFor(target, call.purpose)
   const messages = tidyMessages(call.messages)
   const fenced = hasUntrusted(call.system, ...messages.map((message) => message.content))
@@ -211,6 +273,7 @@ async function ask(target: LlmTarget, call: LlmCall, options = { tries: 2 }): Pr
 
   for (let attempt = 1; ; attempt++) {
     const started = performance.now()
+    const spent = () => Math.round(performance.now() - started)
     const entry = {
       purpose: call.purpose,
       connection: target.name,
@@ -220,22 +283,35 @@ async function ask(target: LlmTarget, call: LlmCall, options = { tries: 2 }): Pr
     try {
       const answer = await adapter(target, request)
       if (!answer.text) throw emptyAnswer(answer)
-      logger.info(
-        { ...entry, durationMs: Math.round(performance.now() - started), ...answer.usage },
-        'llm call'
-      )
+      const durationMs = spent()
+      logger.info({ ...entry, durationMs, ...answer.usage }, 'llm call')
+      await recordCall({
+        purpose: call.purpose,
+        companyId: context.companyId,
+        target,
+        outcome: 'answered',
+        usage: answer.usage,
+        durationMs,
+      })
       return { ...answer, model: target.model, connectionName: target.name }
     } catch (error) {
       if (!(error instanceof LlmFailed)) throw error
+      const durationMs = spent()
       logger.warn(
-        {
-          ...entry,
-          durationMs: Math.round(performance.now() - started),
-          reason: error.reason,
-          httpStatus: error.httpStatus,
-        },
+        { ...entry, durationMs, reason: error.reason, httpStatus: error.httpStatus },
         'llm call failed'
       )
+      await recordCall({
+        purpose: call.purpose,
+        companyId: context.companyId,
+        target,
+        outcome: error.reason,
+        usage: error.usage,
+        durationMs,
+      })
+      if (target.own && error.reason === 'setup') {
+        error.message = 'The AI model of this company is not set up correctly.'
+      }
       if (attempt >= options.tries || error.retryAfterMs === null) throw error
       await sleep(error.retryAfterMs)
     }
@@ -247,6 +323,7 @@ function emptyAnswer(answer: LlmAnswer) {
     ? new LlmFailed('token_limit', {
         detail:
           'The model used up its token limit before it wrote an answer, which reasoning models do. Raise the room for thinking.',
+        usage: answer.usage,
       })
-    : new LlmFailed('empty', { detail: 'The model sent an empty answer.' })
+    : new LlmFailed('empty', { detail: 'The model sent an empty answer.', usage: answer.usage })
 }

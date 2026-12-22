@@ -57,6 +57,8 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_TIMEOUT: ${LLM_TIMEOUT:-}
       LLM_THINKING_TOKENS: ${LLM_THINKING_TOKENS:-}
+      LLM_INPUT_PRICE: ${LLM_INPUT_PRICE:-}
+      LLM_OUTPUT_PRICE: ${LLM_OUTPUT_PRICE:-}
       # Identity checks, off unless set: see docs/identity.md.
       IDENTITY_PROVIDER: ${IDENTITY_PROVIDER:-}
       IDENTITY_MOCK_IN_PRODUCTION: ${IDENTITY_MOCK_IN_PRODUCTION:-false}
@@ -115,6 +117,8 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_TIMEOUT: ${LLM_TIMEOUT:-}
       LLM_THINKING_TOKENS: ${LLM_THINKING_TOKENS:-}
+      LLM_INPUT_PRICE: ${LLM_INPUT_PRICE:-}
+      LLM_OUTPUT_PRICE: ${LLM_OUTPUT_PRICE:-}
       # Identity checks, off unless set: see docs/identity.md.
       IDENTITY_PROVIDER: ${IDENTITY_PROVIDER:-}
       IDENTITY_MOCK_IN_PRODUCTION: ${IDENTITY_MOCK_IN_PRODUCTION:-false}
