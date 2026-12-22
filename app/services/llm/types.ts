@@ -10,6 +10,8 @@ export type LlmTarget = {
   apiKey: string | null
   timeoutSeconds: number
   thinkingTokens: number
+  /** For reading aloud only; null is the usual one. */
+  voice?: string | null
 }
 
 /** What goes over the wire; `maxTokens` includes the room for thinking. */

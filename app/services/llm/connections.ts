@@ -8,6 +8,9 @@ import {
   LLM_THINKING_TOKENS,
   LLM_TIMEOUT,
   baseUrlProblem,
+  isAudioPurpose,
+  kindServes,
+  type AudioPurpose,
   type LlmPurpose,
 } from '#domain/llm'
 import type { LlmTarget } from '#services/llm/types'
@@ -33,6 +36,7 @@ export function toTarget(connection: LlmConnection): LlmTarget {
     apiKey: decryptKey(connection),
     timeoutSeconds: connection.timeoutSeconds,
     thinkingTokens: connection.thinkingTokens,
+    voice: connection.voice,
   }
 }
 
@@ -79,8 +83,12 @@ function usableEnvConnection() {
  * with its own connection never falls back to another one: someone who sends
  * CVs to a model on their own machine and switches it off does not want them
  * sent elsewhere.
+ *
+ * Purposes with sound have only what was chosen for them, because the default
+ * is a chat model. The canned answers are the exception: they do everything.
  */
 export async function connectionFor(purpose: LlmPurpose): Promise<LlmTarget | null> {
+  if (isAudioPurpose(purpose)) return audioConnectionFor(purpose)
   const rows = await LlmAssignment.query()
     .whereIn('purpose', [purpose, 'default'])
     .preload('connection')
@@ -88,4 +96,14 @@ export async function connectionFor(purpose: LlmPurpose): Promise<LlmTarget | nu
     rows.find((item) => item.purpose === purpose) ?? rows.find((item) => item.purpose === 'default')
   if (!row || row.connectionId === null) return usableEnvConnection()
   return row.connection.enabled ? toTarget(row.connection) : null
+}
+
+async function audioConnectionFor(purpose: AudioPurpose): Promise<LlmTarget | null> {
+  const row = await LlmAssignment.query().where('purpose', purpose).preload('connection').first()
+  if (row && row.connectionId !== null) {
+    const { connection } = row
+    return connection.enabled && kindServes(connection.kind, purpose) ? toTarget(connection) : null
+  }
+  const canned = usableEnvConnection()
+  return canned?.kind === 'fake' && kindServes('fake', purpose) ? canned : null
 }

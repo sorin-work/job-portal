@@ -11,6 +11,7 @@ import {
   type LlmMessage,
   type LlmPurpose,
   type LlmUsage,
+  type TextPurpose,
 } from '#domain/llm'
 import { askAnthropic } from '#services/llm/anthropic'
 import { connectionFor } from '#services/llm/connections'
@@ -28,7 +29,7 @@ const JSON_RULE =
   'Answer with one JSON value and nothing else: no explanation before or after it, no code fence.'
 
 export type LlmCall = {
-  purpose: LlmPurpose
+  purpose: TextPurpose
   /** Instructions. Text written by people does not belong here. */
   system: string
   /** The conversation. Text written by people goes in through `untrusted()`. */
@@ -52,10 +53,15 @@ export type LlmResult = {
 /** Replaces the models in tests; see `fakeLlm()` in tests/helpers.ts. */
 export type LlmStandIn = {
   available: (purpose: LlmPurpose) => boolean
-  answer: (purpose: LlmPurpose, request: LlmRequest) => Promise<LlmAnswer>
+  answer: (purpose: TextPurpose, request: LlmRequest) => Promise<LlmAnswer>
+  /** What a recording says, and the sound for a text; without them both fail. */
+  listen?: (fileName: string) => Promise<string>
+  speak?: (text: string) => Promise<Buffer>
 }
 
 let standIn: LlmStandIn | null = null
+
+export const currentStandIn = () => standIn
 
 export function setLlmStandIn(replacement: LlmStandIn | null) {
   standIn = replacement
@@ -72,7 +78,8 @@ const STAND_IN_TARGET: LlmTarget = {
   thinkingTokens: 0,
 }
 
-async function targetFor(purpose: LlmPurpose): Promise<LlmTarget | null> {
+/** For app/services/llm/audio.ts; features ask `llmAvailable`. */
+export async function targetFor(purpose: LlmPurpose): Promise<LlmTarget | null> {
   if (standIn) return standIn.available(purpose) ? STAND_IN_TARGET : null
   return connectionFor(purpose)
 }
@@ -160,7 +167,8 @@ async function checkJson<Data>(
  * answer or the reason is cut short: the address could be any server.
  */
 export async function testConnection(
-  target: LlmTarget
+  target: LlmTarget,
+  work: () => Promise<string> = () => sayHello(target)
 ): Promise<{ ok: boolean; text: string; durationMs: number }> {
   const started = performance.now()
   const done = (ok: boolean, text: string) => ({
@@ -169,24 +177,28 @@ export async function testConnection(
     durationMs: Math.round(performance.now() - started),
   })
   try {
-    const { text } = await ask(
-      target,
-      {
-        purpose: 'default',
-        system: 'You are being tested. Answer in one short sentence.',
-        messages: [{ role: 'user', content: 'Say hello.' }],
-        maxTokens: 100,
-      },
-      { tries: 1 }
-    )
-    return done(true, text)
+    return done(true, await work())
   } catch (error) {
     if (error instanceof LlmFailed) return done(false, error.detail ?? error.message)
     throw error
   }
 }
 
-function adapterFor(target: LlmTarget, purpose: LlmPurpose): LlmAdapter {
+async function sayHello(target: LlmTarget) {
+  const { text } = await ask(
+    target,
+    {
+      purpose: 'default',
+      system: 'You are being tested. Answer in one short sentence.',
+      messages: [{ role: 'user', content: 'Say hello.' }],
+      maxTokens: 100,
+    },
+    { tries: 1 }
+  )
+  return text
+}
+
+function adapterFor(target: LlmTarget, purpose: TextPurpose): LlmAdapter {
   if (standIn) {
     const { answer } = standIn
     return (_, request) => answer(purpose, request)
@@ -195,10 +207,7 @@ function adapterFor(target: LlmTarget, purpose: LlmPurpose): LlmAdapter {
   return target.kind === 'anthropic' ? askAnthropic : askOpenAiCompatible
 }
 
-/**
- * One question to one connection, with a second try when that may help. The
- * log gets the numbers, never the prompt, the answer or what a server said.
- */
+/** One question to one connection. */
 async function ask(target: LlmTarget, call: LlmCall, options = { tries: 2 }): Promise<LlmResult> {
   const adapter = adapterFor(target, call.purpose)
   const messages = tidyMessages(call.messages)
@@ -209,22 +218,34 @@ async function ask(target: LlmTarget, call: LlmCall, options = { tries: 2 }): Pr
     maxTokens: (call.maxTokens ?? DEFAULT_MAX_TOKENS) + target.thinkingTokens,
   }
 
+  const answer = await withRetry(target, call.purpose, options.tries, async () => {
+    const said = await adapter(target, request)
+    if (!said.text) throw emptyAnswer(said)
+    return { result: said, numbers: said.usage }
+  })
+  return { ...answer, model: target.model, connectionName: target.name }
+}
+
+/**
+ * Calls a model, with a second try when that may help. The log gets the
+ * numbers, never the prompt, the answer or what a server said.
+ */
+export async function withRetry<Result>(
+  target: LlmTarget,
+  purpose: LlmPurpose,
+  tries: number,
+  work: () => Promise<{ result: Result; numbers: object }>
+): Promise<Result> {
   for (let attempt = 1; ; attempt++) {
     const started = performance.now()
-    const entry = {
-      purpose: call.purpose,
-      connection: target.name,
-      model: target.model,
-      attempt,
-    }
+    const entry = { purpose, connection: target.name, model: target.model, attempt }
     try {
-      const answer = await adapter(target, request)
-      if (!answer.text) throw emptyAnswer(answer)
+      const { result, numbers } = await work()
       logger.info(
-        { ...entry, durationMs: Math.round(performance.now() - started), ...answer.usage },
+        { ...entry, durationMs: Math.round(performance.now() - started), ...numbers },
         'llm call'
       )
-      return { ...answer, model: target.model, connectionName: target.name }
+      return result
     } catch (error) {
       if (!(error instanceof LlmFailed)) throw error
       logger.warn(
@@ -236,7 +257,7 @@ async function ask(target: LlmTarget, call: LlmCall, options = { tries: 2 }): Pr
         },
         'llm call failed'
       )
-      if (attempt >= options.tries || error.retryAfterMs === null) throw error
+      if (attempt >= tries || error.retryAfterMs === null) throw error
       await sleep(error.retryAfterMs)
     }
   }

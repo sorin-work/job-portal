@@ -14,28 +14,66 @@ const LONGEST_WAIT_MS = 5000
  */
 export async function postToModel(
   url: string,
-  options: {
-    headers: Record<string, string>
-    body: unknown
-    timeoutSeconds: number
-    secret: string | null
-  }
+  options: PostOptions & { body: unknown }
 ): Promise<Record<string, any>> {
+  const bytes = await send(url, options, JSON.stringify(options.body), {
+    'content-type': 'application/json',
+    'accept': 'application/json',
+  })
+  return jsonAnswer(bytes)
+}
+
+/** The same with a file in it, as forms on the web send one. */
+export async function postFormToModel(
+  url: string,
+  options: PostOptions & { form: FormData }
+): Promise<Record<string, any>> {
+  // Fetch writes the content type, because only it knows the boundary.
+  const bytes = await send(url, options, options.form, {
+    accept: 'application/json',
+  })
+  return jsonAnswer(bytes)
+}
+
+/** The same for an answer that is a file. */
+export async function postForFile(
+  url: string,
+  options: PostOptions & { body: unknown; maxBytes: number }
+): Promise<Buffer> {
+  const bytes = await send(
+    url,
+    options,
+    JSON.stringify(options.body),
+    { 'content-type': 'application/json' },
+    options.maxBytes
+  )
+  return bytes
+}
+
+type PostOptions = {
+  headers: Record<string, string>
+  timeoutSeconds: number
+  secret: string | null
+}
+
+async function send(
+  url: string,
+  options: PostOptions,
+  body: string | FormData,
+  headers: Record<string, string>,
+  maxBytes = MAX_ANSWER_BYTES
+): Promise<Buffer> {
   let response: Response
-  let text: string
+  let bytes: Buffer
   try {
     response = await fetch(url, {
       method: 'POST',
       redirect: 'manual',
-      headers: {
-        'content-type': 'application/json',
-        'accept': 'application/json',
-        ...options.headers,
-      },
-      body: JSON.stringify(options.body),
+      headers: { ...headers, ...options.headers },
+      body,
       signal: AbortSignal.timeout(options.timeoutSeconds * 1000),
     })
-    text = await readLimited(response)
+    bytes = await readLimited(response, maxBytes)
   } catch (error) {
     throw fromNetworkError(error, options.timeoutSeconds)
   }
@@ -46,10 +84,15 @@ export async function postToModel(
       detail: `The server answered with a redirect (HTTP ${response.status}), which is not followed.`,
     })
   }
-  const body = parseObject(text)
   if (!response.ok) {
-    throw fromStatus(response, serverMessage(body) ?? text, options.secret)
+    const text = bytes.toString('utf8')
+    throw fromStatus(response, serverMessage(parseObject(text)) ?? text, options.secret)
   }
+  return bytes
+}
+
+function jsonAnswer(bytes: Buffer): Record<string, any> {
+  const body = parseObject(bytes.toString('utf8'))
   if (!body) {
     throw new LlmFailed('setup', {
       detail: 'The server answered, but not with JSON. Is this the address of the API?',
@@ -58,20 +101,20 @@ export async function postToModel(
   return body
 }
 
-async function readLimited(response: Response) {
-  if (!response.body) return ''
+async function readLimited(response: Response, maxBytes: number): Promise<Buffer> {
+  if (!response.body) return Buffer.alloc(0)
   const chunks: Uint8Array[] = []
   let size = 0
   // Node can iterate a web stream, the browser types do not know it.
   for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
     size += chunk.byteLength
     // Leaving the loop cancels the stream.
-    if (size > MAX_ANSWER_BYTES) {
+    if (size > maxBytes) {
       throw new LlmFailed('rejected', { detail: 'The answer of the server was too large.' })
     }
     chunks.push(chunk)
   }
-  return Buffer.concat(chunks).toString('utf8')
+  return Buffer.concat(chunks)
 }
 
 function parseObject(text: string): Record<string, any> | null {

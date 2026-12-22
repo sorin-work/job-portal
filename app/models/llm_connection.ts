@@ -28,6 +28,10 @@ export default class LlmConnection extends BaseModel {
   @column()
   declare thinkingTokens: number
 
+  /** Who reads aloud, by the name the server gives them. Null is the usual one. */
+  @column()
+  declare voice: string | null
+
   @column()
   declare enabled: boolean
 

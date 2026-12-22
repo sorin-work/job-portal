@@ -123,6 +123,9 @@ export async function createApplication(
  *   ...
  *   assert.include(llm.calls[0].prompt, 'Berlin')
  *
+ * Sound works the same: `llm.answer('transcription', 'What was said')`, and
+ * for 'speech' a string that stands for the sound.
+ *
  * `fakeLlm({ available: false })` is an app without a model; a list of
  * purposes makes only those available.
  */
@@ -149,16 +152,29 @@ export function fakeLlm(options: { available?: boolean | LlmPurpose[] } = {}) {
     restore: () => setLlmStandIn(null),
   }
 
+  const take = (purpose: LlmPurpose) => {
+    const next = queues.get(purpose)?.shift()
+    if (next === undefined) throw new Error(`fakeLlm() has no answer queued for "${purpose}"`)
+    if (next instanceof Error) throw next
+    return typeof next === 'string' ? next : JSON.stringify(next)
+  }
+  const heard = { system: '', messages: [], maxTokens: 0 }
+
   setLlmStandIn({
     available: (purpose) => purposes.includes(purpose),
+    listen: async (fileName) => {
+      calls.push({ purpose: 'transcription', ...heard, prompt: fileName })
+      return take('transcription')
+    },
+    speak: async (text) => {
+      calls.push({ purpose: 'speech', ...heard, prompt: text })
+      return Buffer.from(take('speech'))
+    },
     answer: async (purpose, { system, messages, maxTokens }) => {
       const prompt = [system, ...messages.map((message) => message.content)].join('\n\n')
       calls.push({ purpose, system, messages, maxTokens, prompt })
-      const next = queues.get(purpose)?.shift()
-      if (next === undefined) throw new Error(`fakeLlm() has no answer queued for "${purpose}"`)
-      if (next instanceof Error) throw next
       return {
-        text: typeof next === 'string' ? next : JSON.stringify(next),
+        text: take(purpose),
         truncated: false,
         usage: { inputTokens: 10, outputTokens: 5 },
       }

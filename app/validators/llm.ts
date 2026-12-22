@@ -34,6 +34,7 @@ export const llmConnectionValidator = vine.compile(
       .number()
       .withoutDecimals()
       .range([LLM_THINKING_TOKENS.min, LLM_THINKING_TOKENS.max]),
+    voice: vine.string().trim().maxLength(100).optional(),
     enabled: vine.boolean().optional(),
   })
 )

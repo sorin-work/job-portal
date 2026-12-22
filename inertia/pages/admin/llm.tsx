@@ -4,12 +4,15 @@ import AppLayout from '~/layouts/app_layout'
 import AdminNav from '~/components/admin_nav'
 import { Alert, Button, Card, Field, Select, TextInput } from '~/components/ui'
 import {
+  LLM_DEFAULT_VOICE,
   LLM_KINDS,
   LLM_PRESETS,
   LLM_PURPOSES,
   LLM_PURPOSE_KEYS,
   LLM_THINKING_TOKENS,
   LLM_TIMEOUT,
+  isAudioPurpose,
+  kindServes,
   type LlmKind,
   type LlmPageKind,
   type LlmPurpose,
@@ -23,6 +26,7 @@ type Connection = {
   model: string
   timeoutSeconds: number
   thinkingTokens: number
+  voice: string | null
   enabled: boolean
   hasKey: boolean
   keyUnreadable: boolean
@@ -87,6 +91,7 @@ function ConnectionForm(props: { connection: Connection | null; onDone: () => vo
     removeKey: false,
     timeoutSeconds: String(connection?.timeoutSeconds ?? LLM_TIMEOUT.default),
     thinkingTokens: String(connection?.thinkingTokens ?? LLM_THINKING_TOKENS.default),
+    voice: connection?.voice ?? '',
     enabled: connection?.enabled ?? true,
   })
 
@@ -236,6 +241,22 @@ function ConnectionForm(props: { connection: Connection | null; onDone: () => vo
           onChange={(e) => form.setData('thinkingTokens', e.target.value)}
         />
       </Field>
+      {form.data.kind === 'openai_compatible' ? (
+        <Field
+          label="Voice"
+          name="voice"
+          error={form.errors.voice}
+          hint={`Only for reading aloud: a voice the server knows. Empty is "${LLM_DEFAULT_VOICE}".`}
+        >
+          <TextInput
+            name="voice"
+            spellCheck={false}
+            maxLength={100}
+            value={form.data.voice}
+            onChange={(e) => form.setData('voice', e.target.value)}
+          />
+        </Field>
+      ) : null}
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -267,9 +288,22 @@ function Assignments(props: Props) {
   }
 
   function emptyLabel(purpose: LlmPurpose) {
+    if (purpose === 'speech') return "None, the browser's own voice"
+    if (purpose === 'transcription') return 'None, answers are typed'
     if (purpose !== 'default') return `Same as "${LLM_PURPOSES.default}"`
     return props.environment ? 'Environment' : 'None'
   }
+
+  function hint(purpose: LlmPurpose) {
+    if (isAudioPurpose(purpose)) {
+      return 'Needs a model for sound behind an OpenAI-compatible address, not a chat model.'
+    }
+    return props.available[purpose] ? undefined : 'No model right now: hidden in the app.'
+  }
+
+  // The LLM_* variables name one model, and that one is for chat.
+  const envServes = (purpose: LlmPurpose) =>
+    !!props.environment && (!isAudioPurpose(purpose) || props.environment.kind === 'fake')
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -280,7 +314,7 @@ function Assignments(props: Props) {
           label={LLM_PURPOSES[purpose]}
           name={purpose}
           error={form.errors[purpose]}
-          hint={props.available[purpose] ? undefined : 'No model right now: hidden in the app.'}
+          hint={hint(purpose)}
         >
           <Select
             name={purpose}
@@ -288,18 +322,20 @@ function Assignments(props: Props) {
             onChange={(e) => form.setData(purpose, e.target.value)}
           >
             <option value="">{emptyLabel(purpose)}</option>
-            {props.environment && (purpose !== 'default' || form.data.default === 'env') ? (
+            {envServes(purpose) && (purpose !== 'default' || form.data.default === 'env') ? (
               <option value="env">Environment</option>
             ) : null}
             {!props.environment && form.data[purpose] === 'env' ? (
               <option value="env">Environment (not set any more)</option>
             ) : null}
-            {props.connections.map((connection) => (
-              <option key={connection.id} value={connection.id}>
-                {connection.name}
-                {connection.enabled ? '' : ' (switched off)'}
-              </option>
-            ))}
+            {props.connections
+              .filter((connection) => kindServes(connection.kind, purpose))
+              .map((connection) => (
+                <option key={connection.id} value={connection.id}>
+                  {connection.name}
+                  {connection.enabled ? '' : ' (switched off)'}
+                </option>
+              ))}
           </Select>
         </Field>
       ))}
@@ -320,7 +356,8 @@ export default function AdminLlm(props: Props) {
       <AdminNav />
       <p className="mb-6 max-w-3xl text-sm text-slate-600">
         Features that need a language model use the ones set up here. Whoever runs a model receives
-        the text sent to it, CVs and interviews included. Without a model those features are hidden.
+        the text and the recordings sent to it, CVs and interviews included. Without a model those
+        features are hidden.
       </p>
 
       <div className="grid items-start gap-6 lg:grid-cols-3">

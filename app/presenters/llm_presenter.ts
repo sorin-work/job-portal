@@ -14,6 +14,7 @@ export function serializeConnection(connection: LlmConnection) {
     model: connection.model,
     timeoutSeconds: connection.timeoutSeconds,
     thinkingTokens: connection.thinkingTokens,
+    voice: connection.voice,
     enabled: connection.enabled,
     hasKey: connection.apiKey !== null,
     keyUnreadable: connection.apiKey !== null && key === null,
