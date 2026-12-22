@@ -1,9 +1,8 @@
-import { router, useForm, usePage } from '@inertiajs/react'
+import { router, useForm } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import AdminNav from '~/components/admin_nav'
 import { Alert, Button, Card, Field, Select, TextInput } from '~/components/ui'
-import type { PageProps } from '~/types'
 import {
   LLM_KINDS,
   LLM_PRESETS,
@@ -256,7 +255,6 @@ function ConnectionForm(props: { connection: Connection | null; onDone: () => vo
 }
 
 function Assignments(props: Props) {
-  const { errors } = usePage<PageProps>().props
   const form = useForm(
     Object.fromEntries(
       LLM_PURPOSE_KEYS.map((purpose) => [purpose, props.assignments[purpose] ?? ''])
@@ -281,7 +279,7 @@ function Assignments(props: Props) {
           key={purpose}
           label={LLM_PURPOSES[purpose]}
           name={purpose}
-          error={errors[purpose]}
+          error={form.errors[purpose]}
           hint={props.available[purpose] ? undefined : 'No model right now: hidden in the app.'}
         >
           <Select
