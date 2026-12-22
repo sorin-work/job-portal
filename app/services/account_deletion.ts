@@ -6,6 +6,7 @@ import Tag from '#models/tag'
 import CompanyMember from '#models/company_member'
 import { deleteCv } from '#services/cv_storage'
 import { inBackground } from '#services/identity/background'
+import { forgetOwnConnection } from '#services/llm/company_connection'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
 
 export class DeletionRefused extends Error {}
@@ -28,7 +29,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  *
  * Employers: the company stays with its other members. The last owner of a
  * company with other members has to hand over first. If nobody is left,
- * published adverts are closed so they stop taking applications.
+ * published adverts are closed so they stop taking applications, and the key
+ * of the company's own AI model is deleted.
  */
 export async function deleteAccount(user: User) {
   if (user.isAdmin) {
@@ -107,6 +109,7 @@ export async function deleteAccount(user: User) {
             .where('company_id', membership.companyId)
             .where('status', 'published')
             .update({ status: 'closed', closed_at: DateTime.now().toJSDate() })
+          await forgetOwnConnection(membership.companyId, trx)
         }
       }
     }

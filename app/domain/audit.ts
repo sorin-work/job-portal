@@ -27,6 +27,9 @@ export const AUDIT_ACTIONS = {
   'interview.score_correct': 'corrected a score of an interview',
   'interview.score_restore': 'took back a corrected score',
   'company.update': 'edited the company profile',
+  'company.llm_save': "set up the company's own AI model",
+  'company.llm_remove': "removed the company's own AI model",
+  'company.llm_test': "tested the company's own AI model",
   'member.invite': 'invited someone',
   'member.invite_withdraw': 'withdrew an invitation',
   'member.join': 'joined the company',
@@ -44,6 +47,7 @@ export const AUDIT_ACTIONS = {
   'admin.llm_delete': 'removed an AI model',
   'admin.llm_test': 'tested an AI model',
   'admin.llm_assign': 'chose which AI model does what',
+  'admin.llm_budget': 'changed an AI budget',
 } as const
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS

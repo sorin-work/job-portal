@@ -89,11 +89,12 @@ export default function Privacy() {
           </li>
           <li>
             To write the next question, the advert, the topics and your answers are sent to the AI
-            model this site is set up with, which may be run by another company. To suggest scores,
-            the questions, your answers and what the company hopes to read are sent to such a model
-            as well. Your CV and profile are not sent, and neither are your name and contact
-            details, unless you write them into an answer; before scoring, your name, email address
-            and phone number are taken out of your answers wherever the program recognises them.
+            model this site is set up with, or to one that the company you applied to has chosen
+            itself. Either may be run by another company. To suggest scores, the questions, your
+            answers and what the company hopes to read are sent to such a model as well. Your CV and
+            profile are not sent, and neither are your name and contact details, unless you write
+            them into an answer; before scoring, your name, email address and phone number are taken
+            out of your answers wherever the program recognises them.
           </li>
           <li>
             You can withdraw an application at any time before a decision. The company sees that you
@@ -129,6 +130,18 @@ export default function Privacy() {
             If this site has an AI model set up and you ask it to draft or check an advert, your
             notes and the company name, or the advert's text, go to whoever runs that model. That
             happens only when you press the button. The app does not store the notes or the answer.
+          </li>
+          <li>
+            For every call to an AI model the app counts what it was for, your company, the model,
+            the tokens, the time, the result and the cost, for thirteen months. It keeps neither the
+            text nor whom it was about. Your owners see the sums for your company, and the people
+            who run this site see them for all.
+          </li>
+          <li>
+            If your company connects a model of its own, its key is stored encrypted and shown to
+            nobody. It is deleted when you remove it or when the last person leaves the company.
+            What candidates write in interviews then goes to the provider you chose, except for
+            those who agreed to an interview before this page said so.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Cookies</h2>

@@ -54,6 +54,8 @@ export default class SchedulerWork extends BaseCommand {
       await sendRedactions()
       const { deleteOldCvImports } = await import('#services/cv_import_service')
       await deleteOldCvImports()
+      const { deleteOldCalls } = await import('#services/llm/calls')
+      await deleteOldCalls()
       // Last, because it waits for a model.
       const { scoreFinishedInterviews } = await import('#services/scorecard_service')
       const scored = await scoreFinishedInterviews()

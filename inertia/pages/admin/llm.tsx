@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import AdminNav from '~/components/admin_nav'
 import { Alert, Button, Card, Field, Select, TextInput } from '~/components/ui'
+import { PriceFields, priceText } from '~/components/llm_usage'
 import {
   LLM_KINDS,
   LLM_PRESETS,
@@ -23,6 +24,8 @@ type Connection = {
   model: string
   timeoutSeconds: number
   thinkingTokens: number
+  inputPrice: number | null
+  outputPrice: number | null
   enabled: boolean
   hasKey: boolean
   keyUnreadable: boolean
@@ -36,6 +39,8 @@ type Environment = {
   model: string
   hasKey: boolean
   keyHint: string
+  inputPrice: number | null
+  outputPrice: number | null
   problem: string | null
 }
 
@@ -87,6 +92,8 @@ function ConnectionForm(props: { connection: Connection | null; onDone: () => vo
     removeKey: false,
     timeoutSeconds: String(connection?.timeoutSeconds ?? LLM_TIMEOUT.default),
     thinkingTokens: String(connection?.thinkingTokens ?? LLM_THINKING_TOKENS.default),
+    inputPrice: connection?.inputPrice?.toString() ?? '',
+    outputPrice: connection?.outputPrice?.toString() ?? '',
     enabled: connection?.enabled ?? true,
   })
 
@@ -236,6 +243,12 @@ function ConnectionForm(props: { connection: Connection | null; onDone: () => vo
           onChange={(e) => form.setData('thinkingTokens', e.target.value)}
         />
       </Field>
+      <PriceFields
+        input={form.data.inputPrice}
+        output={form.data.outputPrice}
+        errors={form.errors}
+        onChange={(field, value) => form.setData(field, value)}
+      />
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -339,7 +352,9 @@ export default function AdminLlm(props: Props) {
                         {environment.model}
                         {environment.baseUrl ? ` at ${environment.baseUrl}` : ''}
                       </span>
-                      <span className="block text-slate-500">{keyText(environment)}</span>
+                      <span className="block text-slate-500">
+                        {keyText(environment)}, {priceText(environment)}
+                      </span>
                       {environment.problem ? (
                         <span className="block text-red-700">{environment.problem}</span>
                       ) : null}
@@ -363,7 +378,7 @@ export default function AdminLlm(props: Props) {
                       <span
                         className={connection.keyUnreadable ? 'text-red-700' : 'text-slate-500'}
                       >
-                        {keyText(connection)}
+                        {keyText(connection)}, {priceText(connection)}
                       </span>
                     </span>
                     <span className="flex gap-4">
