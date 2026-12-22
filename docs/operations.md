@@ -22,7 +22,9 @@ database and the uploaded CVs.
 1. `jobs:expire`: published adverts past `expires_at` become `expired`.
    Search hides them by date already, so a late run only delays the status
    change on the employer side.
-2. `alerts:send`: every alert that is due (a day or a week after its last
+2. Contact requests that nobody answered in 14 days become `ended`. The pages go
+   by the date already.
+3. `alerts:send`: every alert that is due (a day or a week after its last
    run, with an hour of slack) gets an email with up to 20 new matching
    adverts. Alerts with nothing new send nothing but still move their window.
 

@@ -65,6 +65,22 @@ old slug redirects to the current one.
 - `job_alerts`: a name, the search as a query string, `daily` or `weekly`,
   `last_sent_at` and the token of the unsubscribe link.
 
+## Talent pool
+
+See [talent-pool.md](talent-pool.md).
+
+- `talent_profiles`: one row per candidate who opened the settings and saved
+  or switched on. `public_id` stands for the user in front of companies,
+  `visible_since` is null while the switch is off. `search_text`,
+  `hidden_keys` and `withheld_tag_ids` are worked out from the profile;
+  `search_vector` is generated from the text, with a GIN index.
+- `talent_company_choices`: companies the candidate added to the hidden ones,
+  or lets in although they worked there.
+- `contact_requests`: one per candidate and advert (unique on both), with the
+  message, `status` (`pending`, `accepted`, `declined`, `ended`) and
+  `expires_at`. The `shared_` columns are copies of what the candidate shared;
+  a check keeps them empty unless the status is `accepted`.
+
 ## Moderation and records
 
 - `job_reports`: reason, details, `open`, `dismissed` or `actioned`, who
@@ -78,8 +94,8 @@ old slug redirects to the current one.
 ## Deleting an account
 
 Foreign keys decide most of it: a deleted user's profile, skills, experience,
-education, saved jobs, alerts, tokens, memberships and ratings are deleted with the row (`CASCADE`), while
-adverts, notes, history and audit entries keep their row with a null user
+education, talent pool entry, contact requests, saved jobs, alerts, tokens,
+memberships and ratings are deleted with the row (`CASCADE`), while adverts, notes, history and audit entries keep their row with a null user
 (`SET NULL`). Applications are anonymised by `deleteAccount` in
 `app/services/account_deletion.ts` before the user row goes. It also deletes
 tags that only the skills of this user had.

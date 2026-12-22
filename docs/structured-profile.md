@@ -2,7 +2,8 @@
 
 The part of a candidate's profile that software can read. The candidate
 fills it in on `/profile`; it is private until they apply, and the employer
-then gets a copy.
+then gets a copy. Candidates who switch on the
+[talent pool](talent-pool.md) also show parts of it there, without their name.
 
 ## Tables
 

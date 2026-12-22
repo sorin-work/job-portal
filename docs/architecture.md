@@ -63,7 +63,7 @@ CVs are stored under `STORAGE_PATH` (`./storage` by default, a volume in
 Docker) with names the app makes up. The only way to read one is
 `/files/cv/<kind>/<id>`, which needs a signed link that is valid for ten
 minutes and a signed-in user who may see the file: the candidate, or a
-member of the company the application went to.
+member of the company the application or the shared contact went to.
 
 ## Rate limits
 
@@ -76,6 +76,7 @@ member of the company the application went to.
 | Reset and resend emails | 5 an hour                   | IP           |
 | Applying                | 20 a day                    | account      |
 | Reporting an advert     | 10 an hour                  | account      |
+| Opening talent profiles | 200 a day                   | company      |
 
 Inertia form posts that hit a limit go back to the form with the message;
 other requests get a plain 429 with `Retry-After`.

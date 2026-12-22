@@ -102,6 +102,29 @@ the member's company; another company's ids answer 404.
 | POST   | `/employer/company/leave`                | Leave the company             |
 | GET    | `/employer/activity`                     | The company's audit log       |
 
+## Talent pool
+
+The first eight need a candidate account, the others an employer account with
+a company and a confirmed email. See [talent-pool.md](talent-pool.md).
+
+| Method | Path                            | What                                         |
+| ------ | ------------------------------- | -------------------------------------------- |
+| GET    | `/profile/visibility`           | Switch, preview, hidden companies            |
+| PUT    | `/profile/visibility`           | Save: `country`, `showEmployers`             |
+| POST   | `/profile/visibility/on`        | Switch on: `confirm` (`off` switches off)    |
+| PUT    | `/profile/visibility/companies` | Hide from a company or not: `name`, `hidden` |
+| GET    | `/contact-requests`             | Companies that would like to talk            |
+| GET    | `/contact-requests/:id`         | One request                                  |
+| POST   | `/contact-requests/:id/accept`  | Yes: `phone` and `cv` to share those too     |
+| POST   | `/contact-requests/:id/decline` | No                                           |
+| GET    | `/employer/talent`              | Search, needs an open advert                 |
+| GET    | `/employer/talent/:id`          | One profile, by its public id                |
+| POST   | `/employer/talent/:id/requests` | Ask to talk: `jobId`, `message`              |
+| GET    | `/employer/contact-requests`    | Requests and their answers                   |
+
+The search takes `q`, `skills` (comma separated, all of them), `years` (with
+each skill), `country` (two letters) and `page`.
+
 ## Admins
 
 | Method | Path                            | What                               |
