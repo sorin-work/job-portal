@@ -291,6 +291,60 @@ test.group('Match: reasons and what is unknown', () => {
   })
 })
 
+test.group('Match: passed skill tests', () => {
+  /** The profile with a passed test in each of these skills. */
+  const tested = (from: MatchProfile, ...slugs: string[]): MatchProfile => ({
+    ...from,
+    skills: from.skills.map((skill) =>
+      slugs.includes(skill.slug) ? { ...skill, testPassed: '2026-05' } : skill
+    ),
+  })
+
+  test('count for a quarter of a skill more, and say so', ({ assert }) => {
+    const advert = job([asks('go'), asks('sql')])
+    // 1.25 of 2.25
+    assert.deepEqual(matchScore(advert, tested(profile({ go: 1 }), 'go'), NOW), {
+      known: true,
+      score: 56,
+      coverage: 'full',
+      reasons: [
+        { type: 'skills', group: 'required', matched: 1, total: 2, missing: ['SQL'] },
+        { type: 'tests', skills: ['GO'] },
+      ],
+    })
+  })
+
+  test('only ever add, and never beat somebody who has everything', ({ assert }) => {
+    const slugs = ['a', 'b', 'c', 'd', 'e', 'f']
+    for (const minYears of [null, 10]) {
+      const advert = job(slugs.map((slug) => asks(slug, true, minYears)))
+      for (let held = 1; held < slugs.length; held++) {
+        const person = profile(Object.fromEntries(slugs.slice(0, held).map((slug) => [slug, 0])))
+        let last = scoreOf(advert, person)
+        for (let count = 1; count <= held; count++) {
+          const score = scoreOf(advert, tested(person, ...slugs.slice(0, count)))
+          assert.isAtLeast(score, last, `${count} of ${held} tested`)
+          last = score
+        }
+        assert.isBelow(last, 100)
+      }
+    }
+    const complete = profile({ go: 5 })
+    const advert = job([asks('go', true, 4)])
+    assert.equal(scoreOf(advert, complete), 100)
+    assert.equal(scoreOf(advert, tested(complete, 'go')), 100)
+  })
+
+  test('in a skill the advert does not ask for change nothing', ({ assert }) => {
+    const advert = job([asks('go'), asks('sql')])
+    const person = profile({ go: 1, baking: 9 })
+    assert.deepEqual(
+      matchScore(advert, tested(person, 'baking'), NOW),
+      matchScore(advert, person, NOW)
+    )
+  })
+})
+
 test.group('Match: ranking', () => {
   const scored = (score: number): Match => ({ known: true, score, coverage: 'full', reasons: [] })
 

@@ -1,4 +1,5 @@
 import { formatSkillDetail } from '@domain/profile'
+import TestPassed, { TestPassedNote } from '~/components/skill_test_badge'
 import {
   formatExperience,
   formatYears,
@@ -25,6 +26,7 @@ export function TalentSkills(props: { skills: PublicCandidate['skills']; more?: 
           <li key={skill.name} className="rounded bg-slate-100 px-2 py-1 break-words">
             {skill.name}
             {detail ? <span className="text-slate-600"> ({detail})</span> : null}
+            <TestPassed when={skill.testPassed} />
           </li>
         )
       })}
@@ -66,6 +68,7 @@ export default function TalentProfile({ candidate }: { candidate: PublicCandidat
         <section>
           <h3 className="mb-2 text-sm font-semibold text-slate-700">Skills</h3>
           <TalentSkills skills={candidate.skills} />
+          <TestPassedNote skills={candidate.skills} />
         </section>
       ) : null}
       {candidate.experiences.length > 0 ? (

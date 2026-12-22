@@ -30,7 +30,16 @@ export type PublicCandidate = {
   country: string | null
   /** Full years of work; null without any job on the profile. */
   experienceYears: number | null
-  skills: Array<{ name: string; level: SkillLevel | null; years: number | null }>
+  /**
+   * `testPassed` is there for a passed skill test the candidate shows, without
+   * its date. Nothing says so when there is none, or one that is kept private.
+   */
+  skills: Array<{
+    name: string
+    level: SkillLevel | null
+    years: number | null
+    testPassed?: true
+  }>
   experiences: Array<{
     title: string
     /** Null when the candidate keeps the names of employers to themselves. */
@@ -81,7 +90,12 @@ export function publicCandidate(source: TalentSource, now: Date): PublicCandidat
       : null,
     skills: profile.skills
       .filter((skill) => !isWithheldSkill(skill.name, source))
-      .map(({ name, level, years }) => ({ name, level, years })),
+      .map(({ name, level, years, testPassed }) => ({
+        name,
+        level,
+        years,
+        ...(testPassed ? { testPassed: true as const } : {}),
+      })),
     experiences: profile.experiences.map((job) => ({
       title: clean(job.title) ?? REMOVED,
       company: source.showEmployers ? maskPersonal(job.company, person) : null,

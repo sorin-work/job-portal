@@ -11,7 +11,12 @@ export function serializeProfileCopy(application: Application) {
   if (!copy) return null
   return {
     experienceMonths: totalExperienceMonths(copy.experiences, application.createdAt.toJSDate()),
-    skills: copy.skills.map(({ name, level, years }) => ({ name, level, years })),
+    skills: copy.skills.map(({ name, level, years, testPassed }) => ({
+      name,
+      level,
+      years,
+      ...(testPassed ? { testPassed } : {}),
+    })),
     experiences: copy.experiences.map(
       ({ title, company, location, startMonth, endMonth, description }) => ({
         title,

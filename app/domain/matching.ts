@@ -12,6 +12,9 @@ import { totalExperienceMonths, type ProfileExperience, type ProfileSkill } from
  * point against the next. Gaps in a CV and more years than asked for are
  * never mentioned and never cost anything. The level somebody gives their
  * own skill is not used either: it says more about modesty than about skill.
+ *
+ * A passed skill test the candidate shows only ever adds. A profile without
+ * one gets the score it always got, and no reason says that there is none.
  */
 
 /** A tag on an advert, and what the employer asks of it. */
@@ -33,7 +36,7 @@ export type MatchJob = {
 }
 
 export type MatchProfile = {
-  skills: Array<Pick<ProfileSkill, 'slug' | 'years'>>
+  skills: Array<Pick<ProfileSkill, 'slug' | 'years' | 'testPassed'>>
   experiences: Array<Pick<ProfileExperience, 'startMonth' | 'endMonth'>>
   /** Only known when candidates look at themselves; applications have none. */
   location?: string | null
@@ -49,7 +52,8 @@ export const EXPERIENCE_WEIGHT = 25
 /**
  * The part of the skills' points that nice-to-have skills share when the
  * advert also has required ones. Small enough that a full set of extras does
- * not outweigh one missing must on an advert with up to four of them.
+ * not outweigh one missing must on an advert with up to four of them. (With
+ * passed tests on top it can, by a few points.)
  */
 export const NICE_TO_HAVE_SHARE = 0.2
 
@@ -65,6 +69,16 @@ export const SKILL_BASE_SHARE = 0.5
  * an empty field, counting them as enough would reward leaving it empty.
  */
 export const UNKNOWN_YEARS_SHARE = 0.5
+
+/**
+ * How much more a skill with a passed test counts: like a quarter of another
+ * skill that the advert asks for and the candidate has. It goes on both sides
+ * of the division, so it lifts whoever lacks something, never above somebody
+ * who has everything, and nobody needs a test for full marks. A guess that
+ * has not been tuned on any data, small because the tests are multiple choice
+ * and taken unsupervised.
+ */
+export const TEST_PASSED_EXTRA = 0.25
 
 /**
  * Years of work behind a level, on the low side: titles mean different
@@ -84,6 +98,8 @@ export type MatchReason =
     }
   /** Has the skill, but for less time than asked, or did not say how long. */
   | { type: 'skill_years'; skill: string; years: number | null; minYears: number }
+  /** Passed skill tests in what the advert asks for. Never says who has none. */
+  | { type: 'tests'; skills: string[] }
   /** `months` is null when the profile lists no jobs. */
   | { type: 'experience'; months: number | null; seniority: Seniority; askedYears: number }
   | { type: 'remote' }
@@ -121,6 +137,9 @@ export function matchScore(job: MatchJob, profile: MatchProfile | null, now: Dat
 
   const reasons: MatchReason[] = []
   const years = new Map(profile.skills.map((skill) => [skill.slug, skill.years]))
+  const tested = new Set(
+    profile.skills.filter((skill) => skill.testPassed).map((skill) => skill.slug)
+  )
   const required = job.skills.filter((skill) => skill.required)
   const nice = job.skills.filter((skill) => !skill.required)
   let unknownYears = false
@@ -147,7 +166,10 @@ export function matchScore(job: MatchJob, profile: MatchProfile | null, now: Dat
       const part = has === null ? UNKNOWN_YEARS_SHARE : has / minYears
       points += SKILL_BASE_SHARE + (1 - SKILL_BASE_SHARE) * part
     }
-    return points / skills.length
+    const passed = held.filter((skill) => tested.has(skill.slug)).map((skill) => skill.name)
+    if (passed.length) reasons.push({ type: 'tests', skills: passed })
+    const extra = passed.length * TEST_PASSED_EXTRA
+    return (points + extra) / (skills.length + extra)
   }
 
   let skills: number
