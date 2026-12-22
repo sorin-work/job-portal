@@ -29,6 +29,10 @@ database and the uploaded CVs.
    and the team gets an email. Opening one does the same, so this has no
    command of its own.
 
+4. Finished interviews get their [scorecard](scorecards.md), if there is a
+   model for it. This comes last because a model can take minutes per
+   interview; a round starts no new one after ten minutes.
+
 The two commands can also be run by hand, for example from cron:
 
 ```bash

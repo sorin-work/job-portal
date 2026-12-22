@@ -2,8 +2,9 @@
 
 An applicant can take a written interview at any hour. A language model asks
 about the topics the employer chose, one question at a time, and follows up
-on vague answers. The team reads the transcript. Nothing is scored, and no
-application moves by itself.
+on vague answers. The team reads the transcript. Afterwards a model suggests a
+score per topic (see [scorecards.md](scorecards.md)). No application moves by
+itself.
 
 It needs a model for the purpose `interview` (see [llm.md](llm.md)). Without
 one the links and buttons are hidden, finished interviews stay readable, and
@@ -31,7 +32,7 @@ and nothing is stored.
 "What a good answer shows" is for the team and for scoring. The candidate's
 page does not get it, and neither does the interviewing model: a candidate
 could talk the model into telling. The page of the candidate shows the
-titles of the topics beforehand.
+titles of the topics beforehand. The scoring model does get it.
 
 ## Who decides what
 
@@ -106,4 +107,5 @@ returns the topics (with what a good answer shows), the exchanges in order
 (`topic`, `followUp`, `question`, `answer`), `finishedAt` and `endReason`. An
 interview is over when `status` is `finished`. One that did not end with
 `complete` can be continued; `finished_at` is then empty again and gets a new
-value at the next end.
+value at the next end. `terms_version` says which explanation the candidate
+agreed to; answers may only be used for what that one said.
