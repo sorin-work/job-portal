@@ -655,8 +655,7 @@ export function AvailabilityFilters(props: {
           {filter.leftOut === 1
             ? '1 applicant whose answer does not fit is left out.'
             : `${filter.leftOut} applicants whose answers do not fit are left out.`}{' '}
-          The questions are optional: applicants who did not answer are still listed, after those
-          who fit.
+          The questions are optional: applicants who did not answer are still listed.
         </p>
       ) : null}
     </div>

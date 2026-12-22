@@ -2,7 +2,9 @@
 
 A job board. Employers post job adverts and work through the applicants
 with their team; candidates search the adverts, apply with a CV and follow
-their applications. Admins look after reports and can hide adverts or
+their applications. With a language model of your choice connected, it also
+holds written interviews, suggests scores with quotes, fills in profiles from
+CVs and drafts adverts; it never decides about anyone. Admins look after reports and can hide adverts or
 suspend companies.
 
 I built it as a complete, working example of a small hiring product: real
@@ -36,6 +38,25 @@ needs. What it does not do yet, and what I would add next, is in
   with the history of every move; notes and a rating per team member;
   emails to the candidate at interview, offer, hire and rejection; search
   by name, sorting by rating, CSV download
+- **Any language model**: connect OpenAI-compatible servers (hosted ones, or
+  Ollama and the like on your own machine) or Anthropic on `/admin/llm`, one
+  per purpose if you like; without one, the features that need it are hidden
+- **Interviews**: a written interview led by the model on the topics the
+  employer chose, with follow-ups, a time limit, consent before it starts and
+  "I would rather talk to a person"; afterwards a suggested score per topic
+  with quotes checked against the answers, which the team can correct
+- **Profiles**: skills, experience and education, filled in from the CV if
+  the candidate wants, with every suggestion ticked or not before it is
+  saved; availability, minimum pay (private unless shared) and preferences
+- **Identity checks**: optional, at Stripe Identity or a provider you add; no
+  document or photo is stored here
+- **Matching**: how well the skills and years on a profile fit what an advert
+  asks for, worked out without a model and shown with its reasons; a sorted
+  applicant list and a "For you" page
+- **Talent pool**: candidates who switch it on can be found by companies with
+  an open advert, without a name or contact details until they say yes
+- **Drafting adverts**: a draft from a few notes and remarks on a finished
+  text; gaps the model left open have to be filled in before publishing
 - **Employer dashboard**: adverts per status, applicants per stage, the
   busiest adverts, adverts ending soon
 - **Moderation**: anyone signed in can report an advert; admins work
@@ -85,6 +106,12 @@ stage. Every demo account uses the password `demo-password`.
 
 `docker compose down -v` removes the data; the next start seeds it again.
 
+Nothing here needs a language model or a Stripe account to start. To try the
+features that use a model, connect one on `/admin/llm` (as
+`admin@example.com`), or run the dev server with `LLM_KIND=fake LLM_MODEL=fake`
+for canned answers. `IDENTITY_PROVIDER=mock` does the same for identity checks.
+Both are for development only.
+
 ## Configuration
 
 Read from the environment (and `.env` in development):
@@ -129,9 +156,9 @@ The dev server sends mail to `127.0.0.1:1025`; mailpit's SMTP port is not
 published, so either run the whole stack in Docker to see emails or point
 `SMTP_HOST` at another server.
 
-Periodic work (expiring adverts, reminders, job alerts) runs in
-`node ace scheduler:work`, or one task at a time with `node ace jobs:expire`
-and `node ace alerts:send`. See [docs/operations.md](docs/operations.md).
+Periodic work (expiring adverts, reminders, job alerts, scoring interviews)
+runs in `node ace scheduler:work`; `jobs:expire`, `alerts:send` and
+`identity:refresh` can also be run one at a time. See [docs/operations.md](docs/operations.md).
 
 ## Testing
 
@@ -162,7 +189,7 @@ app/
   presenters/    what the pages receive
   services/      code that needs the database, mail or files
   validators/    VineJS schemas
-commands/        scheduler:work, jobs:expire, alerts:send
+commands/        scheduler:work, jobs:expire, alerts:send, identity:refresh
 database/        migrations, the demo seeder and its data
 inertia/         React pages, layout and components
 resources/views/ the HTML shell and email templates
@@ -186,7 +213,15 @@ docs/            architecture, routes, data model, operations
   email, backups, demo data
 - [docs/llm.md](docs/llm.md): connecting a language model, and using it from
   the code
+- [docs/interviews.md](docs/interviews.md) and
+  [docs/scorecards.md](docs/scorecards.md): interviews by a model, and the
+  scores it suggests
+- [docs/structured-profile.md](docs/structured-profile.md): skills,
+  experience and education
 - [docs/cv-import.md](docs/cv-import.md): filling in a profile from the CV
+- [docs/matching.md](docs/matching.md): how the match score is worked out
+- [docs/talent-pool.md](docs/talent-pool.md): who finds whom, and what is shown
+- [docs/advert-drafting.md](docs/advert-drafting.md): drafts and remarks
 
 ## Licence
 

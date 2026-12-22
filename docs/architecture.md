@@ -48,8 +48,8 @@ companies. The React app itself is rendered in the browser.
 
 A candidate applies from `/jobs/<ref>/apply`. The application keeps a copy
 of what the employer receives: name, email, phone, headline, skills,
-experience and education as they were, the cover letter, the screening answers and its own copy of the CV
-file. Editing the profile later changes none of it.
+experience and education as they were, the cover letter, the screening
+answers, the work preferences and its own copy of the CV file. Editing the profile later changes none of it.
 
 The stages and the moves between them are in `app/domain/pipeline.ts`.
 `moveApplication` in `app/services/pipeline_service.ts` locks the row,

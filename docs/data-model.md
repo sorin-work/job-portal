@@ -50,12 +50,6 @@ old slug redirects to the current one.
   structured profile, see [structured-profile.md](structured-profile.md).
 - `cv_imports`: suggestions from the CV until the candidate has decided, one
   row per candidate, a week at most. See [cv-import.md](cv-import.md).
-- `screening_questions`: up to ten per advert, `text` or `yes_no`, in
-  `position` order.
-- `applications`: one per candidate and advert (unique on both). A copy of
-  the candidate's name, email, phone and headline, of the structured profile
-  (`profile_snapshot`, JSON with a version), the cover letter and the
-  path of its own CV copy. `status` is one of `new`, `reviewing`,
 - `candidate_preferences`: one row per candidate (`user_id` is the key):
   `open_to_work`, `available_from`, `hours_per_week`, minimum pay (`min_pay`,
   `min_pay_currency`, `min_pay_period`, private unless `share_min_pay`),
@@ -64,9 +58,9 @@ old slug redirects to the current one.
 - `screening_questions`: up to ten per advert, `text` or `yes_no`, in
   `position` order.
 - `applications`: one per candidate and advert (unique on both). A copy of
-  the candidate's name, email, phone and headline, the cover letter, the
-  path of its own CV copy and `preferences` (JSON, never with a private
-  minimum pay). `status` is one of `new`, `reviewing`,
+  the candidate's name, email, phone and headline, of the structured profile
+  (`profile_snapshot`, JSON with a version), the cover letter, the path of its
+  own CV copy and `preferences` (JSON, never with a private minimum pay). `status` is one of `new`, `reviewing`,
   `interview`, `offer`, `hired`, `rejected`, `withdrawn`. `candidate_id`
   becomes null and `anonymised_at` is set when the candidate deletes their
   account.
@@ -163,19 +157,13 @@ reason, quotes}`, null until there is one. `interview_finished_at` is the
 ## Deleting an account
 
 Foreign keys decide most of it: a deleted user's profile, skills, experience,
-education, suggestions from the CV, saved jobs, alerts, tokens, memberships and ratings are deleted with the row (`CASCADE`), while
-adverts, notes, history and audit entries keep their row with a null user
-Foreign keys decide most of it: a deleted user's profile, preferences, saved
-jobs, alerts, tokens, memberships and ratings are deleted with the row
-(`CASCADE`), while adverts, notes, history and audit entries keep their row with a null user
-education, talent pool entry, contact requests, saved jobs, alerts, tokens,
-memberships and ratings are deleted with the row (`CASCADE`), while adverts, notes, history and audit entries keep their row with a null user
-(`SET NULL`). Applications are anonymised by `deleteAccount` in
-`app/services/account_deletion.ts` before the user row goes. It also deletes
-tags that only the skills of this user had.
-`app/services/account_deletion.ts` before the user row goes. Identity
-checks go with the account too, and the provider is asked to delete its
-session.
+education, preferences, suggestions from the CV, talent pool entry, contact
+requests, identity checks, saved jobs, alerts, tokens, memberships and ratings
+are deleted with the row (`CASCADE`), while adverts, notes, history and audit
+entries keep their row with a null user (`SET NULL`).
+
+Applications are anonymised by `deleteAccount` in
 `app/services/account_deletion.ts` before the user row goes; their interviews
-are deleted with everything said in them, scorecards and corrections
-included.
+are deleted with everything said in them, scorecards and corrections included.
+It also deletes tags that only the skills of this user had, and has the
+identity provider delete its sessions.

@@ -3,6 +3,42 @@
 All notable changes to this project. Dates are when a version was tagged
 on my machine; there are no releases on a registry.
 
+## Unreleased
+
+### Candidates
+
+- Skills, experience and education on the profile, copied into applications
+- Suggestions for the profile read from the CV by a language model; nothing
+  is saved without a tick
+- Availability, minimum pay and work preferences; the minimum pay is private
+  unless shared
+- An optional identity check at Stripe
+- A "For you" page with the adverts that fit best
+- A talent pool, off until switched on: companies see no name or contact
+  details until the candidate accepts a request
+- Written interviews led by a language model, with consent first and a way to
+  ask for a person instead
+
+### Employers
+
+- Interview topics per advert, a trial run, the transcript, and a suggested
+  score per topic with quotes from the answers, which the team can correct
+- Required skills and years per advert, a match score with its reasons, and
+  applicants sorted by it
+- Applicants filtered by start date and hours
+- Search in the talent pool and requests to talk
+- Drafts of adverts and remarks on them by a language model; an advert with
+  gaps left in it cannot be published
+
+### Admins
+
+- Connections to language models (OpenAI-compatible or Anthropic), one per
+  purpose, with a test button
+
+### Other
+
+- Rate limits start fresh for every test
+
 ## 0.3.0 (2026-10-30)
 
 ### Candidates
