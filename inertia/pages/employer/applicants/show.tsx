@@ -2,8 +2,17 @@ import { Link, router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card, TextArea, cx } from '~/components/ui'
+import ProfileCopy, { type ProfileCopyData } from '~/components/profile_copy'
+import { ApplicantMatch } from '~/components/match_summary'
 import StatusBadge from '~/components/status_badge'
+import { ApplicantPreferences } from '~/components/work_preferences'
+import InterviewCard, { InterviewTranscript, type Interviews } from '~/components/interview_card'
+import ScorecardCard, { type Scorecard } from '~/components/scorecard'
 import { STAGE_LABELS } from '@domain/pipeline'
+import type { SharedPreferences } from '@domain/availability'
+import type { SalaryPeriod } from '@domain/job_options'
+import { badgeMonth, type IdentityBadge } from '@domain/identity'
+import type { Match } from '@domain/matching'
 
 type Status = keyof typeof STAGE_LABELS
 
@@ -15,11 +24,15 @@ export type ApplicationDetail = {
   phone: string | null
   headline: string | null
   coverLetter: string | null
+  preferences: SharedPreferences | null
   createdAt: string
   withdrawnAt: string | null
   anonymised: boolean
   cv: { name: string; url: string } | null
+  profile: ProfileCopyData | null
+  match: Match
   answers: Array<{ prompt: string; answer: string }>
+  identity: IdentityBadge | null
   moves: Status[]
   history: Array<{ id: number; from: Status | null; to: Status; by: string; at: string }>
   notes: Array<{ id: number; body: string; author: string; mine: boolean; at: string }>
@@ -120,10 +133,12 @@ function Notes(props: { application: ApplicationDetail }) {
 
 type Props = {
   application: ApplicationDetail
-  job: { id: number; title: string }
+  job: { id: number; title: string; salaryPeriod: SalaryPeriod | null; asksIdentity: boolean }
+  interviews: Interviews
+  scorecard: Scorecard | null
 }
 
-export default function ApplicantShow({ application, job }: Props) {
+export default function ApplicantShow({ application, job, interviews, scorecard }: Props) {
   return (
     <AppLayout title={`${application.name}: ${job.title}`} wide>
       <Link
@@ -183,6 +198,15 @@ export default function ApplicantShow({ application, job }: Props) {
               </dl>
             </Card>
           ) : null}
+          {application.profile ? (
+            <Card>
+              <h2 className="mb-1 font-semibold">Profile</h2>
+              <p className="mb-3 text-xs text-slate-500">As it was when they applied.</p>
+              <ProfileCopy profile={application.profile} />
+            </Card>
+          ) : null}
+          <ScorecardCard applicationId={application.id} scorecard={scorecard} />
+          <InterviewTranscript interview={interviews.interview} />
           <Notes application={application} />
         </div>
 
@@ -239,6 +263,17 @@ export default function ApplicantShow({ application, job }: Props) {
               </p>
             </Card>
           ) : null}
+          {application.anonymised ? null : (
+            <Card>
+              <ApplicantMatch match={application.match} />
+            </Card>
+          )}
+          <InterviewCard
+            applicationId={application.id}
+            jobId={job.id}
+            name={application.name}
+            interviews={interviews}
+          />
           <Card>
             <dl className="space-y-2 text-sm">
               {application.headline ? (
@@ -263,6 +298,27 @@ export default function ApplicantShow({ application, job }: Props) {
                   <dd>{application.phone}</dd>
                 </div>
               ) : null}
+              {application.identity ? (
+                <div>
+                  <dt className="text-slate-500">Identity</dt>
+                  <dd>
+                    <span className="font-medium text-green-800">Identity verified</span> in{' '}
+                    {badgeMonth(application.identity)}
+                    {application.identity.name === 'differs' ? (
+                      <span className="block text-slate-600">
+                        The name on the document is not the same as on this application. That is
+                        common, for example after a marriage or with another spelling; ask if it
+                        matters to you.
+                      </span>
+                    ) : null}
+                  </dd>
+                </div>
+              ) : job.asksIdentity && !application.anonymised ? (
+                <div>
+                  <dt className="text-slate-500">Identity</dt>
+                  <dd>Not verified so far. This is optional for candidates.</dd>
+                </div>
+              ) : null}
               <div>
                 <dt className="text-slate-500">Applied</dt>
                 <dd>{new Date(application.createdAt).toLocaleString()}</dd>
@@ -279,6 +335,12 @@ export default function ApplicantShow({ application, job }: Props) {
               ) : null}
             </dl>
           </Card>
+          {application.anonymised ? null : (
+            <ApplicantPreferences
+              preferences={application.preferences}
+              salaryPeriod={job.salaryPeriod}
+            />
+          )}
           <Card>
             <h2 className="mb-3 font-semibold">History</h2>
             <ol className="space-y-2 text-sm">

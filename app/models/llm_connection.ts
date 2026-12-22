@@ -1,0 +1,39 @@
+import { DateTime } from 'luxon'
+import { BaseModel, column } from '@adonisjs/lucid/orm'
+import type { LlmPageKind } from '#domain/llm'
+
+export default class LlmConnection extends BaseModel {
+  @column({ isPrimary: true })
+  declare id: number
+
+  @column()
+  declare name: string
+
+  @column()
+  declare kind: LlmPageKind
+
+  @column()
+  declare baseUrl: string
+
+  @column()
+  declare model: string
+
+  /** Encrypted. Read and written through app/services/llm/connections.ts. */
+  @column({ serializeAs: null })
+  declare apiKey: string | null
+
+  @column()
+  declare timeoutSeconds: number
+
+  @column()
+  declare thinkingTokens: number
+
+  @column()
+  declare enabled: boolean
+
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}

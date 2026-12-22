@@ -1,0 +1,22 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  <p>
+    {{ company }}
+    found your profile in the talent pool and would like to talk to you about
+    <strong>{{ job }}</strong>. We have not told them your name or how to reach you.
+  </p>
+  <p>
+    <a
+      href="{{ url }}"
+      style="display:inline-block;background:#1f5fbf;color:#ffffff;padding:10px 16px;border-radius:6px;text-decoration:none;"
+    >
+      Read it and answer
+    </a>
+  </p>
+  <p style="font-size:13px;color:#475569;">
+    The request ends by itself after
+    {{ days }}
+    days. If you do not want to be found any more,
+    <a href="{{ settingsUrl }}" style="color:#475569;">switch it off</a>.
+  </p>
+@end

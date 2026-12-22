@@ -6,14 +6,23 @@ import { serializeJobCard } from '#presenters/job_presenter'
 import { hasFilters, parseJobSearch } from '#domain/job_search'
 import { jobListMeta, jobMeta } from '#services/page_meta'
 import { searchJobs } from '#services/job_search_service'
+import { identityProvider } from '#services/identity/registry'
 import Tag from '#models/tag'
+import { matchCandidate } from '#services/match_service'
 import db from '@adonisjs/lucid/services/db'
 
 export default class JobsController {
   async index({ inertia, request }: HttpContext) {
     const search = parseJobSearch(request.qs())
     const result = await searchJobs(search)
-    const tag = search.tag ? await Tag.findBy('slug', search.tag) : null
+    // Only a tag of an open advert has a page of its own. Others may be
+    // skills from somebody's profile, which are nobody else's business.
+    const tag = search.tag
+      ? await Tag.query()
+          .withScopes((scopes) => scopes.listed())
+          .where('slug', search.tag)
+          .first()
+      : null
 
     return inertia.render(
       'jobs/index',
@@ -100,9 +109,12 @@ export default class JobsController {
           hidden: job.hiddenAt !== null,
           hiddenReason: job.hiddenReason,
           isOpen: job.isOpen,
+          asksIdentity: job.asksIdentity && identityProvider() !== null,
           expiresAt: job.expiresAt?.toISO() ?? null,
           saved,
           applicationId: application?.id ?? null,
+          skills: job.skills,
+          match: viewer && job.isOpen ? await matchCandidate(job, viewer.id) : null,
           similar: similar.map(serializeJobCard),
           company: {
             name: job.company.name,

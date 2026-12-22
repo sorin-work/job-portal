@@ -1,8 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import db from '@adonisjs/lucid/services/db'
 import Job from '#models/job'
 import { serializeJobCard } from '#presenters/job_presenter'
 import { absoluteUrl } from '#services/links'
+import { listedTags } from '#services/tag_service'
 
 export default class HomeController {
   async show({ inertia }: HttpContext) {
@@ -14,17 +14,7 @@ export default class HomeController {
       .limit(6)
 
     // The tags most used by open adverts, as shortcuts into the search.
-    const tags = await db
-      .from('tags')
-      .join('job_tags', 'job_tags.tag_id', 'tags.id')
-      .join('jobs', 'jobs.id', 'job_tags.job_id')
-      .where('jobs.status', 'published')
-      .where('jobs.expires_at', '>', new Date())
-      .groupBy('tags.id', 'tags.name', 'tags.slug')
-      .select('tags.name', 'tags.slug')
-      .count('* as total')
-      .orderBy('total', 'desc')
-      .limit(12)
+    const tags = await listedTags(12)
 
     const total = await Job.query()
       .withScopes((scopes) => scopes.listed())

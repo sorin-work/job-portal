@@ -5,10 +5,20 @@ import Application from '#models/application'
 import ApplicationAnswer from '#models/application_answer'
 import ApplicationStatusChange from '#models/application_status_change'
 import CandidateProfile from '#models/candidate_profile'
+import CandidatePreference from '#models/candidate_preference'
+import {
+  serializeOwnPreferences,
+  serializeSharedPreferences,
+} from '#presenters/availability_presenter'
+import { toAnswers } from '#validators/work_preferences'
+import { sharedPreferences } from '#domain/availability'
 import { applicationValidator } from '#validators/application'
 import { parseJobRef } from '#domain/job_ref'
 import { checkAnswers } from '#domain/screening'
 import { cleanPdfName } from '#domain/pdf'
+import { makeSnapshot } from '#domain/profile'
+import { loadStructuredProfile } from '#services/profile_service'
+import { serializeProfileCopy } from '#presenters/profile_presenter'
 import { CvRejected, copyCv, deleteCv, storeCv } from '#services/cv_storage'
 import { cvUrl } from '#services/cv_links'
 import { DateTime } from 'luxon'
@@ -17,7 +27,10 @@ import User from '#models/user'
 import NewApplicationNotification from '#mails/new_application_notification'
 import ApplicationReceivedNotification from '#mails/application_received_notification'
 import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notification'
-import { STAGE_LABELS } from '#domain/pipeline'
+import { STAGE_LABELS, isActive } from '#domain/pipeline'
+import { identityOf } from '#services/identity/verification_service'
+import { interviewLinkForCandidate, waitingInterviews } from '#presenters/interview_presenter'
+import { inviteOnApplying } from '#services/interview_service'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -25,12 +38,16 @@ export default class ApplicationsController {
       .where('candidate_id', auth.user!.id)
       .preload('job', (q) => q.preload('company'))
       .orderBy('created_at', 'desc')
+    const interviews = await waitingInterviews(
+      applications.filter((row) => isActive(row.status)).map((row) => row.id)
+    )
 
     return inertia.render('candidate/applications', {
       applications: applications.map((application) => ({
         id: application.id,
         status: application.status,
         createdAt: application.createdAt.toISO(),
+        interviewId: interviews.get(application.id) ?? null,
         job: {
           title: application.job.title,
           path: application.job.path,
@@ -61,9 +78,11 @@ export default class ApplicationsController {
         statusLabel: STAGE_LABELS[application.status],
         createdAt: application.createdAt.toISO(),
         coverLetter: application.coverLetter,
+        preferences: serializeSharedPreferences(application.preferences),
         cv: application.cvPath
           ? { name: application.cvName ?? 'cv.pdf', url: cvUrl('application', application.id) }
           : null,
+        profile: serializeProfileCopy(application),
         answers: application.answers
           .sort((a, b) => a.question.position - b.question.position)
           .map((answer) => ({ prompt: answer.question.prompt, answer: answer.answer })),
@@ -83,6 +102,7 @@ export default class ApplicationsController {
           company: application.job.company.name,
         },
       },
+      interview: await interviewLinkForCandidate(application),
     })
   }
 
@@ -151,12 +171,19 @@ export default class ApplicationsController {
     }
 
     const profile = await CandidateProfile.find(auth.user!.id)
+    const identity = await identityOf(auth.user!.id)
     return inertia.render('jobs/apply', {
       job: {
         id: job.id,
         title: job.title,
         path: job.path,
         company: job.company.name,
+        salary: {
+          min: job.salaryMin,
+          max: job.salaryMax,
+          currency: job.salaryCurrency,
+          period: job.salaryPeriod,
+        },
         questions: job.questions.map((q) => ({
           id: q.id,
           prompt: q.prompt,
@@ -164,10 +191,12 @@ export default class ApplicationsController {
           required: q.required,
         })),
       },
+      identity: identity ? { asked: job.asksIdentity, verified: identity.badge !== null } : null,
       profileComplete: !!(profile?.headline && profile?.phone),
       profileCv: profile?.cvPath
         ? { name: profile.cvName, url: cvUrl('profile', auth.user!.id) }
         : null,
+      preferences: serializeOwnPreferences(await CandidatePreference.find(auth.user!.id)).answers,
     })
   }
 
@@ -236,9 +265,12 @@ export default class ApplicationsController {
             candidateEmail: user.email,
             candidatePhone: profile?.phone ?? null,
             candidateHeadline: profile?.headline ?? null,
+            profileSnapshot: makeSnapshot(await loadStructuredProfile(user.id, trx)),
             coverLetter: data.coverLetter ?? null,
             cvPath: cv.key,
             cvName: cv.name,
+            // What was in the form, never the profile: only that is confirmed.
+            preferences: data.preferences ? sharedPreferences(toAnswers(data.preferences)) : null,
             status: 'new',
           },
           { client: trx }
@@ -294,7 +326,13 @@ export default class ApplicationsController {
       })
     )
 
-    session.flash('success', `Your application to ${job.company.name} is sent.`)
+    const invited = await inviteOnApplying(await Application.findOrFail(applicationId))
+    session.flash(
+      'success',
+      invited
+        ? `Your application to ${job.company.name} is sent. Next comes a written interview: the invitation is in your email and on the application.`
+        : `Your application to ${job.company.name} is sent.`
+    )
     return response.redirect('/applications')
   }
 

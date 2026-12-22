@@ -426,11 +426,13 @@ export const demoApplications: DemoApplication[] = [
 ]
 
 /**
- * A tiny valid PDF, so demo applications have a CV to download.
+ * A tiny valid PDF, so demo applications have a CV to download. The first
+ * line is the name; the text has to be plain ASCII.
  */
-export function demoCvPdf(name: string) {
-  const text = `CV of ${name}`.replace(/[()\\]/g, '')
-  const stream = `BT /F1 18 Tf 72 720 Td (${text}) Tj ET`
+export function demoCvPdf([name, ...lines]: string[]) {
+  const show = (text: string) => `(${text.replace(/[()\\]/g, '\\$&')}) Tj`
+  const rest = lines.map((line) => `0 -16 Td ${show(line)}`).join(' ')
+  const stream = `BT /F1 18 Tf 72 720 Td ${show(name)} /F1 10 Tf ${rest} ET`
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',

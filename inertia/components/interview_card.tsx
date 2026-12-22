@@ -1,0 +1,163 @@
+import { Link, router } from '@inertiajs/react'
+import { useState } from 'react'
+import { Button, Card } from '~/components/ui'
+import { INTERVIEW_ENDS, type InterviewEnd, type InterviewStatus } from '@domain/interview'
+
+type Interview = {
+  status: InterviewStatus
+  endReason: InterviewEnd | null
+  expired: boolean
+  invitedAt: string
+  invitedByItself: boolean
+  expiresAt: string
+  startedAt: string | null
+  finishedAt: string | null
+  personRequestedAt: string | null
+  minutesUsed: number
+  minutes: number | null
+  model: string | null
+  answers: number
+  topics: Array<{
+    title: string
+    lookFor: string | null
+    exchanges: Array<{ question: string; answer: string | null; followUp: boolean }>
+  }> | null
+}
+
+export type Interviews = {
+  offer: { available: boolean; enabled: boolean; canInvite: boolean }
+  interview: Interview | null
+}
+
+const date = (value: string) => new Date(value).toLocaleDateString()
+const time = (value: string) => new Date(value).toLocaleString()
+
+function describe(interview: Interview): string {
+  switch (interview.status) {
+    case 'invited':
+      return interview.expired
+        ? `The invitation ran out on ${date(interview.expiresAt)} without an answer.`
+        : `Invited${interview.invitedByItself ? ' when they applied' : ''} on ${date(interview.invitedAt)}. Can start until ${date(interview.expiresAt)}.`
+    case 'active':
+      return `Started on ${time(interview.startedAt!)}. You can read the answers when it is over.`
+    case 'finished':
+      return `Finished on ${time(interview.finishedAt!)}. ${INTERVIEW_ENDS[interview.endReason ?? 'complete']}`
+    case 'person':
+      return `Would rather talk to a person (${date(interview.personRequestedAt!)}). Please get in touch with them.`
+  }
+}
+
+/** The state of the interview and the button to invite, next to the application. */
+export default function InterviewCard(props: {
+  applicationId: number
+  jobId: number
+  name: string
+  interviews: Interviews
+}) {
+  const { interview, offer } = props.interviews
+  const [inviting, setInviting] = useState(false)
+  if (!interview && !offer.available) return null
+
+  const continues = interview?.status === 'finished'
+  return (
+    <Card>
+      <h2 className="mb-2 font-semibold">Written interview</h2>
+      {interview ? (
+        <>
+          <p className="text-sm text-slate-700">{describe(interview)}</p>
+          {interview.startedAt ? (
+            <p className="mt-1 text-xs text-slate-500">
+              {interview.answers} answers
+              {interview.minutes
+                ? `, ${interview.minutesUsed} of ${interview.minutes} minutes`
+                : ''}
+              {interview.model ? `, asked by ${interview.model}` : ''}
+            </p>
+          ) : null}
+        </>
+      ) : offer.enabled ? (
+        <p className="text-sm text-slate-600">
+          An AI model asks about your topics. Inviting does not move the application.
+        </p>
+      ) : (
+        <p className="text-sm text-slate-600">
+          An AI model can ask about topics you choose.{' '}
+          <Link
+            href={`/employer/jobs/${props.jobId}/interview`}
+            className="text-brand-700 underline"
+          >
+            Set up the interview
+          </Link>
+        </p>
+      )}
+      {offer.canInvite ? (
+        <Button
+          type="button"
+          variant="secondary"
+          className="mt-3"
+          disabled={inviting}
+          onClick={() => {
+            const question = continues
+              ? `Let ${props.name} continue the interview, with a new clock? They get an email.`
+              : null
+            if (question && !confirm(question)) return
+            router.post(
+              `/employer/applications/${props.applicationId}/interview`,
+              {},
+              {
+                preserveScroll: true,
+                onStart: () => setInviting(true),
+                onFinish: () => setInviting(false),
+              }
+            )
+          }}
+        >
+          {continues ? 'Let them continue' : interview ? 'Invite again' : 'Invite to interview'}
+        </Button>
+      ) : null}
+    </Card>
+  )
+}
+
+/** Questions and answers by topic, once the interview is over. */
+export function InterviewTranscript({ interview }: { interview: Interview | null }) {
+  if (!interview?.topics || !interview.startedAt) return null
+  return (
+    <Card>
+      <h2 className="mb-1 font-semibold">Interview</h2>
+      <p className="mb-4 text-xs text-slate-500">
+        The questions were written by an AI model. Only your company and the candidate can read
+        this.
+      </p>
+      <div className="space-y-6">
+        {interview.topics.map((topic, index) => (
+          <section key={index}>
+            <h3 className="text-sm font-semibold text-slate-900">
+              {index + 1}. {topic.title}
+            </h3>
+            {topic.lookFor ? (
+              <p className="text-xs text-slate-500">A good answer shows: {topic.lookFor}</p>
+            ) : null}
+            {topic.exchanges.length === 0 ? (
+              <p className="mt-2 text-sm text-slate-500">Not reached.</p>
+            ) : (
+              <dl className="mt-2 space-y-3 text-sm">
+                {topic.exchanges.map((exchange, place) => (
+                  <div key={place} className="border-l-2 border-slate-200 pl-3">
+                    <dt className="whitespace-pre-line text-slate-600">
+                      {exchange.followUp ? 'Follow-up: ' : ''}
+                      {exchange.question}
+                    </dt>
+                    <dd className="mt-1 break-words whitespace-pre-line text-slate-900">
+                      {exchange.answer ?? <em className="text-slate-500">No answer.</em>}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </section>
+        ))}
+      </div>
+    </Card>
+  )
+}

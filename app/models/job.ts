@@ -13,6 +13,7 @@ import type {
   Seniority,
 } from '#domain/job_options'
 import { formatSalary } from '#domain/salary'
+import type { JobSkill } from '#domain/matching'
 
 export default class Job extends BaseModel {
   @column({ isPrimary: true })
@@ -69,6 +70,10 @@ export default class Job extends BaseModel {
   @column()
   declare advertDays: number
 
+  /** Applicants are invited to have their identity checked; never required. */
+  @column()
+  declare asksIdentity: boolean
+
   @column.dateTime()
   declare publishedAt: DateTime | null
 
@@ -102,7 +107,7 @@ export default class Job extends BaseModel {
   @belongsTo(() => User, { foreignKey: 'createdById' })
   declare createdBy: BelongsTo<typeof User>
 
-  @manyToMany(() => Tag, { pivotTable: 'job_tags' })
+  @manyToMany(() => Tag, { pivotTable: 'job_tags', pivotColumns: ['required', 'min_years'] })
   declare tags: ManyToMany<typeof Tag>
 
   @hasMany(() => ScreeningQuestion, { onQuery: (query) => query.orderBy('position', 'asc') })
@@ -135,6 +140,21 @@ export default class Job extends BaseModel {
    */
   get path() {
     return `/jobs/${this.id}-${this.slug}`
+  }
+
+  /**
+   * The tags with what the advert asks of each, the required ones first.
+   * Needs the tags loaded.
+   */
+  get skills(): JobSkill[] {
+    return this.tags
+      .map((tag) => ({
+        slug: tag.slug,
+        name: tag.name,
+        required: tag.$extras.pivot_required as boolean,
+        minYears: tag.$extras.pivot_min_years as number | null,
+      }))
+      .sort((a, b) => Number(b.required) - Number(a.required) || a.name.localeCompare(b.name))
   }
 
   get salaryText() {

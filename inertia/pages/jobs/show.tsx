@@ -2,6 +2,9 @@ import { Link, router, useForm, usePage } from '@inertiajs/react'
 import type { PageProps } from '~/types'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card, Field, Select, TextArea } from '~/components/ui'
+import { YourMatch } from '~/components/match_summary'
+import SkillList from '~/components/skill_list'
+import type { JobSkill, Match } from '@domain/matching'
 import { REPORT_REASONS } from '@domain/reports'
 import { useState, type FormEvent } from 'react'
 import JobCard, { jobFacts, postedAgo, type JobCardData } from '~/components/job_card'
@@ -13,9 +16,13 @@ type Props = {
     hidden: boolean
     hiddenReason: string | null
     isOpen: boolean
+    asksIdentity: boolean
     expiresAt: string | null
     saved: boolean
     applicationId: number | null
+    skills: JobSkill[]
+    /** Only for a candidate, and only about themselves. */
+    match: Match | null
     similar: JobCardData[]
     company: JobCardData['company'] & {
       website: string | null
@@ -124,15 +131,7 @@ export default function JobShow({ job }: Props) {
             dangerouslySetInnerHTML={{ __html: job.descriptionHtml }}
           />
 
-          {job.tags.length > 0 ? (
-            <ul className="mt-6 flex flex-wrap gap-1.5">
-              {job.tags.map((tag) => (
-                <li key={tag} className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
-                  {tag}
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <SkillList skills={job.skills} />
 
           {job.similar.length > 0 ? (
             <section className="mt-10">
@@ -165,6 +164,12 @@ export default function JobShow({ job }: Props) {
                 </Link>
               )
             ) : null}
+            {job.asksIdentity && job.isOpen ? (
+              <p className="mb-3 text-sm text-slate-600">
+                {job.company.name} would like applicants to have their identity verified. You can
+                apply without it.
+              </p>
+            ) : null}
             {user?.role === 'candidate' && job.isOpen ? (
               <button
                 type="button"
@@ -186,6 +191,12 @@ export default function JobShow({ job }: Props) {
               </p>
             ) : null}
           </Card>
+          {/* Without tags there is nothing the candidate could do about it. */}
+          {job.match && job.skills.length > 0 ? (
+            <Card>
+              <YourMatch match={job.match} />
+            </Card>
+          ) : null}
           <Card>
             <h2 className="font-semibold">
               <Link href={`/companies/${job.company.slug}`} className="hover:underline">

@@ -5,6 +5,10 @@ import DemoSeeder from '#database/seeders/demo_seeder'
 import User from '#models/user'
 import Job from '#models/job'
 import Application from '#models/application'
+import Interview from '#models/interview'
+import InterviewScorecard from '#models/interview_scorecard'
+import { findQuote } from '#domain/quotes'
+import { interviewTranscript } from '#services/interview_service'
 
 test.group('Demo seeder', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
@@ -23,6 +27,28 @@ test.group('Demo seeder', (group) => {
     assert.isTrue(applications.some((a) => a.anonymisedAt !== null))
     for (const email of ['candidate@example.com', 'employer@example.com', 'admin@example.com']) {
       assert.isNotNull(await User.findBy('email', email))
+    }
+    const interviews = await Interview.query().orderBy('status')
+    assert.deepEqual(
+      interviews.map((interview) => interview.status),
+      ['finished', 'invited']
+    )
+    const transcript = await interviewTranscript(interviews[0].id)
+    assert.isAbove(transcript!.exchanges.length, 3)
+
+    // Its scorecard is one the app could have made itself.
+    const card = await InterviewScorecard.query().preload('corrections').firstOrFail()
+    assert.deepEqual(
+      card.topics!.map((topic) => topic.title),
+      transcript!.topics.map((topic) => topic.title)
+    )
+    assert.lengthOf(card.corrections, 1)
+    assert.isTrue(card.topics!.some((topic) => topic.score === null))
+    for (const [index, topic] of card.topics!.entries()) {
+      const answers = transcript!.exchanges.filter((exchange) => exchange.topic === index)
+      for (const quote of topic.quotes) {
+        assert.isTrue(answers.some(({ answer }) => findQuote(quote, answer!) !== null))
+      }
     }
   })
 })

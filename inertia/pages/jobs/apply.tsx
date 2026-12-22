@@ -2,26 +2,47 @@ import { Link, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Button, Card, Field, TextArea } from '~/components/ui'
+import {
+  ApplicationPreferences,
+  applicationPreferencesPayload,
+  preferencesForm,
+  type PreferencesForm,
+} from '~/components/work_preferences'
+import type { PreferenceAnswers } from '@domain/availability'
+import type { SalaryRange } from '@domain/salary'
 
 type Question = { id: number; prompt: string; kind: 'text' | 'yes_no'; required: boolean }
 
 type Props = {
-  job: { id: number; title: string; path: string; company: string; questions: Question[] }
+  job: {
+    id: number
+    title: string
+    path: string
+    company: string
+    salary: SalaryRange
+    questions: Question[]
+  }
   profileCv: { name: string; url: string } | null
   profileComplete: boolean
+  preferences: PreferenceAnswers | null
+  // Null while identity checks are switched off.
+  identity: { asked: boolean; verified: boolean } | null
 }
 
-export default function Apply({ job, profileCv, profileComplete }: Props) {
+export default function Apply(props: Props) {
+  const { job, profileCv, profileComplete, preferences, identity } = props
   const form = useForm<{
     coverLetter: string
     useProfileCv: boolean
     cv: File | null
     answers: Record<string, string>
+    preferences: PreferencesForm
   }>({
     coverLetter: '',
     useProfileCv: !!profileCv,
     cv: null,
     answers: {},
+    preferences: preferencesForm(preferences),
   })
   const errors = form.errors as Record<string, string>
 
@@ -32,6 +53,7 @@ export default function Apply({ job, profileCv, profileComplete }: Props) {
       useProfileCv: data.cv ? false : data.useProfileCv,
       ...(data.cv ? { cv: data.cv } : {}),
       answers: data.answers,
+      preferences: applicationPreferencesPayload(data.preferences),
     }))
     form.post(`${job.path}/apply`, { forceFormData: true })
   }
@@ -56,6 +78,16 @@ export default function Apply({ job, profileCv, profileComplete }: Props) {
           . Yours has none yet; you can still apply without them.
         </p>
       )}
+      {identity?.asked && !identity.verified ? (
+        <p className="mb-4 rounded-md bg-slate-100 px-4 py-3 text-sm text-slate-800">
+          {job.company} would like applicants to have their identity verified. You can do that on
+          your{' '}
+          <Link href="/profile" className="underline">
+            profile
+          </Link>
+          , before or after you apply. It is not required.
+        </p>
+      ) : null}
       <form onSubmit={submit} className="space-y-6">
         <Card className="space-y-3">
           <h2 className="font-semibold">CV</h2>
@@ -146,9 +178,21 @@ export default function Apply({ job, profileCv, profileComplete }: Props) {
           </Card>
         ) : null}
 
+        <ApplicationPreferences
+          company={job.company}
+          salary={job.salary}
+          value={form.data.preferences}
+          errors={errors}
+          onChange={(value) => form.setData('preferences', value)}
+        />
+
         <p className="text-xs text-slate-500">
-          {job.company} sees your name, email, phone, headline, CV, cover letter and answers. You
-          can withdraw the application later.
+          {job.company} sees your name, email, phone, headline, CV, cover letter, answers, the
+          preferences above, and the skills, experience and education from your profile as they are
+          now. You can withdraw the application later.
+          {identity
+            ? ' They also see if your identity is verified, but not if a check failed.'
+            : null}
         </p>
         <Button disabled={form.processing}>Send application</Button>
       </form>

@@ -7,6 +7,8 @@ import ApplicationAnswer from '#models/application_answer'
 import ApplicationStatusChange from '#models/application_status_change'
 import ApplicationNote from '#models/application_note'
 import ApplicationRating from '#models/application_rating'
+import type { ProfileSnapshot } from '#domain/profile'
+import type { SharedPreferences } from '#domain/availability'
 
 export type ApplicationStatus =
   'new' | 'reviewing' | 'interview' | 'offer' | 'hired' | 'rejected' | 'withdrawn'
@@ -33,6 +35,16 @@ export default class Application extends BaseModel {
   @column()
   declare candidateHeadline: string | null
 
+  /**
+   * Skills, experience and education when applying. Null on applications
+   * older than the column; read it through readSnapshot.
+   */
+  @column({
+    serializeAs: null,
+    prepare: (value: ProfileSnapshot | null | undefined) => (value ? JSON.stringify(value) : value),
+  })
+  declare profileSnapshot: ProfileSnapshot | null
+
   @column()
   declare coverLetter: string | null
 
@@ -41,6 +53,10 @@ export default class Application extends BaseModel {
 
   @column()
   declare cvName: string | null
+
+  // Without a private minimum pay: that is dropped before saving.
+  @column()
+  declare preferences: SharedPreferences | null
 
   @column()
   declare status: ApplicationStatus

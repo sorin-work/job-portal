@@ -1,7 +1,10 @@
 import { Link, router } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
 import { Button, Card } from '~/components/ui'
+import ProfileCopy, { type ProfileCopyData } from '~/components/profile_copy'
 import StatusBadge from '~/components/status_badge'
+import { PreferenceList } from '~/components/work_preferences'
+import type { SharedPreferences } from '@domain/availability'
 
 type Props = {
   application: {
@@ -10,15 +13,45 @@ type Props = {
     statusLabel: string
     createdAt: string
     coverLetter: string | null
+    preferences: SharedPreferences | null
     cv: { name: string; url: string } | null
+    profile: ProfileCopyData | null
     answers: Array<{ prompt: string; answer: string }>
     history: Array<{ id: number; label: string; at: string }>
     canWithdraw: boolean
     job: { title: string; path: string; company: string }
   }
+  interview: {
+    id: number
+    status: 'invited' | 'active' | 'finished' | 'person'
+    expired: boolean
+    expiresAt: string
+  } | null
 }
 
-export default function CandidateApplication({ application }: Props) {
+function InterviewNote(props: { interview: NonNullable<Props['interview']>; closed: boolean }) {
+  const { id, status, expired, expiresAt } = props.interview
+  const open = !props.closed && !expired && (status === 'invited' || status === 'active')
+  const text = {
+    invited: expired
+      ? 'The invitation to the written interview has run out.'
+      : `You are invited to a written interview. You can take it at any hour until ${new Date(expiresAt).toLocaleDateString()}.`,
+    active: 'You have started the interview. You can go on where you stopped.',
+    finished: 'You have taken the written interview.',
+    person: 'You asked to talk to a person instead of the written interview.',
+  }[status]
+  return (
+    <Card>
+      <h2 className="mb-2 font-semibold">Interview</h2>
+      <p className="mb-3 text-sm text-slate-600">{text}</p>
+      <Link href={`/interviews/${id}`} className="text-sm font-medium text-brand-700 underline">
+        {open ? 'Open the interview' : 'See the interview'}
+      </Link>
+    </Card>
+  )
+}
+
+export default function CandidateApplication({ application, interview }: Props) {
   return (
     <AppLayout title={`Application: ${application.job.title}`}>
       <Link href="/applications" className="text-sm text-brand-700 hover:underline">
@@ -63,9 +96,26 @@ export default function CandidateApplication({ application }: Props) {
                 ))}
               </dl>
             ) : null}
+            {application.preferences ? (
+              <div className="mt-4">
+                <PreferenceList preferences={application.preferences} />
+              </div>
+            ) : null}
           </Card>
+          {application.profile ? (
+            <Card>
+              <h2 className="mb-1 font-semibold">Your profile when you applied</h2>
+              <p className="mb-3 text-xs text-slate-500">
+                The employer keeps seeing this copy if you change your profile.
+              </p>
+              <ProfileCopy profile={application.profile} />
+            </Card>
+          ) : null}
         </div>
         <aside className="space-y-6">
+          {interview ? (
+            <InterviewNote interview={interview} closed={!application.canWithdraw} />
+          ) : null}
           <Card>
             <h2 className="mb-3 font-semibold">Progress</h2>
             <ol className="space-y-2 text-sm">

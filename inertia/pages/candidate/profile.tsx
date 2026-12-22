@@ -1,14 +1,46 @@
-import { router, useForm } from '@inertiajs/react'
+import { Link, router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import CvImportStart from '~/components/cv_import_start'
+import ProfileSections from '~/components/profile_sections'
 import { Button, Card, Field, TextArea, TextInput } from '~/components/ui'
+import type { StructuredProfile } from '@domain/profile'
+import { WorkPreferencesForm } from '~/components/work_preferences'
+import type { PreferenceAnswers } from '@domain/availability'
+import IdentityCard, { type Identity } from '~/components/identity_card'
 
 type Props = {
   profile: { fullName: string; headline: string; location: string; phone: string; summary: string }
   cv: { name: string; size: number; uploadedAt: string | null; url: string } | null
+  cvImport: { available: boolean; status: 'reading' | 'asking' | 'ready' | 'failed' | null }
+  structured: StructuredProfile
+  skillSuggestions: string[]
+  preferences: { openToWork: boolean; answers: PreferenceAnswers | null }
+  identity: Identity | null
+  inTalentPool: boolean
 }
 
-function CvCard(props: { cv: Props['cv'] }) {
+function CvImportBox({ available, status }: Props['cvImport']) {
+  const waiting = status === 'ready'
+  const running = status === 'reading' || status === 'asking'
+  if (!available && !waiting) return null
+  return (
+    <div className="mb-6 rounded-md border border-brand-100 bg-brand-50 p-4 text-sm text-slate-800">
+      {waiting || running ? (
+        <p>
+          {waiting ? 'Suggestions from your CV are waiting for you. ' : 'Your CV is being read. '}
+          <Link href="/profile/cv-import" className="font-medium text-brand-700 underline">
+            {waiting ? 'Look at them' : 'See how far it is'}
+          </Link>
+        </p>
+      ) : (
+        <CvImportStart label="Fill in my profile from this CV" />
+      )}
+    </div>
+  )
+}
+
+function CvCard(props: { cv: Props['cv']; cvImport: Props['cvImport'] }) {
   const upload = useForm<{ cv: File | null }>({ cv: null })
 
   function submit(event: FormEvent) {
@@ -49,6 +81,7 @@ function CvCard(props: { cv: Props['cv'] }) {
           No CV yet. You can also upload one when you apply.
         </p>
       )}
+      {props.cv ? <CvImportBox {...props.cvImport} /> : null}
       <form onSubmit={submit} className="space-y-3">
         <Field
           label={props.cv ? 'Replace with another file' : 'Upload a CV'}
@@ -92,7 +125,12 @@ export default function ProfilePage(props: Props) {
     <AppLayout title="Your profile">
       <h1 className="mb-2 text-2xl font-semibold">Your profile</h1>
       <p className="mb-6 text-sm text-slate-600">
-        Employers see this when you apply, and only then. It is not public.
+        {props.inTalentPool
+          ? 'Employers see this when you apply. You are also in the talent pool, where companies see parts of it without your name. '
+          : 'Employers see this when you apply, and only then. Companies cannot find you by it unless you let them. '}
+        <Link href="/profile/visibility" className="text-brand-700 underline">
+          {props.inTalentPool ? 'What they see, and how to stop it' : 'Let companies find you'}
+        </Link>
       </p>
       <Card>
         <form onSubmit={submit} className="space-y-4">
@@ -144,7 +182,10 @@ export default function ProfilePage(props: Props) {
           <Button disabled={form.processing}>Save profile</Button>
         </form>
       </Card>
-      <CvCard cv={props.cv} />
+      <CvCard cv={props.cv} cvImport={props.cvImport} />
+      <ProfileSections profile={props.structured} suggestions={props.skillSuggestions} />
+      <WorkPreferencesForm preferences={props.preferences} />
+      <IdentityCard identity={props.identity} />
     </AppLayout>
   )
 }

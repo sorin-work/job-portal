@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import type { ReactNode } from 'react'
 import {
   EMPLOYMENT_TYPES,
   REMOTE_POLICIES,
@@ -7,7 +8,7 @@ import {
   type RemotePolicy,
   type Seniority,
 } from '@domain/job_options'
-import { slugify } from '@domain/slug'
+import { tagSlug } from '@domain/slug'
 
 export type JobCardData = {
   id: number
@@ -43,7 +44,7 @@ export function postedAgo(iso: string | null) {
   return new Date(iso).toLocaleDateString()
 }
 
-export default function JobCard(props: { job: JobCardData }) {
+export default function JobCard(props: { job: JobCardData; children?: ReactNode }) {
   const { job } = props
   return (
     <article className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm hover:border-brand-600">
@@ -74,7 +75,7 @@ export default function JobCard(props: { job: JobCardData }) {
           {job.tags.map((tag) => (
             <li key={tag}>
               <Link
-                href={`/jobs?tag=${slugify(tag, 40)}`}
+                href={`/jobs?tag=${tagSlug(tag)}`}
                 className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-200"
               >
                 {tag}
@@ -82,6 +83,9 @@ export default function JobCard(props: { job: JobCardData }) {
             </li>
           ))}
         </ul>
+      ) : null}
+      {props.children ? (
+        <div className="mt-3 border-t border-slate-100 pt-3">{props.children}</div>
       ) : null}
     </article>
   )

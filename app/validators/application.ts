@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { applicationPreferences, preferenceMessages } from '#validators/work_preferences'
 
 /**
  * Answers are checked by checkAnswers against the advert's questions: the
@@ -10,5 +11,7 @@ export const applicationValidator = vine.compile(
     coverLetter: vine.string().trim().maxLength(5000).optional(),
     useProfileCv: vine.boolean().optional(),
     cv: vine.file({ size: '5mb', extnames: ['pdf'] }).optional(),
+    preferences: applicationPreferences().optional(),
   })
 )
+applicationValidator.messagesProvider = preferenceMessages

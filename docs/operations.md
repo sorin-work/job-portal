@@ -22,15 +22,28 @@ database and the uploaded CVs.
 1. `jobs:expire`: published adverts past `expires_at` become `expired`.
    Search hides them by date already, so a late run only delays the status
    change on the employer side.
-2. `alerts:send`: every alert that is due (a day or a week after its last
+2. Companies are reminded of adverts that end soon.
+3. Written interviews that nobody finished are closed once their time is up,
+   and the team gets an email. Opening one does the same.
+4. Contact requests that nobody answered in 14 days become `ended`. The pages
+   go by the date already.
+5. `alerts:send`: every alert that is due (a day or a week after its last
    run, with an hour of slack) gets an email with up to 20 new matching
    adverts. Alerts with nothing new send nothing but still move their window.
+6. `identity:refresh`, when identity checks are on: asks the provider about
+   checks without a result and has it delete the sessions of deleted
+   accounts. See [identity.md](identity.md).
+7. Suggestions read from CVs that nobody decided on for a week are deleted.
+8. Finished interviews get their [scorecard](scorecards.md), if there is a
+   model for it. This comes last because a model can take minutes per
+   interview; a round starts no new one after ten minutes.
 
-Both commands can also be run by hand, for example from cron:
+The three with a name can also be run by hand, for example from cron:
 
 ```bash
 docker compose exec app node ace jobs:expire
 docker compose exec app node ace alerts:send
+docker compose exec app node ace identity:refresh
 ```
 
 Running two schedulers at once does no damage, but the alert loop is not

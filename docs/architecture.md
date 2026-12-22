@@ -47,9 +47,9 @@ companies. The React app itself is rendered in the browser.
 ## Applications
 
 A candidate applies from `/jobs/<ref>/apply`. The application keeps a copy
-of what the employer receives: name, email, phone and headline as they
-were, the cover letter, the screening answers and its own copy of the CV
-file. Editing the profile later changes none of it.
+of what the employer receives: name, email, phone, headline, skills,
+experience and education as they were, the cover letter, the screening
+answers, the work preferences and its own copy of the CV file. Editing the profile later changes none of it.
 
 The stages and the moves between them are in `app/domain/pipeline.ts`.
 `moveApplication` in `app/services/pipeline_service.ts` locks the row,
@@ -63,7 +63,7 @@ CVs are stored under `STORAGE_PATH` (`./storage` by default, a volume in
 Docker) with names the app makes up. The only way to read one is
 `/files/cv/<kind>/<id>`, which needs a signed link that is valid for ten
 minutes and a signed-in user who may see the file: the candidate, or a
-member of the company the application went to.
+member of the company the application or the shared contact went to.
 
 ## Rate limits
 
@@ -76,6 +76,14 @@ member of the company the application went to.
 | Reset and resend emails | 5 an hour                   | IP           |
 | Applying                | 20 a day                    | account      |
 | Reporting an advert     | 10 an hour                  | account      |
+| Identity check, start   | 5 a day                     | account      |
+| Identity check, result  | 30 an hour                  | account      |
+| Drafts and checks by AI | 20 an hour                  | company      |
+| Interview questions     | 60 requests in 10 minutes   | account      |
+| Trial runs              | 100 questions an hour       | account      |
+| Reading a CV            | 10 a day                    | account      |
+| Opening talent profiles | 200 a day                   | company      |
+| Scoring an interview    | 30 an hour                  | account      |
 
 Inertia form posts that hit a limit go back to the form with the message;
 other requests get a plain 429 with `Retry-After`.
@@ -84,7 +92,8 @@ other requests get a plain 429 with `Retry-After`.
 
 - **CSRF**: shield checks a token on every POST, PUT and DELETE. Inertia
   sends it from the `XSRF-TOKEN` cookie; the small `postJson` helper does
-  the same.
+  the same. The one exception is `/webhooks/identity/:provider`, which
+  checks the provider's signature over the raw body instead.
 - **Cookies**: the session cookie is `HttpOnly`, `SameSite=Lax` and
   `Secure` in production (`COOKIE_SECURE=false` only for plain http such as
   the local compose setup).
@@ -99,7 +108,24 @@ other requests get a plain 429 with `Retry-After`.
 - **Markdown**: descriptions are rendered and sanitised on save; the page
   shows the stored HTML only.
 - **Uploads**: PDF only, 5 MB, checked by the first bytes, stored under
-  names the app makes up, served as attachments behind signed links.
+  names the app makes up, served as attachments behind signed links. They
+  are parsed only in a process of its own with limits on time and memory, see
+  [cv-import.md](cv-import.md).
+
+## Language models
+
+`completeText` and `completeJson` in `app/services/llm` are the only way to
+ask a model. Which one answers is set per purpose on `/admin/llm`; features
+check `llmAvailable(purpose)` and hide themselves without one. The rules for
+prompts, errors and tests are in [llm.md](llm.md).
+
+## Interviews
+
+The turn logic is pure and in `app/domain/interview.ts`; the model only
+writes questions and says whether an answer was vague. An answer is stored in
+one request and the next question asked for in another, without a lock or a
+transaction while the model works. See [interviews.md](interviews.md), and
+[scorecards.md](scorecards.md) for what a model may suggest about the answers.
 
 ## Audit log
 

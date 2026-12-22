@@ -10,8 +10,13 @@ import { jobValidator } from '#validators/job'
 import { renderMarkdown } from '#domain/markdown'
 import { slugify } from '#domain/slug'
 import { canDo, type JobAction } from '#domain/job_lifecycle'
+import { copiedTags, tagsWithRequirements } from '#services/match_service'
 import { serializeForForm, serializeForList } from '#presenters/employer_job_presenter'
+import { identityProvider } from '#services/identity/registry'
+import { copyGuide } from '#services/interview_service'
 import { ADVERT_DAYS, JOB_STATUSES, type JobStatus } from '#domain/job_options'
+import { gapsInAdvert, gapsMessage, newGaps, type AdvertText } from '#domain/advert_gaps'
+import { llmAvailable } from '#services/llm/index'
 
 export default class JobsController {
   async index({ inertia, company, request }: HttpContext) {
@@ -45,8 +50,12 @@ export default class JobsController {
     })
   }
 
-  async create({ inertia }: HttpContext) {
-    return inertia.render('employer/jobs/form', { job: null })
+  async create(ctx: HttpContext) {
+    return ctx.inertia.render('employer/jobs/form', {
+      job: null,
+      identityChecks: identityProvider() !== null,
+      canDraft: await this.canDraft(ctx),
+    })
   }
 
   async store(ctx: HttpContext) {
@@ -71,8 +80,8 @@ export default class JobsController {
         },
         { client: trx }
       )
-      const tags = await Tag.findOrCreateMany(data.tags ?? [], trx)
-      await created.related('tags').sync(tags.map((tag) => tag.id))
+      const tags = await Tag.findOrCreateMany(data.tags ?? [], trx, { forAdvert: true })
+      await created.related('tags').sync(tagsWithRequirements(tags, data.requirements))
       created.tagsText = tags.map((tag) => tag.name).join(' ')
       await created.save()
       await this.saveQuestions(created, data.questions ?? [], trx)
@@ -88,11 +97,17 @@ export default class JobsController {
     return response.redirect(`/employer/jobs/${job.id}/edit`)
   }
 
-  async edit({ inertia, params, company }: HttpContext) {
+  async edit(ctx: HttpContext) {
+    const { inertia, params, company } = ctx
     const job = await this.findJob(company.id, params.id)
     await job.load('tags')
     await job.load('questions')
-    return inertia.render('employer/jobs/form', { job: serializeForForm(job) })
+    return inertia.render('employer/jobs/form', {
+      job: serializeForForm(job),
+      identityChecks: identityProvider() !== null,
+      canDraft: await this.canDraft(ctx),
+      interviewsAvailable: await llmAvailable('interview'),
+    })
   }
 
   async update(ctx: HttpContext) {
@@ -108,14 +123,24 @@ export default class JobsController {
       return response.redirect().back()
     }
 
-    await db.transaction(async (trx) => {
+    const gaps = await db.transaction(async (trx) => {
+      // Everyone can read an advert that is not a draft, a closed one too. Gaps
+      // it already had may stay, so that old adverts can still be edited.
+      const before = await this.lockedText(job.id, trx)
+      const added = before.status === 'draft' ? [] : newGaps(before, data)
+      if (added.length > 0) return added
       job.useTransaction(trx)
-      const tags = await Tag.findOrCreateMany(data.tags ?? [], trx)
+      const tags = await Tag.findOrCreateMany(data.tags ?? [], trx, { forAdvert: true })
       job.merge({ ...this.attributes(data), tagsText: tags.map((tag) => tag.name).join(' ') })
       await job.save()
-      await job.related('tags').sync(tags.map((tag) => tag.id))
+      await job.related('tags').sync(tagsWithRequirements(tags, data.requirements))
       await this.saveQuestions(job, data.questions ?? [], trx)
+      return []
     })
+    if (gaps.length > 0) {
+      session.flash('error', `Not saved: people can already read this advert. ${gapsMessage(gaps)}`)
+      return response.redirect().back()
+    }
 
     await audit(ctx, 'job.update', {
       companyId: company.id,
@@ -158,24 +183,36 @@ export default class JobsController {
       job.expiresAt = now.plus({ days: job.advertDays })
       job.closedAt = null
       job.reminderSentAt = null
-      session.flash(
-        'success',
-        `Published. The advert runs until ${job.expiresAt.toFormat('d LLL yyyy')}.`
-      )
     } else {
       job.status = 'closed'
       job.closedAt = now
-      session.flash(
-        'success',
-        'Advert closed. It no longer shows in search and takes no new applications.'
-      )
     }
+
+    const gaps = await db.transaction(async (trx) => {
+      if (action !== 'close') {
+        // Locked and read again: what is checked is what gets published.
+        const found = gapsInAdvert(await this.lockedText(job.id, trx))
+        if (found.length > 0) return found
+      }
+      await job.useTransaction(trx).save()
+      return []
+    })
+    if (gaps.length > 0) {
+      session.flash('error', gapsMessage(gaps))
+      return response.redirect().back()
+    }
+
     await audit(ctx, `job.${action}`, {
       companyId: company.id,
       subject: { type: 'job', id: job.id },
       meta: { title: job.title },
     })
-    await job.save()
+    session.flash(
+      'success',
+      action === 'close'
+        ? 'Advert closed. It no longer shows in search and takes no new applications.'
+        : `Published. The advert runs until ${job.expiresAt!.toFormat('d LLL yyyy')}.`
+    )
     return response.redirect().back()
   }
 
@@ -217,11 +254,12 @@ export default class JobsController {
           salaryPeriod: original.salaryPeriod,
           tagsText: original.tagsText,
           advertDays: original.advertDays,
+          asksIdentity: original.asksIdentity,
           status: 'draft',
         },
         { client: trx }
       )
-      await created.related('tags').sync(original.tags.map((tag) => tag.id))
+      await created.related('tags').sync(copiedTags(original))
       for (const question of original.questions) {
         await ScreeningQuestion.create(
           {
@@ -234,6 +272,7 @@ export default class JobsController {
           { client: trx }
         )
       }
+      await copyGuide(original.id, created.id, trx)
       return created
     })
 
@@ -315,6 +354,26 @@ export default class JobsController {
       .firstOrFail()
   }
 
+  /**
+   * What everyone reads of an advert, as it is saved now. The row stays
+   * locked, so an edit and a publication cannot pass each other.
+   */
+  private async lockedText(
+    id: number,
+    trx: TransactionClientContract
+  ): Promise<AdvertText & { status: JobStatus }> {
+    const job = await Job.query({ client: trx }).where('id', id).forUpdate().firstOrFail()
+    await job.load('tags')
+    await job.load('questions')
+    const { title, description, location, status, questions } = job
+    return { title, description, location, status, questions, tags: job.tags.map((t) => t.name) }
+  }
+
+  /** Whether the form offers drafts and checks by a language model. */
+  private async canDraft({ auth, company }: HttpContext) {
+    return auth.user!.isVerified && !company.isSuspended && (await llmAvailable('drafting'))
+  }
+
   private attributes(data: Awaited<ReturnType<typeof jobValidator.validate>>) {
     const hasSalary = data.salaryMin !== undefined || data.salaryMax !== undefined
     return {
@@ -331,6 +390,9 @@ export default class JobsController {
       salaryCurrency: hasSalary ? (data.salaryCurrency ?? null) : null,
       salaryPeriod: hasSalary ? (data.salaryPeriod ?? 'year') : null,
       advertDays: data.advertDays ?? ADVERT_DAYS.default,
+      // The form leaves it out while identity checks are off; the choice
+      // stays for when they are back.
+      ...(data.asksIdentity === undefined ? {} : { asksIdentity: data.asksIdentity }),
     }
   }
 }

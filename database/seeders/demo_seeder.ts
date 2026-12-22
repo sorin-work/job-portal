@@ -19,6 +19,12 @@ import ApplicationRating from '#models/application_rating'
 import JobAlert from '#models/job_alert'
 import JobReport from '#models/job_report'
 import { storageRoot } from '#services/cv_storage'
+import { seedDemoProfiles } from '#database/demo/profile_data'
+import { seedDemoMatching } from '#database/demo/match_data'
+import { seedDemoInterviews } from '#database/demo/demo_interviews'
+import { demoCvLines } from '#database/demo/cv_data'
+import { seedTalentPool } from '#database/demo/talent_data'
+import { seedDemoScorecard } from '#database/demo/demo_scorecards'
 import {
   demoApplications,
   demoCandidates,
@@ -27,6 +33,8 @@ import {
   demoDescription,
   demoJobs,
 } from '#database/demo/demo_data'
+import { seedWorkPreferences } from '#database/demo/work_preferences'
+import { seedIdentityDemo } from '#database/demo/identity_demo'
 
 export const DEMO_PASSWORD = 'demo-password'
 
@@ -129,7 +137,7 @@ export default class DemoSeeder extends BaseSeeder {
       for (const data of demoCandidates) {
         const user = await account(data.email, data.name, 'candidate')
         const cv = `cvs/${randomUUID()}.pdf`
-        const file = demoCvPdf(data.name)
+        const file = demoCvPdf(demoCvLines(data))
         await writeFile(join(storageRoot(), cv), file)
         await CandidateProfile.create(
           {
@@ -154,7 +162,7 @@ export default class DemoSeeder extends BaseSeeder {
         const job = jobsByTitle.get(data.job)!
         const profile = demoCandidates.find((c) => c.email === data.candidate)!
         const cv = `cvs/${randomUUID()}.pdf`
-        await writeFile(join(storageRoot(), cv), demoCvPdf(profile.name))
+        await writeFile(join(storageRoot(), cv), demoCvPdf(demoCvLines(profile)))
         let at = DateTime.now().minus({ days: data.daysAgo })
         const status = data.path.at(-1) ?? 'new'
         const application = await Application.create(
@@ -240,6 +248,16 @@ export default class DemoSeeder extends BaseSeeder {
         { client: trx }
       )
 
+      await seedDemoProfiles(trx)
+      await seedDemoMatching(trx)
+      await seedDemoInterviews(jobsByTitle.get('Senior Backend Engineer (TypeScript)')!, demo, trx)
+      await seedTalentPool(trx)
+      await seedDemoScorecard(
+        jobsByTitle.get('Senior Backend Engineer (TypeScript)')!,
+        colleague,
+        trx
+      )
+
       const casey = candidates.get('candidate@example.com')!.user
       await casey
         .related('savedJobs')
@@ -263,6 +281,9 @@ export default class DemoSeeder extends BaseSeeder {
         },
         { client: trx }
       )
+
+      await seedWorkPreferences(trx)
+      await seedIdentityDemo(trx)
     })
   }
 }

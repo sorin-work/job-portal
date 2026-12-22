@@ -1,11 +1,19 @@
 import { DateTime } from 'luxon'
 import hash from '@adonisjs/core/services/hash'
 import { compose } from '@adonisjs/core/helpers'
-import { BaseModel, beforeSave, column, hasOne, manyToMany } from '@adonisjs/lucid/orm'
+import {
+  BaseModel,
+  beforeSave,
+  beforeUpdate,
+  column,
+  hasOne,
+  manyToMany,
+} from '@adonisjs/lucid/orm'
 import type { HasOne, ManyToMany } from '@adonisjs/lucid/types/relations'
 import Job from '#models/job'
 import CompanyMember from '#models/company_member'
 import CandidateProfile from '#models/candidate_profile'
+import { markNameChanged } from '#services/identity/name_change'
 import { withAuthFinder } from '@adonisjs/auth/mixins/lucid'
 
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
@@ -56,6 +64,17 @@ export default class User extends compose(BaseModel, AuthFinder) {
   static normaliseEmail(user: User) {
     if (user.$dirty.email) {
       user.email = user.email.trim().toLowerCase()
+    }
+  }
+
+  /**
+   * An identity check confirmed the old name, not the new one. Save inside
+   * a transaction to keep the two in step.
+   */
+  @beforeUpdate()
+  static async nameChanged(user: User) {
+    if (user.$dirty.fullName !== undefined) {
+      await markNameChanged(user.$trx, user.id, user.$original.fullName ?? '', user.fullName)
     }
   }
 
