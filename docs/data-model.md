@@ -81,10 +81,28 @@ See [llm.md](llm.md). Neither table holds anything about people.
   means the same as `default`; a null `connection_id` is the connection from
   the `LLM_*` variables. A connection in use cannot be deleted.
 
+## Interviews
+
+See [interviews.md](interviews.md).
+
+- `interview_guides`: one per advert (`job_id` is unique): `enabled`,
+  `invite_everyone`, `introduction`, `topics` (a list of `{title, lookFor}`),
+  `minutes`, `max_questions`.
+- `interviews`: one per application (`application_id` is unique). `status` is
+  `invited`, `active`, `finished` or `person`; `end_reason` of a finished one
+  is `complete`, `time`, `abandoned` or `technical`, and `finished_at` is set
+  exactly while it is finished. `guide` is a copy from the start.
+  `seconds_used` and `question_opened_at` are the clock, `turn_token` and
+  `turn_alive_at` the claim of the request that is asking the model.
+- `interview_messages`: `position` (unique per interview), `role`
+  (`interviewer` or `candidate`), `topic` (index into the guide's topics),
+  `follow_up` and `body`.
+
 ## Deleting an account
 
 Foreign keys decide most of it: a deleted user's profile, saved jobs, alerts,
 tokens, memberships and ratings are deleted with the row (`CASCADE`), while
 adverts, notes, history and audit entries keep their row with a null user
 (`SET NULL`). Applications are anonymised by `deleteAccount` in
-`app/services/account_deletion.ts` before the user row goes.
+`app/services/account_deletion.ts` before the user row goes; their interviews
+are deleted with everything said in them.

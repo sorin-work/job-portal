@@ -63,6 +63,11 @@ Need a candidate account. Applying also needs a confirmed email.
 | POST   | `/alerts`                    | New alert: `query`, `frequency`                               |
 | PUT    | `/alerts/:id`                | Change `frequency`                                            |
 | DELETE | `/alerts/:id`                | Delete                                                        |
+| GET    | `/interviews/:id`            | Your interview: consent, open question or what you wrote      |
+| POST   | `/interviews/:id/start`      | Agree and start: `consent`                                    |
+| POST   | `/interviews/:id/answers`    | Store an answer: `question` (its position), `body`            |
+| POST   | `/interviews/:id/next`       | JSON: get the next question, may take minutes                 |
+| POST   | `/interviews/:id/person`     | "I would rather talk to a person"                             |
 
 ## Employers
 
@@ -86,6 +91,9 @@ the member's company; another company's ids answer 404.
 | POST   | `/employer/applications/:id/notes`       | Add a note: `body`            |
 | DELETE | `/employer/applications/:id/notes/:note` | Delete your note              |
 | POST   | `/employer/applications/:id/rating`      | Your rating: `score` 1 to 5   |
+| POST   | `/employer/applications/:id/interview`   | Invite to the interview       |
+| GET    | `/employer/jobs/:id/interview`           | Its guide (PUT to save)       |
+| GET    | `/employer/jobs/:id/interview/trial`     | Trial run (POST: next step)   |
 | GET    | `/employer/company`                      | Profile and team              |
 | PUT    | `/employer/company`                      | Save the profile (owners)     |
 | POST   | `/employer/company/invitations`          | Invite: `email`, `role`       |
