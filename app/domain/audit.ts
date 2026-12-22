@@ -29,6 +29,11 @@ export const AUDIT_ACTIONS = {
   'admin.company_suspend': 'suspended the company',
   'admin.company_restore': 'lifted the suspension',
   'admin.reports_dismiss': 'dismissed reports',
+  'admin.llm_create': 'added an AI model',
+  'admin.llm_update': 'changed an AI model',
+  'admin.llm_delete': 'removed an AI model',
+  'admin.llm_test': 'tested an AI model',
+  'admin.llm_assign': 'chose which AI model does what',
 } as const
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS
