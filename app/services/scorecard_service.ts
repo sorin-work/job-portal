@@ -278,6 +278,9 @@ async function run(claimed: Run): Promise<'scored' | 'failed' | 'given_up'> {
       logger.error({ err: error, interview: interviewId }, 'could not score an interview')
     }
     try {
+      // While the claim is ours nobody else changes the tries.
+      const card = await mine().first()
+      if (!card) return 'failed'
       await mine().update({
         run_token: null,
         run_alive_at: null,
@@ -285,7 +288,7 @@ async function run(claimed: Run): Promise<'scored' | 'failed' | 'given_up'> {
           error instanceof LlmError ? error.message : 'Something went wrong while it was scored.',
         // A try that never reached a model does not count.
         ...(claimed.byScheduler && error instanceof LlmUnavailable
-          ? { tries: db.raw('tries - 1'), next_try_at: null }
+          ? { tries: Math.max(0, card.tries - 1), next_try_at: null }
           : {}),
       })
     } catch (problem) {

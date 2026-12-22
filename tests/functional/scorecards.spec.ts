@@ -14,7 +14,7 @@ import InterviewScoreCorrection from '#models/interview_score_correction'
 import type User from '#models/user'
 import { deleteAccount } from '#services/account_deletion'
 import { invite } from '#services/interview_service'
-import { LlmFailed, setLlmStandIn } from '#services/llm/index'
+import { LlmFailed, LlmUnavailable, setLlmStandIn } from '#services/llm/index'
 import { askFake } from '#services/llm/fake'
 import { correctScore, scoreNow } from '#services/scorecard_service'
 import { SCORING_TRIES } from '#domain/scorecard'
@@ -365,6 +365,19 @@ test.group('Scorecards: failing and at the same time', (group) => {
     assert.deepEqual(await drainJobs(), [{ kind: 'scoring', state: 'done', result: 'scored' }])
     const ready = await state()
     assert.equal(ready.status, 'ready')
+  })
+
+  test('a try that found no model does not count and gives the card free', async ({ assert }) => {
+    const llm = fakeLlm()
+    const { interview } = await finished()
+    // Switched off between the look at the settings and the question.
+    llm.answer('scoring', new LlmUnavailable())
+    assert.equal(await scoreFinishedInterviews(), 0)
+    const card = await cardOf(interview)
+    assert.equal(card!.tries, 0)
+    assert.isNull(card!.runToken)
+    assert.isNull(card!.nextTryAt)
+    assert.equal(card!.problem, new LlmUnavailable().message)
   })
 
   test('a model that is useless for every topic counts as failing', async ({ assert }) => {
