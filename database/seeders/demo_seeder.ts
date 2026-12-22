@@ -34,6 +34,7 @@ import {
   demoJobs,
 } from '#database/demo/demo_data'
 import { seedWorkPreferences } from '#database/demo/work_preferences'
+import { seedHouseAdvert } from '#database/demo/house_advert'
 import { seedIdentityDemo } from '#database/demo/identity_demo'
 
 export const DEMO_PASSWORD = 'demo-password'
@@ -59,7 +60,7 @@ export default class DemoSeeder extends BaseSeeder {
       const demo = await account('demo@example.com', 'Dana Demo', 'employer')
       const colleague = await account('recruiter@example.com', 'Ravi Recruiter', 'employer')
       const employer = await account('employer@example.com', 'Erin Employer', 'employer')
-      await account('admin@example.com', 'Alex Admin', 'admin')
+      const admin = await account('admin@example.com', 'Alex Admin', 'admin')
 
       const companies = new Map<string, Company>()
       for (const data of demoCompanies) {
@@ -284,6 +285,7 @@ export default class DemoSeeder extends BaseSeeder {
 
       await seedWorkPreferences(trx)
       await seedIdentityDemo(trx)
+      await seedHouseAdvert(admin, trx)
     })
   }
 }
