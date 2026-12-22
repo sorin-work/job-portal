@@ -242,7 +242,8 @@ export default function Visibility(props: Props) {
       <h1 className="mb-2 text-2xl font-semibold">Let companies find you</h1>
       <p className="mb-6 text-sm text-slate-600">
         This is off unless you switch it on. Companies with an open advert can then search for
-        people like you and ask to talk. They learn who you are only if you say yes.
+        people like you, compare the skills and years below with an advert, and ask you to talk or
+        to apply. They learn who you are only if you say yes.
       </p>
 
       <SwitchCard visibleSince={props.visibleSince} problem={props.problem} />

@@ -56,6 +56,9 @@ somebody who signs up under another name.
 
 ## Asking to talk
 
+The same request can be an invitation to apply; what is different then is in
+[talent-invitations.md](talent-invitations.md). The rules here hold for both.
+
 A request is about one open advert. The email to the candidate names the
 company and the advert; the message itself is only on the page, so that nobody
 can send text of their own through the app's mail.
