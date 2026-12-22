@@ -188,9 +188,7 @@ export default function ApplicantShow({ application, job }: Props) {
           {application.profile ? (
             <Card>
               <h2 className="mb-1 font-semibold">Profile</h2>
-              <p className="mb-3 text-xs text-slate-500">
-                As it was when they applied, in the candidate's own words.
-              </p>
+              <p className="mb-3 text-xs text-slate-500">As it was when they applied.</p>
               <ProfileCopy profile={application.profile} />
             </Card>
           ) : null}

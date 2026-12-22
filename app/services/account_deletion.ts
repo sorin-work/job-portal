@@ -17,8 +17,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * counts and history still add up, but the name, contact details, headline,
  * profile copy, cover letter, answers and CV are removed. Profile, skills,
  * experience, education, saved jobs and alerts go with the account, and so
- * do the tags that only their skills used. Notes and ratings the company wrote are kept; they
- * are the company's records (see the roadmap).
+ * do the tags that only their skills used. Notes and ratings the company
+ * wrote are kept; they are the company's records (see the roadmap).
  *
  * Employers: the company stays with its other members. The last owner of a
  * company with other members has to hand over first. If nobody is left,
