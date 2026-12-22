@@ -2,7 +2,6 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import Job from '#models/job'
 import Application from '#models/application'
-import ApplicationAnswer from '#models/application_answer'
 import ApplicationStatusChange from '#models/application_status_change'
 import CandidateProfile from '#models/candidate_profile'
 import CandidatePreference from '#models/candidate_preference'
@@ -16,21 +15,18 @@ import { applicationValidator } from '#validators/application'
 import { parseJobRef } from '#domain/job_ref'
 import { checkAnswers } from '#domain/screening'
 import { cleanPdfName } from '#domain/pdf'
-import { makeSnapshot } from '#domain/profile'
-import { loadStructuredProfile } from '#services/profile_service'
 import { serializeProfileCopy } from '#presenters/profile_presenter'
 import { CvRejected, copyCv, deleteCv, storeCv } from '#services/cv_storage'
 import { cvUrl } from '#services/cv_links'
 import { DateTime } from 'luxon'
 import mail from '@adonisjs/mail/services/main'
 import User from '#models/user'
-import NewApplicationNotification from '#mails/new_application_notification'
-import ApplicationReceivedNotification from '#mails/application_received_notification'
 import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notification'
 import { STAGE_LABELS, isActive } from '#domain/pipeline'
 import { identityOf } from '#services/identity/verification_service'
 import { interviewLinkForCandidate, waitingInterviews } from '#presenters/interview_presenter'
 import { inviteOnApplying } from '#services/interview_service'
+import { announceApplication, insertApplication } from '#services/application_service'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -257,40 +253,20 @@ export default class ApplicationsController {
     let applicationId = 0
     try {
       await db.transaction(async (trx) => {
-        const application = await Application.create(
+        const application = await insertApplication(
+          user,
           {
             jobId: job.id,
-            candidateId: user.id,
-            candidateName: user.fullName,
-            candidateEmail: user.email,
-            candidatePhone: profile?.phone ?? null,
-            candidateHeadline: profile?.headline ?? null,
-            profileSnapshot: makeSnapshot(await loadStructuredProfile(user.id, trx)),
+            profile,
+            phone: profile?.phone ?? null,
+            cv,
             coverLetter: data.coverLetter ?? null,
-            cvPath: cv.key,
-            cvName: cv.name,
-            // What was in the form, never the profile: only that is confirmed.
             preferences: data.preferences ? sharedPreferences(toAnswers(data.preferences)) : null,
-            status: 'new',
+            answers,
           },
-          { client: trx }
-        )
-        await ApplicationStatusChange.create(
-          {
-            applicationId: application.id,
-            fromStatus: null,
-            toStatus: 'new',
-            changedById: user.id,
-          },
-          { client: trx }
+          trx
         )
         applicationId = application.id
-        for (const answer of answers) {
-          await ApplicationAnswer.create(
-            { applicationId: application.id, ...answer },
-            { client: trx }
-          )
-        }
       })
     } catch (error) {
       await deleteCv(cv.key)
@@ -302,30 +278,7 @@ export default class ApplicationsController {
       throw error
     }
 
-    const team = await User.query()
-      .whereIn('id', (q) =>
-        q.from('company_members').where('company_id', job.companyId).select('user_id')
-      )
-      .select('email')
-    if (team.length) {
-      await mail.sendLater(
-        new NewApplicationNotification(
-          team.map((member) => member.email),
-          job,
-          applicationId
-        )
-      )
-    }
-
-    await mail.sendLater(
-      new ApplicationReceivedNotification(user.email, {
-        name: user.fullName,
-        job: job.title,
-        company: job.company.name,
-        applicationId,
-      })
-    )
-
+    await announceApplication(applicationId, job, user)
     const invited = await inviteOnApplying(await Application.findOrFail(applicationId))
     session.flash(
       'success',
