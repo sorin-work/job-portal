@@ -93,12 +93,15 @@ const STAND_IN_TARGET: LlmTarget = {
   own: false,
 }
 
-/** For app/services/llm/audio.ts; features ask `llmAvailable`. */
+/**
+ * For audio.ts and embeddings.ts; features ask `llmAvailable`. Embeddings have no
+ * stand-in here: their canned ones are always the same, so tests use those.
+ */
 export async function targetFor(
   purpose: LlmPurpose,
   context: LlmContext
 ): Promise<LlmTarget | null> {
-  if (!standIn) return connectionFor(purpose, context)
+  if (!standIn || purpose === 'embedding') return connectionFor(purpose, context)
   const own = await ownTarget(purpose, context)
   return own ?? (standIn.available(purpose) ? STAND_IN_TARGET : null)
 }

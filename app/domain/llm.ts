@@ -10,6 +10,7 @@ export const LLM_PURPOSES = {
   drafting: 'Drafting adverts',
   transcription: 'Writing down spoken answers',
   speech: 'Reading questions aloud',
+  embedding: 'Matching by meaning',
 } as const
 
 export type LlmPurpose = keyof typeof LLM_PURPOSES
@@ -20,10 +21,19 @@ export const LLM_PURPOSE_KEYS = Object.keys(LLM_PURPOSES) as LlmPurpose[]
  * they have no default: a chat model cannot stand in for one.
  */
 export type AudioPurpose = 'transcription' | 'speech'
-export type TextPurpose = Exclude<LlmPurpose, AudioPurpose>
+export type TextPurpose = Exclude<LlmPurpose, AudioPurpose | 'embedding'>
 
 export function isAudioPurpose(purpose: LlmPurpose): purpose is AudioPurpose {
   return purpose === 'transcription' || purpose === 'speech'
+}
+
+/**
+ * Whether a purpose has only the model that was chosen for it. A chat model
+ * can neither listen nor turn a text into a vector, so the default cannot
+ * stand in.
+ */
+export function needsOwnModel(purpose: LlmPurpose): purpose is AudioPurpose | 'embedding' {
+  return isAudioPurpose(purpose) || purpose === 'embedding'
 }
 
 /**
@@ -40,12 +50,12 @@ export type LlmKind = LlmPageKind | 'fake'
 
 /**
  * Whether a format has an endpoint for this purpose at all. Anthropic's API
- * has none for sound. The canned answers can pretend to have listened, but
- * have no voice; the browser's own is used then.
+ * has none for sound and none for embeddings. The canned answers can pretend to
+ * have listened, but have no voice; the browser's own is used then.
  */
 export function kindServes(kind: LlmKind, purpose: LlmPurpose): boolean {
-  if (!isAudioPurpose(purpose)) return true
-  return kind === 'openai_compatible' || (kind === 'fake' && purpose === 'transcription')
+  if (!needsOwnModel(purpose)) return true
+  return kind === 'openai_compatible' || (kind === 'fake' && purpose !== 'speech')
 }
 
 /** The voice of a connection for speech that names none. OpenAI knows it. */
@@ -239,6 +249,11 @@ function endpoint(baseUrl: string, path: string, known: RegExp) {
 /** People paste the base address or the whole endpoint; both work. */
 export function chatCompletionsUrl(baseUrl: string) {
   return endpoint(baseUrl, '/chat/completions', /\/chat\/completions$/)
+}
+
+/** Next to the chat endpoint as well. */
+export function embeddingsUrl(baseUrl: string) {
+  return endpoint(baseUrl, '/embeddings', /\/(chat\/completions|embeddings)$/)
 }
 
 /** Next to the chat endpoint, whichever of them was pasted. */

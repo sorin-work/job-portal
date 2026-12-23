@@ -42,7 +42,8 @@ export function pricesInDollars({ inputPrice, outputPrice }: LlmPrices): LlmPric
  */
 export function callCost(usage: LlmUsage, prices: LlmPrices): number | null {
   const part = (tokens: number | null, price: number | null) => {
-    if (price === 0) return 0n
+    // An embedding model writes nothing, whatever that would cost.
+    if (price === 0 || tokens === 0) return 0n
     return tokens === null || price === null ? null : BigInt(tokens) * BigInt(price)
   }
   const input = part(usage.inputTokens, prices.inputPrice)

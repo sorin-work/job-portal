@@ -47,6 +47,9 @@ test.group('callCost', () => {
   test('no count or no price is unknown, not zero', ({ assert }) => {
     assert.isNull(callCost({ inputTokens: null, outputTokens: null }, prices))
     assert.isNull(callCost({ inputTokens: 5, outputTokens: null }, prices))
+    const inputOnly = { inputPrice: 1_000_000, outputPrice: null }
+    assert.isNull(callCost({ inputTokens: 5, outputTokens: 5 }, inputOnly))
+    assert.equal(callCost({ inputTokens: 5, outputTokens: 0 }, inputOnly), 5000)
     assert.isNull(
       callCost({ inputTokens: 5, outputTokens: 5 }, { inputPrice: null, outputPrice: null })
     )
