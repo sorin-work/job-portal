@@ -18,6 +18,7 @@ import { removeVideoRequests } from '#services/video_answer_service'
 import { closeProjectsOf, forgetPlacesOf } from '#services/project_places'
 import { recordApplicationEvent } from '#services/webhook_service'
 import { forgetOffersOf } from '#services/offer_service'
+import { forgetRejectionsOf } from '#services/rejection_service'
 import { cancelSessions, type SigningSessions } from '#services/signing/signing_service'
 
 export class DeletionRefused extends Error {}
@@ -30,8 +31,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * Candidates: every application stays as an anonymous row, so the company's
  * counts and history still add up, but the name, contact details, headline,
  * profile copy, cover letter, answers, interviews with their recordings,
- * coding exercises, answers on video, talks, work preferences and CV are
- * removed. Profile, skills, experience, education, preferences, saved jobs and
+ * coding exercises, answers on video, talks, work preferences, CV and what a
+ * company told them with a rejection are removed. Profile, skills, experience, education, preferences, saved jobs and
  * alerts go with the account, and so do their general interviews and where those
  * were shown, the skill tests they took, the tags that only their skills used,
  * the entry in the talent pool, every contact request with the details a company
@@ -85,6 +86,7 @@ export async function deleteAccount(user: User) {
 
       if (ids.length) {
         signings.push(...(await forgetOffersOf(ids, trx)))
+        await forgetRejectionsOf(ids, trx)
         await trx.from('application_answers').whereIn('application_id', ids).delete()
         await removeTalks(ids, trx)
         recordings.push(...(await removeVideoRequests(ids, trx)))

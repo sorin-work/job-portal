@@ -35,6 +35,8 @@ import { videoAnswersForEmployer } from '#presenters/video_answer_presenter'
 import { projectsOfApplicant } from '#presenters/project_presenter'
 import { offersForEmployer } from '#presenters/offer_presenter'
 import { engagementNote } from '#presenters/work_presenter'
+import { rejectionsForEmployer } from '#presenters/rejection_presenter'
+import { readExplanation } from '#services/rejection_drafting'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -174,6 +176,7 @@ export default class ApplicantsController {
       referral: await referralForEmployer(application),
       offers: await offersForEmployer(application),
       work: await engagementNote(application),
+      rejections: await rejectionsForEmployer(application, auth.user!, company),
     })
   }
 
@@ -185,9 +188,10 @@ export default class ApplicantsController {
     const { params, request, response, company, auth, session } = ctx
     const application = await findApplication(company.id, params.id)
     const to = String(request.input('status')) as ApplicationStatus
+    const explanation = to === 'rejected' ? await readExplanation(ctx) : undefined
     let from: ApplicationStatus
     try {
-      from = await moveApplication(application, to, auth.user!, company)
+      from = await moveApplication(application, to, auth.user!, company, explanation)
     } catch (error) {
       if (error instanceof MoveRefused) {
         session.flash('error', error.message)

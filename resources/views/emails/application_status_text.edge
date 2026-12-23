@@ -8,6 +8,16 @@ Good news: {{{ company }}} wants to make you an offer for {{{ job }}}.
 Congratulations on your new job as {{{ job }}} at {{{ company }}}.
 @elseif(status === 'rejected')
 Thank you for applying for {{{ job }}}. {{{ company }}} has decided not to take your application further this time.
+@if(reason)
+
+The reason {{{ company }}} gives: {{{ reason }}}
+@end
+@if(message)
+
+{{{ company }}} writes to you:
+
+{{{ message }}}
+@end
 @else
 There is news on your application for {{{ job }}} at {{{ company }}}.
 @end
