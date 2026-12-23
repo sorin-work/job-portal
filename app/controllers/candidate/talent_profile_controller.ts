@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { publicCandidate } from '#domain/talent'
+import { meaningChoice } from '#services/meaning/tracking'
 import {
   TalentRefused,
   saveTalentSettings,
@@ -33,6 +34,7 @@ export default class TalentProfileController {
       // The same function that makes the page of the company.
       preview: publicCandidate(source, new Date()),
       companies,
+      meaning: await meaningChoice(user.id),
     })
   }
 
