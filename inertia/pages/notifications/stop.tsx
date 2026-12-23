@@ -21,7 +21,7 @@ export default function StopEmails({ what }: { what: string | null }) {
               <p className="text-sm text-slate-700">
                 Stop <strong>{what}</strong>? You still find the news at the bell on this site.
               </p>
-              <Button disabled={form.processing}>Stop them</Button>
+              <Button disabled={form.processing}>Stop</Button>
             </form>
           ) : (
             <p className="text-sm text-slate-700">

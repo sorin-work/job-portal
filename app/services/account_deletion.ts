@@ -7,6 +7,7 @@ import CompanyMember from '#models/company_member'
 import { deleteCv } from '#services/cv_storage'
 import { inBackground } from '#services/identity/background'
 import { forgetJobsOf } from '#services/background/queue'
+import { forgetItemsAbout } from '#services/notification_service'
 import { forgetOwnConnection } from '#services/llm/company_connection'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
 import { forgetContractor } from '#services/engagement_service'
@@ -37,8 +38,9 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * the entry in the talent pool, every contact request with the details a company
  * got through one, their places in projects, and the identity checks, which the
  * provider is asked to delete as well. Emails and other work still waiting for
- * the account go too. Webhooks of the companies are told, so that copies fetched
- * through the API can be deleted there.
+ * the account go too, and so does what the bells of the companies had about
+ * them. Webhooks of the companies are told, so that copies fetched through the
+ * API can be deleted there.
  * An offer they accepted stays with the company, with their name in it, because
  * it is an agreement between the two; all other offers are deleted.
  * What becomes of referrals, on both sides, is at `forgetReferralsOf`.
@@ -74,6 +76,7 @@ export async function deleteAccount(user: User) {
       // Changes to the profile lock this row too, so no skill is added while
       // its tag is being cleaned up.
       await trx.from('users').where('id', user.id).forUpdate().select('id')
+      await forgetItemsAbout(user.id, trx)
       const applications = await trx
         .from('applications')
         .where('candidate_id', user.id)

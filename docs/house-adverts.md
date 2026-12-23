@@ -86,7 +86,10 @@ people who were invited. Each admin can turn off a kind for themselves on
 | `adverts`      | An advert ends soon; a moderator hid or showed one again (owners)                                  |
 
 A row in `house_mail_mutes` means "not this one", so a new admin gets
-everything until they say otherwise. When a kind has nobody left, because all
+everything until they say otherwise. It means that the news does not concern them
+at all: no email and nothing at the bell. How the rest arrives, at once, in a daily
+summary or only at the bell, is chosen like by everybody else, see
+[notifications.md](notifications.md). When a kind has nobody left, because all
 admins turned it off and nobody was invited, all admins get it: an application
 nobody hears of is worse than a mail somebody did not want.
 

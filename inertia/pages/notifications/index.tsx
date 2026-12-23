@@ -32,7 +32,7 @@ export default function Notifications(props: { items: Item[]; older: number | nu
         </Link>
       </div>
       {items.length ? (
-        <Card className="p-0">
+        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
           <ul className="divide-y divide-slate-100">
             {items.map((item) => (
               <li key={item.id}>
@@ -50,7 +50,7 @@ export default function Notifications(props: { items: Item[]; older: number | nu
                       <span className="mr-2 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">
                         New
                       </span>
-                    ) : null}
+                    ) : null}{' '}
                     {item.text}
                   </span>
                   <time dateTime={item.at} className="text-xs text-slate-500">
@@ -60,7 +60,7 @@ export default function Notifications(props: { items: Item[]; older: number | nu
               </li>
             ))}
           </ul>
-        </Card>
+        </div>
       ) : (
         <Card>
           <p className="text-sm text-slate-700">

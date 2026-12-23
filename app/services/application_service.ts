@@ -32,7 +32,8 @@ export type NewApplication = {
 
 /**
  * The application with the copy of the profile, its first line of history and
- * the answers, and the news for the team. A second one for the same advert is a unique violation (23505).
+ * the answers, and the news for the team. A second one for the same advert is a
+ * unique violation (23505).
  */
 export async function insertApplication(
   user: User,
@@ -70,7 +71,7 @@ export async function insertApplication(
   return application
 }
 
-/** The receipt for the candidate. The team was told with the application. `job` needs its company. */
+/** The receipt for the candidate; the team hears of it above. `job` needs its company. */
 export async function announceApplication(applicationId: number, job: Job, user: User) {
   await mail.sendLater(
     new ApplicationReceivedNotification(user.email, {
