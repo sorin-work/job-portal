@@ -263,6 +263,15 @@ export default function Privacy() {
             concerns gets a file that takes it out again, also when you delete your account.
           </li>
           <li>
+            People of the company who talk to you may fill in a form about it here: what they heard
+            about each topic, in words and without points, what they recommend and why. The team
+            reads the forms, each of them after writing their own or choosing to write none, and can
+            download them. You do not see them here, but they are about you, so ask the company if
+            you want to know what they say. No program reads or adds them up, and they move or
+            reject nobody. They are deleted when you delete your account; a file the company
+            downloaded before is not in our hands.
+          </li>
+          <li>
             You can withdraw an application at any time before a decision. The company sees that you
             withdrew.
           </li>
@@ -364,6 +373,15 @@ export default function Privacy() {
           <li>
             An offer you send carries your name, and the candidate can read it. It keeps your name
             when you delete your account, because it is part of what was sent.
+          </li>
+          <li>
+            A form you fill in after a talk with an applicant is saved while you write, and your
+            browser keeps what the server does not have yet. Until you send it nobody else in your
+            company can see it. Your colleagues can read it with your name once it is sent, and the
+            applicant can ask your company for it. If you leave the company, a draft is deleted, and
+            what you sent stays with your name, or without it if you delete your account. The
+            activity log says that you sent a form and not what it says. If you choose to read the
+            forms without writing one, your team can see that.
           </li>
           <li>
             CV links work for ten minutes and only for members of the company; for our own adverts
