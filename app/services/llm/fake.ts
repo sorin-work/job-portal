@@ -14,6 +14,7 @@ const CANNED_ANSWERS: Record<TextPurpose, (request: LlmRequest) => string> = {
   cv_import: ({ messages }) => JSON.stringify(demoCvAnswer(messages[0].content)),
   drafting: (request) => JSON.stringify(cannedDrafting(request)),
   rejection: cannedRejection,
+  advert_question: cannedAdvertAnswer,
 }
 
 /** An advert with gaps, or two remarks on the advert that was sent. */
@@ -74,6 +75,20 @@ function cannedRejection({ messages }: LlmRequest): string {
   return JSON.stringify({
     text: `This is a canned draft, no model was asked. The job needs more practice with the tools the advert names. ${start}.`,
   })
+}
+
+/** The first line that has a long word of the question in it, which is no way to find an answer. */
+function cannedAdvertAnswer({ messages }: LlmRequest): string {
+  const all = messages.map((message) => message.content).join('\n')
+  const question = fencedIn(all, 'question of the visitor').at(-1) ?? ''
+  const words = question.toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? []
+  const texts = ['facts', 'advert', 'about the company', 'answer of the company']
+  const quote = texts
+    .flatMap((label) => fencedIn(all, label))
+    .flatMap((text) => text.split(/\n|(?<=[.!?])\s+/))
+    .find((line) => words.some((word) => line.toLowerCase().includes(word)))
+  const answer = quote ? 'This is a canned answer, no model was asked.' : ''
+  return JSON.stringify({ topic: 'job', answer, quote: quote ?? '' })
 }
 
 /**
