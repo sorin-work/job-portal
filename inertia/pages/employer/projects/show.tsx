@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { ClientLine } from '~/components/house'
 import { PlaceBadge, PlacesBar, ProjectStateBadge, SameTime } from '~/components/project_places'
+import { WorkCheckCard, type WorkCheckSummary } from '~/components/work_checks'
 import { Alert, Button, Card, Field, Select, TextInput } from '~/components/ui'
 import { calendarDate, formatCalendarDate } from '@domain/availability'
 import type { JobSkill } from '@domain/matching'
@@ -55,6 +56,7 @@ type Props = {
     at: string
   }>
   deletedAccounts: number
+  workCheck: WorkCheckSummary | null
 }
 
 function PersonName({ person }: { person: Person }) {
@@ -470,6 +472,7 @@ export default function ProjectPage(props: Props) {
         </div>
 
         <aside className="space-y-6">
+          <WorkCheckCard projectId={project.id} check={props.workCheck} />
           <Card>
             <h2 className="mb-2 font-semibold">What people read</h2>
             <p className="text-sm break-words whitespace-pre-line text-slate-800">
