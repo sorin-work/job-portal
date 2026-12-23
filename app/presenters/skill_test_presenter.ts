@@ -25,6 +25,30 @@ export async function testsFor(userId: number) {
   )
 }
 
+/**
+ * The tests for certain skills only, for a page that is not about tests. Costs
+ * one query where none of the skills has a test, and three otherwise.
+ */
+export async function testsForSkills(userId: number, slugs: string[], onProfile: Set<string>) {
+  const tests = slugs.length ? await SkillTest.query().whereIn('slug', slugs) : []
+  if (!tests.length) return new Map<string, ReturnType<typeof serializeSkillTest>>()
+  const attempts = await attemptsOf(userId)
+  const offer = await offeredTests().whereIn(
+    'id',
+    tests.map((test) => test.id)
+  )
+  const offered = new Set(offer.map((test) => test.id))
+  return new Map(
+    tests.map((test) => [
+      test.slug,
+      serializeSkillTest(test, attempts, {
+        offered: offered.has(test.id),
+        onProfile: onProfile.has(test.slug),
+      }),
+    ])
+  )
+}
+
 /** What a candidate sees of a test, with how it went for them. */
 function serializeSkillTest(
   test: SkillTest,

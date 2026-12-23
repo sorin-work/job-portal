@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import Job from '#models/job'
 import { serializeJobCard } from '#presenters/job_presenter'
+import { askedOnSaved } from '#services/asked_skills'
 import { parseJobRef } from '#domain/job_ref'
 
 export default class SavedJobsController {
@@ -16,6 +17,7 @@ export default class SavedJobsController {
 
     return inertia.render('candidate/saved', {
       jobs: jobs.map((job) => ({ ...serializeJobCard(job), isOpen: job.isOpen })),
+      often: await askedOnSaved(jobs, user.id),
     })
   }
 

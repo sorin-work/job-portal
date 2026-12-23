@@ -17,10 +17,11 @@ import { generalSummary } from '#presenters/general_interview_presenter'
 import { refreshTalentProfile, talentSettings } from '#services/talent_service'
 import { practiceOffered } from '#services/practice_interview_service'
 import { profileSources } from '#services/profile_sources'
+import { advertToReturnTo } from '#services/asked_skills'
 import { testsFor } from '#presenters/skill_test_presenter'
 
 export default class ProfileController {
-  async show({ inertia, auth }: HttpContext) {
+  async show({ inertia, auth, request }: HttpContext) {
     const user = auth.getUserOrFail()
     const profile = await CandidateProfile.forUser(user)
     const cvImport = await currentCvImport(user.id)
@@ -55,6 +56,7 @@ export default class ProfileController {
       skillTests: await testsFor(user.id),
       sources: await profileSources(user.id),
       practice: await practiceOffered(),
+      advert: await advertToReturnTo(request.url(true), request.qs().advert),
     })
   }
 

@@ -38,7 +38,15 @@ export function matchApplication(
 
 /** How a candidate fits an advert today. For that candidate's eyes only. */
 export async function matchCandidate(job: Job, userId: number): Promise<Match> {
-  return matchScore(job, await loadMatchProfile(userId), new Date())
+  const [match] = await matchCandidateWithAll([job], userId)
+  return match
+}
+
+/** The same for several adverts, in their order. The profile is read once. */
+export async function matchCandidateWithAll(jobs: Job[], userId: number): Promise<Match[]> {
+  const profile = await loadMatchProfile(userId)
+  const now = new Date()
+  return jobs.map((job) => matchScore(job, profile, now))
 }
 
 /**

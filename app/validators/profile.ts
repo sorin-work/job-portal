@@ -25,15 +25,22 @@ export const cvValidator = vine.compile(
 const shortText = vine.string().trim().maxLength(PROFILE_LIMITS.shortText)
 const year = vine.number().withoutDecimals().optional()
 
+const levelAndYears = {
+  level: vine.number().withoutDecimals().range([1, 4]).optional(),
+  years: vine.number().withoutDecimals().range([0, PROFILE_LIMITS.skillYears]).optional(),
+}
+
 // Dates, years and duplicates are checked in app/services/profile_service.ts,
 // which the CV import goes through as well.
 export const skillValidator = vine.compile(
   vine.object({
     name: vine.string().trim().minLength(1).maxLength(PROFILE_LIMITS.skillName),
-    level: vine.number().withoutDecimals().range([1, 4]).optional(),
-    years: vine.number().withoutDecimals().range([0, PROFILE_LIMITS.skillYears]).optional(),
+    ...levelAndYears,
   })
 )
+
+/** For a skill whose name an advert gives. */
+export const askedSkillValidator = vine.compile(vine.object(levelAndYears))
 
 export const experienceValidator = vine.compile(
   vine.object({
@@ -65,6 +72,7 @@ const messages = {
   'startMonth.required': 'Give the month and the year you started.',
 }
 skillValidator.messagesProvider = new SimpleMessagesProvider(messages, { name: 'skill' })
+askedSkillValidator.messagesProvider = new SimpleMessagesProvider(messages)
 experienceValidator.messagesProvider = new SimpleMessagesProvider(messages, { title: 'job title' })
 educationValidator.messagesProvider = new SimpleMessagesProvider(messages, {
   field: 'field of study',
