@@ -6,6 +6,7 @@ import InterviewUpdateNotification, {
   type InterviewUpdate,
 } from '#mails/interview_update_notification'
 import NewApplicationNotification from '#mails/new_application_notification'
+import { tellChannels } from '#services/chat_news'
 import { mailAddressesOf } from '#services/company_people'
 
 /**
@@ -35,6 +36,7 @@ export async function tellCompany(
     .preload('job')
     .firstOrFail()
   await tellPeople(news, { applicationId, job: application.job }, trx)
+  await tellChannels(news, { applicationId, job: application.job }, trx)
 }
 
 /** By email and at the bell. The queue asks what each of them has chosen. */

@@ -198,7 +198,8 @@ There is no name in it and not the new stage either. Fetch
   afterwards is always the latest.
 - **Failures are tried again** after 1, 5 and 30 minutes and 2, 6, 12 and 24
   hours, eight tries in all. When a server has just let us wait for ten
-  seconds, other events for it skip a try. An address that has accepted
+  seconds, other events for it skip a try. So they do after a 429 or 503 with
+  `Retry-After`, until that time is over; only the last try goes out anyway. An address that has accepted
   nothing for three days is switched off, and the owners get an email.
 - **What happens while it is off is not sent later**, except
   `application.erased`: that is kept and sent when it is on again, and tried
@@ -363,7 +364,8 @@ A company can have 20 tokens that work and 10 webhooks.
 - `api_tokens`: `company_id`, `created_by_id` (null when the account is gone),
   `name`, `handle`, `token_hash`, `scopes`, `expires_at`, `last_used_at` (to the
   minute), `revoked_at`.
-- `webhooks`: `company_id`, `url`, `events`, `secret` and `old_secret`
+- `webhooks`: `service` (`program` for all on this page; the others are
+  [channels](slack-and-teams.md#tables)), `company_id`, `url`, `events`, `secret` and `old_secret`
   (encrypted with `APP_KEY`), `old_secret_until`, `failing_since`, `held_until`,
   `off_at`, `off_reason` (`owner` or `failing`).
 - `webhook_deliveries`: `webhook_id`, `event_id` (the same for every address),

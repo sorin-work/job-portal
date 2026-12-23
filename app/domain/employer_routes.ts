@@ -181,6 +181,16 @@ export const EMPLOYER_ROUTES: Record<string, TeamRight> = {
   'DELETE /employer/usage/connection': 'usage.manage',
   'POST /employer/usage/connection/test': 'usage.manage',
 
+  // Channels in Slack and Microsoft Teams
+  'GET /employer/chat': 'integrations.manage',
+  'POST /employer/chat': 'integrations.manage',
+  'GET /employer/chat/:id': 'integrations.manage',
+  'POST /employer/chat/:id': 'integrations.manage',
+  'DELETE /employer/chat/:id': 'integrations.manage',
+  'POST /employer/chat/:id/on': 'integrations.manage',
+  'POST /employer/chat/:id/off': 'integrations.manage',
+  'POST /employer/chat/:id/test': 'integrations.manage',
+
   // API tokens and webhooks
   'GET /employer/api': 'integrations.manage',
   'POST /employer/api/tokens': 'integrations.manage',

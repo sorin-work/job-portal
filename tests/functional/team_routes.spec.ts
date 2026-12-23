@@ -118,6 +118,7 @@ test.group('Roles in the code', () => {
   }) => {
     const read = [
       // The team, the texts of offers and what only owners open.
+      'chat_controller.ts',
       'company_controller.ts',
       'integrations_controller.ts',
       'invitations_controller.ts',

@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { Alert, Button, Field, TextInput } from '~/components/ui'
 import { PostFailed } from '~/lib/post_json'
-import { CHOSEN_EVENTS, CHOSEN_EVENT_KEYS, type ChosenEvent } from '@domain/public_api'
+import {
+  CHOSEN_EVENTS,
+  CHOSEN_EVENT_KEYS,
+  type ChosenEvent,
+  type WebhookOff,
+} from '@domain/public_api'
 
 /** For the pages about the API and the webhooks of a company. */
 
@@ -100,14 +105,15 @@ function EventName(props: { label: string; name: string }) {
 }
 
 /** Whether it works, in a word. */
-export function WebhookState(props: {
-  off: 'owner' | 'failing' | null
-  failingSince: string | null
-}) {
+export function WebhookState(props: { off: WebhookOff | null; failingSince: string | null }) {
   const { off, failingSince } = props
   const [text, style] = off
     ? [
-        off === 'owner' ? 'Off' : 'Switched off because it kept failing',
+        off === 'owner'
+          ? 'Off'
+          : off === 'gone'
+            ? 'Switched off because the address is gone'
+            : 'Switched off because it kept failing',
         off === 'owner' ? 'bg-slate-100 text-slate-700' : 'bg-red-100 text-red-800',
       ]
     : failingSince

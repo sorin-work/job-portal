@@ -64,7 +64,10 @@ export default class WebhooksController {
     const { secret, sealed } = makeSecret()
     const webhook = await db.transaction(async (trx) => {
       await trx.from('companies').where('id', company.id).forUpdate().select('id')
-      const existing = await Webhook.query({ client: trx }).where('company_id', company.id)
+      const existing = await Webhook.query({ client: trx }).where({
+        company_id: company.id,
+        service: 'program',
+      })
       if (existing.length >= WEBHOOKS_MAX) return null
       return Webhook.create({ companyId: company.id, ...data, secret: sealed }, { client: trx })
     })
@@ -167,7 +170,7 @@ export default class WebhooksController {
 
   #find({ company, params }: HttpContext) {
     return Webhook.query()
-      .where('company_id', company.id)
+      .where({ company_id: company.id, service: 'program' })
       .where('id', parseId(params.id) ?? 0)
       .firstOrFail()
   }

@@ -71,6 +71,11 @@ export default function CompanyPage(props: Props) {
               API and webhooks
             </a>
           ) : null}
+          {may('integrations.manage') ? (
+            <a href="/employer/chat" className="hover:underline">
+              Slack and Teams
+            </a>
+          ) : null}
           {may('offers.draft') ? <OfferTemplatesLink /> : null}
           {may('adverts.embed') ? <EmbeddedJobsLink /> : null}
           <a href={`/companies/${props.company.slug}`} className="hover:underline">

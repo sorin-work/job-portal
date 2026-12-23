@@ -103,6 +103,17 @@ export default function Privacy() {
             this, the company can fetch only the advert, the stage and the dates.
           </li>
           <li>
+            The company can also have news about applications posted in a chat of its own, in Slack
+            or Microsoft Teams, which are run by other companies: that you applied and that you
+            finished a written interview. Such a message has your name, the title of the advert, the
+            stage and a link that only the company's team can open. It has no contact details, no
+            CV, nothing you wrote and no result. Everybody in that chat can read it, also people who
+            have no account here. How long it stays there is up to the company. We cannot take it
+            back, also not when you delete your account; ask the company to delete it. From then on
+            nothing about you is posted. Nothing is posted about applications you sent before the
+            form said that the company can take copies.
+          </li>
+          <li>
             Some adverts may be from whoever runs this site. They carry the mark "{HOUSE_MARK}" next
             to the company. The admins of this site read those applications, with the CV, answers
             and everything else that a company sees, and so do colleagues they invited to work on
@@ -402,7 +413,8 @@ export default function Privacy() {
             was due. An offer that you accepted, the hours a company approved and the invoices for
             them stay there as well, as described above. If it fetched your application into a
             system of its own, we let that system know that you are gone, but we cannot delete the
-            copy there; only the company can. If you had your identity checked, we also ask the
+            copy there; only the company can. The same goes for messages with your name in a chat of
+            the company, which is not told. If you had your identity checked, we also ask the
             provider to delete what it collected, and keep the number of that check until the
             provider confirms.
           </li>
@@ -469,6 +481,13 @@ export default function Privacy() {
             whether it arrived; a message has numbers in it and no names. A message that somebody
             deleted their account is kept until it has arrived or the webhook is deleted. Making and
             revoking tokens and changing webhooks is recorded in the activity log.
+          </li>
+          <li>
+            If your owners connect a channel in Slack or Microsoft Teams, we store its address
+            encrypted, because whoever has it can write there. Owners see only the server and the
+            last four characters. For thirty days we keep which application each message was about,
+            by number, and whether it arrived. Connecting, changing, testing and disconnecting is
+            recorded in the activity log, without the address.
           </li>
           <li>
             If this site has an AI model set up and you ask it to draft or check an advert, your
