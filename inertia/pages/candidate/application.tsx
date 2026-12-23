@@ -6,6 +6,7 @@ import StatusBadge from '~/components/status_badge'
 import { AttachedInterviews, type AttachedInterview } from '~/components/general_attachments'
 import { ExerciseNote, type ExerciseLink } from '~/components/exercise_card'
 import VideoRequestNote, { type VideoRequestSummary } from '~/components/video_request_note'
+import { OwnReferral, type OwnReferralData } from '~/components/referrals'
 import { PreferenceList } from '~/components/work_preferences'
 import { companyWithClient } from '@domain/house'
 import type { SharedPreferences } from '@domain/availability'
@@ -34,6 +35,7 @@ type Props = {
   generalInterviews: AttachedInterview[]
   exercise: ExerciseLink
   videoRequest: VideoRequestSummary | null
+  referral: OwnReferralData | null
 }
 
 function InterviewNote(props: { interview: NonNullable<Props['interview']>; closed: boolean }) {
@@ -133,6 +135,7 @@ export default function CandidateApplication(props: Props) {
           />
           <ExerciseNote exercise={exercise} closed={!application.canWithdraw} />
           <VideoRequestNote request={videoRequest} />
+          <OwnReferral referral={props.referral} company={application.job.company} />
           <Card>
             <h2 className="mb-3 font-semibold">Progress</h2>
             <ol className="space-y-2 text-sm">

@@ -4,6 +4,7 @@ import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card, Field, Select, TextArea } from '~/components/ui'
 import { ClientLine, ClientNote, HouseMark } from '~/components/house'
 import { YourMatch } from '~/components/match_summary'
+import { ReferralCard, type AdvertReferral } from '~/components/referrals'
 import SkillList from '~/components/skill_list'
 import type { JobSkill, Match } from '@domain/matching'
 import { REPORT_REASONS } from '@domain/reports'
@@ -31,6 +32,7 @@ type Props = {
       location: string | null
     }
   }
+  referral: AdvertReferral | null
 }
 
 function ReportForm(props: { path: string }) {
@@ -94,7 +96,7 @@ function ReportForm(props: { path: string }) {
   )
 }
 
-export default function JobShow({ job }: Props) {
+export default function JobShow({ job, referral }: Props) {
   const { user } = usePage<PageProps>().props
   return (
     <AppLayout title={`${job.title} at ${job.company.name}`}>
@@ -194,6 +196,7 @@ export default function JobShow({ job }: Props) {
               </p>
             ) : null}
           </Card>
+          <ReferralCard referral={referral} path={job.path} company={job.company.name} />
           {/* Without tags there is nothing the candidate could do about it. */}
           {job.match && job.skills.length > 0 ? (
             <Card>

@@ -11,6 +11,7 @@ import {
   type PreferencesForm,
 } from '~/components/work_preferences'
 import { AttachInterviews, type AttachableInterview } from '~/components/general_attachments'
+import { FormReferral, type FormReferralData } from '~/components/referrals'
 import type { PreferenceAnswers } from '@domain/availability'
 import type { SalaryRange } from '@domain/salary'
 import type { QuestionSpec } from '@domain/screening'
@@ -32,6 +33,7 @@ type Props = {
   // Null while identity checks are switched off.
   identity: { asked: boolean; verified: boolean } | null
   generalInterviews: AttachableInterview[]
+  referral: FormReferralData | null
 }
 
 export default function Apply(props: Props) {
@@ -43,6 +45,7 @@ export default function Apply(props: Props) {
     answers: Record<string, string>
     preferences: PreferencesForm
     generalInterviews: string[]
+    referral: boolean
   }>({
     coverLetter: '',
     useProfileCv: !!profileCv,
@@ -50,6 +53,7 @@ export default function Apply(props: Props) {
     answers: {},
     preferences: preferencesForm(preferences),
     generalInterviews: [],
+    referral: props.referral !== null && props.referral.problem === null,
   })
   const errors = form.errors as Record<string, string>
 
@@ -62,6 +66,7 @@ export default function Apply(props: Props) {
       answers: data.answers,
       preferences: applicationPreferencesPayload(data.preferences),
       generalInterviews: data.generalInterviews,
+      referral: data.referral,
     }))
     form.post(`${job.path}/apply`, { forceFormData: true })
   }
@@ -169,6 +174,13 @@ export default function Apply(props: Props) {
           value={form.data.generalInterviews}
           error={errors.generalInterviews}
           onChange={(value) => form.setData('generalInterviews', value)}
+        />
+
+        <FormReferral
+          company={job.company}
+          referral={props.referral}
+          value={form.data.referral}
+          onChange={(value) => form.setData('referral', value)}
         />
 
         <p className="text-xs text-slate-500">

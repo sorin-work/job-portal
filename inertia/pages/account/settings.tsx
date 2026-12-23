@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import { ReferralsHint } from '~/components/referrals'
 import { Button, Card, Field, TextInput } from '~/components/ui'
 
 type Props = {
@@ -131,6 +132,7 @@ export default function AccountSettings({ account }: Props) {
         <h2 className="mb-4 text-lg font-semibold">Password</h2>
         <PasswordForm />
       </Card>
+      <ReferralsHint />
       {account.role !== 'admin' ? (
         <Card className="mt-6">
           <h2 className="mb-4 text-lg font-semibold">Delete the account</h2>
