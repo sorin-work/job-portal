@@ -57,7 +57,7 @@ test key.
   on an invoice changes; a trigger in the database refuses it. Mistakes are
   taken back with a credit note over the whole sum, with the next number, and
   then the weeks are free for a new invoice.
-- Members of a company may issue invoices. Only owners pay, mark as paid, and
+- Owners and recruiters may issue invoices. Only owners pay, mark as paid, and
   take back, and nobody does that for their own work.
 - **The site calculates no tax** and says so on every invoice. Whether these
   papers are enough for the tax office of the two parties is for them to find
@@ -178,7 +178,7 @@ a legal question to answer before you start.
    `v2.core.account[requirements].updated` and `v2.core.account.closed`. It has
    a signing secret of its own.
 
-The API version is pinned in `app/services/payments/stripe.ts`. Transfers only
+The API version is pinned in `app/services/stripe_client.ts`. Transfers only
 reach countries that your own country's Stripe account may send to.
 
 ## Before real money moves

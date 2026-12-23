@@ -306,7 +306,7 @@ test.group('Hiring for the house company', (group) => {
     const invitation = await CompanyInvitation.create({
       companyId: company.id,
       email: 'someone@example.com',
-      role: 'member',
+      role: 'recruiter',
       tokenHash: 'x'.repeat(64),
       expiresAt: DateTime.now().plus({ days: 1 }),
     })
@@ -381,12 +381,12 @@ test.group('Mail about the house company', (group) => {
     const member = await addMember(house)
     const { company, owner } = await createCompany()
 
-    assert.sameMembers(await mailAddressesOf(house.id, 'applications'), [
+    assert.sameMembers(await mailAddressesOf(house.id, 'applications', 'company'), [
       admin.email,
       second.email,
       member.email,
     ])
-    assert.deepEqual(await mailAddressesOf(company.id, 'applications'), [owner.email])
+    assert.deepEqual(await mailAddressesOf(company.id, 'applications', 'company'), [owner.email])
 
     await client
       .put('/admin/house/mail')
@@ -399,11 +399,11 @@ test.group('Mail about the house company', (group) => {
       'contacts',
       'adverts',
     ])
-    assert.sameMembers(await mailAddressesOf(house.id, 'applications'), [
+    assert.sameMembers(await mailAddressesOf(house.id, 'applications', 'company'), [
       second.email,
       member.email,
     ])
-    assert.include(await mailAddressesOf(house.id, 'interviews'), admin.email)
+    assert.include(await mailAddressesOf(house.id, 'interviews', 'company'), admin.email)
   })
 
   test('when every admin turned it off it still goes to all of them', async ({
@@ -420,15 +420,18 @@ test.group('Mail about the house company', (group) => {
       muted.map((row) => row.topic),
       ['applications', 'interviews', 'contacts', 'work', 'adverts']
     )
-    assert.sameMembers(await mailAddressesOf(house.id, 'applications'), [admin.email, second.email])
-
-    // One colleague who reads it is enough. Moderators write to owners only.
-    const member = await addMember(house)
-    assert.deepEqual(await mailAddressesOf(house.id, 'applications'), [member.email])
-    assert.sameMembers(await mailAddressesOf(house.id, 'adverts', { ownersOnly: true }), [
+    assert.sameMembers(await mailAddressesOf(house.id, 'applications', 'company'), [
       admin.email,
       second.email,
     ])
+
+    // One colleague who reads it is enough. Moderators write to owners only.
+    const member = await addMember(house)
+    assert.deepEqual(await mailAddressesOf(house.id, 'applications', 'company'), [member.email])
+    assert.sameMembers(
+      await mailAddressesOf(house.id, 'adverts', 'company', { needs: 'company.update' }),
+      [admin.email, second.email]
+    )
   })
 
   test('applying, withdrawing, a finished interview, a yes and the end of an advert', async ({
@@ -482,7 +485,7 @@ test.group('People of the house company', (group) => {
     const invited = await createUser({ role: 'employer', email: 'temp@example.com' })
     await client
       .post('/employer/company/invitations')
-      .form({ email: 'temp@example.com', role: 'member' })
+      .form({ email: 'temp@example.com', role: 'recruiter' })
       .withCsrfToken()
       .loginAs(admin)
       .redirects(0)
@@ -510,7 +513,7 @@ test.group('People of the house company', (group) => {
     const people = await peopleOf(house.id)
     assert.sameMembers(
       people.map((person) => [person.email, person.role].join()),
-      [`${admin.email},owner`, 'temp@example.com,member']
+      [`${admin.email},owner`, 'temp@example.com,recruiter']
     )
   })
 
@@ -553,12 +556,12 @@ test.group('People of the house company', (group) => {
     const membership = await CompanyMember.findByOrFail('user_id', owner.id)
     await client
       .put(`/employer/company/members/${membership.id}/role`)
-      .form({ role: 'member' })
+      .form({ role: 'recruiter' })
       .withCsrfToken()
       .loginAs(admin)
       .redirects(0)
     await membership.refresh()
-    assert.equal(membership.role, 'member')
+    assert.equal(membership.role, 'recruiter')
   })
 
   test('its adverts stay open when the last invited person deletes the account', async ({
@@ -586,7 +589,7 @@ test.group('People of the house company', (group) => {
 
     await house.refresh()
     await page(client, `/employer/jobs/${job.id}/edit`, next)
-    assert.deepEqual(await mailAddressesOf(house.id, 'applications'), [next.email])
+    assert.deepEqual(await mailAddressesOf(house.id, 'applications', 'company'), [next.email])
     assert.lengthOf(await db.from('house_mail_mutes'), 0)
   })
 })

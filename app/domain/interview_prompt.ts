@@ -72,6 +72,11 @@ function conversation(exchanges: Exchange[]): LlmMessage[] {
   })
 }
 
+/** What it is about and what was said, for other prompts that go on from there. */
+export function interviewSoFar(material: InterviewMaterial): LlmMessage[] {
+  return [background(material), ...conversation(material.exchanges)]
+}
+
 /**
  * Asks for the question that opens a topic. Without the conversation when the
  * model would not go on with it, for example because of what an answer says.
@@ -121,9 +126,5 @@ export function judgePrompt(
     `Send JSON with these fields:\n${fields.join('\n')}`,
     `For example: ${JSON.stringify(example)}`
   )
-  return [
-    background(material),
-    ...conversation(material.exchanges),
-    { role: 'user', content: task.join('\n\n') },
-  ]
+  return [...interviewSoFar(material), { role: 'user', content: task.join('\n\n') }]
 }

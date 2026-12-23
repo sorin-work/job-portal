@@ -10,6 +10,7 @@ import {
   type ApiScope,
   type ChosenEvent,
   type TokenState,
+  type WebhookOff,
 } from '@domain/public_api'
 
 type Token = {
@@ -30,7 +31,7 @@ type Props = {
     id: number
     url: string
     events: ChosenEvent[]
-    off: 'owner' | 'failing' | null
+    off: WebhookOff | null
     failingSince: string | null
   }>
   canAdd: boolean

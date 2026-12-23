@@ -22,6 +22,7 @@ import {
 import { formatRate } from '#domain/hourly_pay'
 import { addDays, localTime, sundayOf } from '#domain/weeks'
 import { acceptedOfferOf } from '#services/offer_service'
+import { onlyApplicants, type Team } from '#services/team_scope'
 
 /**
  * People who work for a company after the hire: their rate, limit and dates.
@@ -54,10 +55,11 @@ function complete(trx?: TransactionClientContract) {
     .preload('application', (q) => q.preload('job'))
 }
 
-/** 404 for those of another company. */
-export function findForCompany(companyId: number, id: unknown) {
+/** 404 for those of another company, and of an applicant they do not reach. */
+export function findForCompany(team: Team, id: unknown) {
   return complete()
-    .where('company_id', companyId)
+    .where('company_id', team.company.id)
+    .whereHas('application', (q) => onlyApplicants(q, team))
     .where('id', Number(id) || 0)
     .firstOrFail()
 }

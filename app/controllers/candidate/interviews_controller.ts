@@ -4,12 +4,15 @@ import {
   InterviewRefused,
   askForPerson,
   findForCandidate,
+  hasNewClock,
   saveAnswer,
   start,
   takeTurn,
 } from '#services/interview_service'
+import { choiceAtStart } from '#services/adjustments'
 import { LlmError } from '#services/llm/index'
 import { INTERVIEW_ANSWER_MAX, TERMS_WITH_GENERAL, agreedTerms } from '#domain/interview'
+import { practiceOffered } from '#services/practice_interview_service'
 import { tidyRecordings, wasSpoken } from '#services/recording_service'
 import { interviewAnswerValidator } from '#validators/interview'
 
@@ -25,6 +28,7 @@ export default class InterviewsController {
     response.header('cache-control', 'private, no-store')
     return inertia.render('candidate/interview', {
       interview: await interviewForCandidate(interview),
+      practice: interview.status === 'invited' && (await practiceOffered()),
     })
   }
 
@@ -41,7 +45,8 @@ export default class InterviewsController {
       session.flash('error', 'What happens to your answers has changed. Please read it again.')
       return this.#back(ctx, interview.id)
     }
-    await this.#refusable(ctx, () => start(interview, terms))
+    const moreTime = await choiceAtStart(auth.user!.id, request.only(['moreTime', 'always']))
+    await this.#refusable(ctx, () => start(interview, terms, moreTime))
     return this.#back(ctx, interview.id)
   }
 
@@ -81,8 +86,12 @@ export default class InterviewsController {
   async next({ params, auth, request, response }: HttpContext) {
     const interview = await findForCandidate(auth.user!.id, params.id)
     const connection = request.request.socket
+    // The team let them continue: that is a start like the first one.
+    const moreTime = hasNewClock(interview)
+      ? await choiceAtStart(auth.user!.id, request.only(['moreTime', 'always']))
+      : undefined
     try {
-      await takeTurn(interview, () => !connection.destroyed)
+      await takeTurn(interview, () => !connection.destroyed, moreTime)
       return { ok: true }
     } catch (error) {
       if (error instanceof LlmError) return response.status(503).send({ error: error.message })

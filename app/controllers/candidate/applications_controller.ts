@@ -36,12 +36,15 @@ import { attachableChoices, attachmentsForCandidate } from '#presenters/general_
 import { referralForCandidate, referralOnForm } from '#presenters/referral_presenter'
 import { forgetReferral } from '#services/referral_cookie'
 import { creditReferral } from '#services/referral_service'
+import { cameFromSite, forgetFromSite, storeSource } from '#services/embedded_jobs'
 import { exerciseLinkForCandidate } from '#presenters/exercise_presenter'
 import { placeOnApplication, placesOfCandidate } from '#presenters/project_presenter'
 import { placesAfterWithdrawal } from '#services/project_places'
 import { offerLinkForCandidate } from '#presenters/offer_presenter'
 import { endOffersWithApplication } from '#services/offer_service'
+import { judgementLinkForCandidate } from '#presenters/look_again_presenter'
 import { engagementNote } from '#presenters/work_presenter'
+import { rejectionForCandidate } from '#presenters/rejection_presenter'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -120,14 +123,17 @@ export default class ApplicationsController {
         },
       },
       interview: await interviewLinkForCandidate(application),
+      judgement: await judgementLinkForCandidate(application),
       generalInterviews: await attachmentsForCandidate(application),
       exercise: await exerciseLinkForCandidate(application),
       videoRequest: await videoLinkForCandidate(application),
       referral: await referralForCandidate(application),
+      source: application.source,
       place: await placeOnApplication(application.id),
       offer: await offerLinkForCandidate(application),
       talk: await talkLinkForCandidate(application),
       work: await engagementNote(application),
+      rejection: await rejectionForCandidate(application),
     })
   }
 
@@ -143,7 +149,9 @@ export default class ApplicationsController {
     }
 
     await application.load('job')
-    const team = await mailAddressesOf(application.job.companyId, 'applications')
+    const team = await mailAddressesOf(application.job.companyId, 'applications', {
+      applicationId: application.id,
+    })
 
     const withdrawn = await db.transaction(async (trx) => {
       // Read again under the lock: somebody may be hiring or rejecting them now.
@@ -237,6 +245,7 @@ export default class ApplicationsController {
       preferences: serializeOwnPreferences(await CandidatePreference.find(auth.user!.id)).answers,
       generalInterviews: await attachableChoices(auth.user!.id),
       referral: await referralOnForm(ctx, job),
+      fromSite: cameFromSite(ctx, job.id),
     })
   }
 
@@ -303,6 +312,9 @@ export default class ApplicationsController {
     let applicationId = 0
     try {
       await db.transaction(async (trx) => {
+        // The account first, as everywhere: somebody may be saying yes to an
+        // invitation for the same advert, and the two would wait for each other.
+        await trx.from('users').where('id', user.id).forUpdate().select('id')
         const interviews = await attachable(user.id, chosen, trx)
         const application = await insertApplication(
           user,
@@ -320,6 +332,7 @@ export default class ApplicationsController {
         applicationId = application.id
         await attachTo(application.id, interviews, trx)
         await creditReferral(ctx, application, job, trx)
+        await storeSource(ctx, application)
       })
     } catch (error) {
       await deleteCv(cv.key)
@@ -332,6 +345,7 @@ export default class ApplicationsController {
     }
 
     forgetReferral(ctx, job.id)
+    forgetFromSite(ctx, job.id)
     await announceApplication(applicationId, job, user)
     const invited = await inviteOnApplying(await Application.findOrFail(applicationId))
     session.flash(

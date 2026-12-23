@@ -7,13 +7,17 @@ import { AttachedInterviews, type AttachedInterview } from '~/components/general
 import { ExerciseNote, type ExerciseLink } from '~/components/exercise_card'
 import VideoRequestNote, { type VideoRequestSummary } from '~/components/video_request_note'
 import { OwnReferral, type OwnReferralData } from '~/components/referrals'
+import { OwnSource } from '~/components/embedded_jobs'
 import { PlaceNote, type PlaceLink } from '~/components/project_places'
 import { OfferNote, type OfferLine } from '~/components/offer'
 import { TalkNote, type TalkSummary } from '~/components/talk_card'
 import { EngagementNote, type EngagementNoteData } from '~/components/work'
+import { JudgementNote, type JudgementLink } from '~/components/look_again'
+import { RejectionNote } from '~/components/rejection'
 import { PreferenceList } from '~/components/work_preferences'
 import { companyWithClient } from '@domain/house'
 import type { SharedPreferences } from '@domain/availability'
+import type { ApplicationSource } from '@domain/embedded_jobs'
 
 type Props = {
   application: {
@@ -35,19 +39,24 @@ type Props = {
     status: 'invited' | 'active' | 'finished' | 'person'
     expired: boolean
     expiresAt: string
+    /** Of a wish to talk to a person instead. */
+    answered: boolean
   } | null
+  judgement: JudgementLink
   generalInterviews: AttachedInterview[]
   exercise: ExerciseLink
   videoRequest: VideoRequestSummary | null
   referral: OwnReferralData | null
+  source: ApplicationSource | null
   place: PlaceLink
   offer: OfferLine | null
   talk: TalkSummary
   work: EngagementNoteData
+  rejection: { reason: string | null; message: string | null } | null
 }
 
 function InterviewNote(props: { interview: NonNullable<Props['interview']>; closed: boolean }) {
-  const { id, status, expired, expiresAt } = props.interview
+  const { id, status, expired, expiresAt, answered } = props.interview
   const open = !props.closed && !expired && (status === 'invited' || status === 'active')
   const text = {
     invited: expired
@@ -55,7 +64,9 @@ function InterviewNote(props: { interview: NonNullable<Props['interview']>; clos
       : `You are invited to a written interview. You can take it at any hour until ${new Date(expiresAt).toLocaleDateString()}.`,
     active: 'You have started the interview. You can go on where you stopped.',
     finished: 'You have taken the written interview.',
-    person: 'You asked to talk to a person instead of the written interview.',
+    person: `You asked to talk to a person instead of the written interview. ${
+      answered ? 'The company has answered.' : 'The company has not answered yet.'
+    }`,
   }[status]
   return (
     <Card>
@@ -89,6 +100,7 @@ export default function CandidateApplication(props: Props) {
 
       <div className="grid gap-6 md:grid-cols-3">
         <div className="space-y-6 md:col-span-2">
+          <RejectionNote company={application.job.company} rejection={props.rejection} />
           <Card>
             <h2 className="mb-2 font-semibold">What you sent</h2>
             {application.cv ? (
@@ -139,6 +151,7 @@ export default function CandidateApplication(props: Props) {
           {interview ? (
             <InterviewNote interview={interview} closed={!application.canWithdraw} />
           ) : null}
+          <JudgementNote judgement={props.judgement} />
           <AttachedInterviews
             applicationId={application.id}
             company={application.job.company}
@@ -147,6 +160,7 @@ export default function CandidateApplication(props: Props) {
           <ExerciseNote exercise={exercise} closed={!application.canWithdraw} />
           <VideoRequestNote request={videoRequest} />
           <OwnReferral referral={props.referral} company={application.job.company} />
+          <OwnSource source={props.source} company={application.job.company} />
           <PlaceNote place={props.place} />
           <Card>
             <h2 className="mb-3 font-semibold">Progress</h2>

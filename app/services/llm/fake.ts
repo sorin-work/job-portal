@@ -9,9 +9,11 @@ import type { LlmAnswer, LlmRequest } from '#services/llm/types'
 const CANNED_ANSWERS: Record<TextPurpose, (request: LlmRequest) => string> = {
   default: () => 'Hello! This is a canned answer, no model was asked.',
   interview: fakeInterviewer,
+  practice: fakePractice,
   scoring: fakeScorer,
   cv_import: ({ messages }) => JSON.stringify(demoCvAnswer(messages[0].content)),
   drafting: (request) => JSON.stringify(cannedDrafting(request)),
+  rejection: cannedRejection,
 }
 
 /** An advert with gaps, or two remarks on the advert that was sent. */
@@ -65,6 +67,15 @@ const fencedIn = (prompt: string, label: string) =>
     ...prompt.matchAll(new RegExp(`<untrusted label="${label}">\\n([^]*?)\\n</untrusted>`, 'g')),
   ].map((match) => match[1])
 
+/** Repeats the start of the first note, which no real model should, to show the warning. */
+function cannedRejection({ messages }: LlmRequest): string {
+  const [note = ''] = fencedIn(messages.map((message) => message.content).join('\n'), 'note')
+  const start = note.split(/\s+/).slice(0, 8).join(' ')
+  return JSON.stringify({
+    text: `This is a canned draft, no model was asked. The job needs more practice with the tools the advert names. ${start}.`,
+  })
+}
+
 /**
  * A different question each time, about the topic that is asked for, and a
  * follow-up when the last answer is shorter than sixty characters.
@@ -80,6 +91,26 @@ function fakeInterviewer({ messages }: LlmRequest): string {
     vague,
     followUp: vague ? `Can you say more about that? (Canned follow-up ${answers.length})` : '',
     next,
+  })
+}
+
+/** Three questions about the topic, and remarks that go by length. */
+function fakePractice({ system, messages }: LlmRequest): string {
+  const all = messages.map((message) => message.content).join('\n')
+  const answers = fencedIn(all, 'answer')
+  if (!system.includes('practise')) {
+    const topic = [...fencedIn(all, 'next topic'), ...fencedIn(all, 'current topic')].at(-1) ?? ''
+    if (answers.length === 0) return CANNED_QUESTIONS[0](topic)
+    return answers.length === 1
+      ? 'What was your own part in that?'
+      : 'And what would you do differently today?'
+  }
+  return JSON.stringify({
+    clear: 'You say what it was about. (Canned remark, no model was asked.)',
+    missing:
+      (answers.at(-1) ?? '').length < 60
+        ? 'An example is missing, and what your own part in it was.'
+        : 'What came of it in the end is not in there.',
   })
 }
 

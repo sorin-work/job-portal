@@ -14,7 +14,7 @@ import TalkReminderNotification from '#mails/talk_reminder_notification'
 import TalkTimesWantedNotification from '#mails/talk_times_wanted_notification'
 import { isActive } from '#domain/pipeline'
 import { TALK_LIMITS, TALK_REMINDER_HOURS, isAhead, type TalkPlace } from '#domain/talk'
-import { peopleOf } from '#services/company_people'
+import { peopleOf, reaching, type CompanyPerson } from '#services/company_people'
 import {
   freeTimes,
   isOnHold,
@@ -24,6 +24,8 @@ import {
   viewOf,
   type TalkParty,
 } from '#services/talk_facts'
+import { giveApplicant, whoMayTakePart } from '#services/team_service'
+import { onlyApplicants, type Team } from '#services/team_scope'
 
 /**
  * Talks with a person: the team offers times, the applicant picks one, and
@@ -56,10 +58,15 @@ export async function findTalkForCandidate(userId: number, id: unknown): Promise
     .firstOrFail()
 }
 
-export async function findTalkForCompany(companyId: number, id: unknown): Promise<Talk> {
+export async function findTalkForCompany(team: Team, id: unknown): Promise<Talk> {
   return talkQuery()
     .where('id', Number(id) || 0)
-    .whereHas('application', (q) => q.whereHas('job', (job) => job.where('company_id', companyId)))
+    .whereHas('application', (q) =>
+      onlyApplicants(
+        q.whereHas('job', (job) => job.where('company_id', team.company.id)),
+        team
+      )
+    )
     .firstOrFail()
 }
 
@@ -218,17 +225,35 @@ export type TalkDetails = {
   message: string | null
 }
 
-/** The user ids of everybody who works for a company. */
-async function workingFor(companyId: number, trx?: TransactionClientContract) {
-  const people = await peopleOf(companyId, trx)
-  return new Set(people.map((person) => person.id))
+/** The user ids of everybody who works for the company and can open this application. */
+async function reachingIt(
+  application: Application,
+  people: CompanyPerson[],
+  trx?: TransactionClientContract
+) {
+  const able = await reaching(people, { applicationId: application.id }, trx)
+  return new Set(able.map((person) => person.id))
 }
 
-async function checkPeople(companyId: number, ids: number[], trx: TransactionClientContract) {
-  const working = await workingFor(companyId, trx)
-  if (!ids.length || ids.some((id) => !working.has(id))) {
+/**
+ * Whoever takes part gets the name and the time by email, so they have to be
+ * able to open the applicant. For an interviewer being chosen is enough: the
+ * applicant is given to them with it.
+ */
+async function letTakePart(
+  application: Application,
+  ids: number[],
+  trx: TransactionClientContract
+) {
+  const able = await whoMayTakePart(application, trx)
+  if (!ids.length || ids.some((id) => !able.some((person) => person.id === id))) {
     throw new TalkRefused('Choose who takes part from the people of your company.')
   }
+  await giveApplicant(
+    application.id,
+    able.filter((person) => ids.includes(person.id)),
+    trx
+  )
 }
 
 async function addTimes(talk: Talk, times: Date[], trx: TransactionClientContract) {
@@ -294,7 +319,7 @@ export async function offerTalk(
       before.status = 'done'
       await before.save()
     }
-    await checkPeople(application.job.companyId, people, trx)
+    await letTakePart(application, people, trx)
 
     const { id } = await Talk.create(
       { applicationId, ...details, uid: randomUUID(), teamZone: zone, status: 'open' },
@@ -379,7 +404,7 @@ export async function updateTalk(talkId: number, details: TalkDetails) {
     async (talk, trx) => {
       refuseUnlessBookable(talk)
       refuseOnceStarted(talk)
-      await checkPeople(talk.application.job.companyId, details.people, trx)
+      await letTakePart(talk.application, details.people, trx)
       const { people, ...rest } = details
       const before = talk.people.map((person) => person.id)
       const added = people.filter((id) => !before.includes(id))
@@ -520,9 +545,10 @@ export async function closeTalk(
   await end(talk, 'closed', talk.status === 'booked' ? partiesOf(talk) : [], trx)
 }
 
-/** Takes out who does not work for the company any more. True if somebody was. */
+/** Takes out who cannot open the applicant any more. True if somebody was. */
 async function dropAbsent(talk: Talk, trx: TransactionClientContract) {
-  const working = await workingFor(talk.application.job.companyId, trx)
+  const people = await peopleOf(talk.application.job.companyId, trx)
+  const working = await reachingIt(talk.application, people, trx)
   const absent = talk.people.filter((person) => !working.has(person.id)).map(({ id }) => id)
   if (!absent.length) return false
   await trx.from('talk_people').where('talk_id', talk.id).whereIn('user_id', absent).delete()
@@ -531,11 +557,13 @@ async function dropAbsent(talk: Talk, trx: TransactionClientContract) {
 }
 
 /**
- * Somebody left the company, on whatever way. A talk goes on with the
- * others. Without any, a booked one is cancelled, so that no applicant sits
- * there alone; one with times on offer waits for the team to say who takes
- * part, and shows no times until then. The scheduler calls this for all
- * companies, because being an admin ends without a word to anyone.
+ * Somebody left the company, on whatever way, or cannot open the applicant
+ * any more: their role is another one, or the advert or the applicant was taken
+ * from them. A talk goes on with the others. Without any, a booked one is
+ * cancelled, so that no applicant sits there alone; one with times on offer
+ * waits for the team to say who takes part, and shows no times until then. The
+ * scheduler calls this for all companies, because being an admin ends without a
+ * word to anyone.
  */
 export async function releaseAbsentPeople(companyId?: number): Promise<number> {
   // Not the talks of the past: there are more of those every week.
@@ -558,15 +586,14 @@ export async function releaseAbsentPeople(companyId?: number): Promise<number> {
       q.whereHas('job', (job) => job.where('company_id', companyId))
     )
   }
-  const working = new Map<number, Set<number>>()
+  const teams = new Map<number, CompanyPerson[]>()
   let changed = 0
   for (const talk of await query) {
-    const company = talk.application.job.companyId
-    if (!working.has(company)) {
-      working.set(company, await workingFor(company))
-    }
+    const { companyId: id } = talk.application.job
+    if (!teams.has(id)) teams.set(id, await peopleOf(id))
+    const working = await reachingIt(talk.application, teams.get(id)!)
     const alone = talk.status === 'booked' && !talk.people.length
-    if (!alone && talk.people.every((person) => working.get(company)!.has(person.id))) continue
+    if (!alone && talk.people.every((person) => working.has(person.id))) continue
     try {
       await change(talk.id, async (row, trx) => {
         await dropAbsent(row, trx)

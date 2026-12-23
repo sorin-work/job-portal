@@ -12,7 +12,9 @@ import StatusBadge from '~/components/status_badge'
 import { VideoQuestionsHint } from '~/components/video_answers'
 import { CheckAdvert, DraftFromNotes } from '~/components/advert_drafting'
 import { ReferralSetup } from '~/components/referrals'
+import { HiringManagers, type Givable } from '~/components/team'
 import { ExerciseSetup } from '~/components/exercise_card'
+import { useMay } from '~/lib/use_may'
 import { gapsInAdvert, listGaps } from '@domain/advert_gaps'
 import { splitTags, type AdvertForm } from '@domain/advert_form'
 import {
@@ -233,8 +235,10 @@ export default function JobFormPage(props: {
   isHouse: boolean
   interviewsAvailable?: boolean
   exercisesAvailable?: boolean
+  managers?: Givable[]
 }) {
   const job = props.job
+  const may = useMay()
   const [draftsTaken, setDraftsTaken] = useState(0)
   const form = useForm({
     title: job?.title ?? BLANK.title,
@@ -328,13 +332,15 @@ export default function JobFormPage(props: {
                 Close
               </Button>
             ) : null}
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => router.post(`/employer/jobs/${job.id}/duplicate`)}
-            >
-              Duplicate
-            </Button>
+            {may('adverts.create') ? (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => router.post(`/employer/jobs/${job.id}/duplicate`)}
+              >
+                Duplicate
+              </Button>
+            ) : null}
             {job.actions.includes('delete') ? (
               <Button
                 type="button"
@@ -572,6 +578,11 @@ export default function JobFormPage(props: {
       {props.canDraft ? (
         <div className="mt-6">
           <CheckAdvert form={form.data} />
+        </div>
+      ) : null}
+      {job && props.managers?.length ? (
+        <div className="mt-6">
+          <HiringManagers jobId={job.id} managers={props.managers} />
         </div>
       ) : null}
     </AppLayout>

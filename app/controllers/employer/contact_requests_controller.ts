@@ -1,18 +1,18 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import ContactRequest from '#models/contact_request'
 import { parsePage } from '#domain/paging'
 import { publicCandidate } from '#domain/talent'
 import { serializeForCompany } from '#presenters/contact_request_presenter'
+import { requestsOf } from '#services/contact_request_service'
 import { loadTalentSources, visibleTo } from '#services/talent_service'
 
 /**
- * The people this company asked to talk, with the contact details of those
- * who said yes. Stays readable without an open advert.
+ * The people this company asked to talk about the adverts somebody reaches,
+ * with the contact details of those who said yes. Stays readable without an
+ * open advert.
  */
 export default class ContactRequestsController {
-  async index({ inertia, request, company }: HttpContext) {
-    const result = await ContactRequest.query()
-      .where('company_id', company.id)
+  async index({ inertia, request, company, membership }: HttpContext) {
+    const result = await requestsOf({ company, membership })
       .preload('job')
       .orderBy('created_at', 'desc')
       .orderBy('id', 'desc')

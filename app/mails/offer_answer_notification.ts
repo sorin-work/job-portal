@@ -40,7 +40,9 @@ export default class OfferAnswerNotification extends QueuedMail {
       .first()
     if (!offer || !isAnswer(offer.status) || offer.application.anonymisedAt) return null
     const { job } = offer.application
-    const team = await mailAddressesOf(job.companyId, 'applications')
+    const team = await mailAddressesOf(job.companyId, 'applications', {
+      applicationId: offer.applicationId,
+    })
     return team.length ? new OfferAnswerNotification(team, job.title, offer) : null
   }
 

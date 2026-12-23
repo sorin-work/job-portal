@@ -135,6 +135,7 @@ async function withCard(interview: Interview, companyId: number) {
   const card = await InterviewScorecard.query()
     .where('interview_id', interview.id)
     .preload('corrections', (q) => q.where('company_id', companyId).preload('correctedBy'))
+    .preload('releasedBy')
     .first()
   return { interview, card, companyId }
 }
@@ -184,6 +185,7 @@ type AskedBy = { scheduler: true } | { scheduler: false; replaces: string | null
 function isWanted(interview: Interview, card: InterviewScorecard | null, by: AskedBy) {
   if (isRunning(card)) return false
   if (!isCurrent(card, interview)) return true
+  if (card!.releasedAt) return false
   return !by.scheduler && by.replaces === card!.scoredAt!.toISO()
 }
 
@@ -287,6 +289,9 @@ async function run(claimed: Run): Promise<'scored' | 'failed' | 'paused' | 'give
           triesFor: null,
           nextTryAt: null,
           problem: null,
+          // Shown was the one before. Nobody has looked at this one yet.
+          releasedAt: null,
+          releasedById: null,
         })
       }
       await card.save()
@@ -404,6 +409,11 @@ async function startScoring(interviewId: number, replaces: string | null) {
   const started = await change(interviewId, async (interview, card, trx) => {
     const block = blockOf(interview)
     if (block) throw new ScoringRefused(SCORING_BLOCKS[block])
+    if (card?.releasedAt && isCurrent(card, interview)) {
+      throw new ScoringRefused(
+        'The candidate can read this scorecard, so no model scores it again. You can correct it.'
+      )
+    }
     if (!isWanted(interview, card, by)) return false
     return line.job.add(
       { interviewId, by, companyId: context.companyId ?? null },

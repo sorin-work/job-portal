@@ -1,16 +1,17 @@
 import Application from '#models/application'
 import type Company from '#models/company'
-import ContactRequest from '#models/contact_request'
 import type Job from '#models/job'
 import type TalentProfile from '#models/talent_profile'
 import { matchScore, rankByMatch, type Match } from '#domain/matching'
 import { STAGES, isActive } from '#domain/pipeline'
 import { poolMatchProfile, type ShortlistPart } from '#domain/shortlist'
 import type { TalentSource } from '#domain/talent'
-import { openAdverts } from '#services/contact_request_service'
+import type { Seat } from '#services/company_people'
+import { openAdverts, requestsOf } from '#services/contact_request_service'
 import { matchApplication } from '#services/match_service'
 import { closeToAdvert } from '#services/meaning/search'
 import { loadTalentSources, visibleTo } from '#services/talent_service'
+import type { Team } from '#services/team_scope'
 
 /** Of the people in the pool that share the most skills, how many are compared. */
 export const COMPARED_PEOPLE = 500
@@ -34,7 +35,7 @@ type Entry =
  * Only after a yes to an invitation for this advert are they one.
  */
 export async function shortlist(
-  company: Company,
+  { company, membership }: { company: Company; membership: Seat },
   job: Job,
   options: { part: ShortlistPart; page: number }
 ) {
@@ -95,7 +96,7 @@ export async function shortlist(
     lastPage: Math.max(1, Math.ceil(all.length / PER_PAGE)),
     entries: shown,
     ...(await loadShown(
-      company,
+      { company, membership },
       shown.map((entry) => entry.item)
     )),
   }
@@ -157,18 +158,17 @@ async function fittingPeople(company: Company, job: Job): Promise<TalentProfile[
 }
 
 /** What the page needs to know about those on it, and only about them. */
-async function loadShown(company: Company, items: Entry[]) {
+async function loadShown(team: Team, items: Entry[]) {
   const applicationIds = items.flatMap((item) => (item.type === 'applicant' ? [item.id] : []))
   const userIds = items.flatMap((item) => (item.type === 'pool' ? [item.userId] : []))
   const applications = await Application.query().whereIn('id', applicationIds)
-  const requests = await ContactRequest.query()
-    .where('company_id', company.id)
+  const requests = await requestsOf(team)
     .whereIn('candidate_id', userIds)
     .orderBy('created_at', 'asc')
     .orderBy('id', 'asc')
   return {
     applications: new Map(applications.map((application) => [application.id, application])),
-    /** The last request to each, about whichever advert. */
+    /** The last request to each, about whichever advert they reach. */
     lastRequests: new Map(requests.map((request) => [request.candidateId, request])),
   }
 }

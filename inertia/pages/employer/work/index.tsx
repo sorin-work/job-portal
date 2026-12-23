@@ -4,6 +4,7 @@ import { Card, cx } from '~/components/ui'
 import Pagination from '~/components/pagination'
 import { EngagementBadge, OverLimit, period, type EngagementTerms } from '~/components/work'
 import WorkTabs from '~/components/work_nav'
+import { useMay } from '~/lib/use_may'
 import { formatMinutes, formatMoney, formatRate } from '@domain/hourly_pay'
 import { formatWeek } from '@domain/weeks'
 
@@ -35,6 +36,7 @@ type Props = {
 }
 
 export default function EmployerWork(props: Props) {
+  const may = useMay()
   const { waiting, ended, engagements, meta } = props
   const tab = (href: string, active: boolean, label: string) => (
     <Link
@@ -138,7 +140,9 @@ export default function EmployerWork(props: Props) {
           <p className="py-3 text-sm text-slate-600">
             {ended
               ? 'No engagement has ended.'
-              : 'Nobody yet. Open the application of somebody you hired to start an engagement.'}
+              : may('work.manage')
+                ? 'Nobody yet. Open the application of somebody you hired to start an engagement.'
+                : 'Nobody yet.'}
           </p>
         )}
       </Card>

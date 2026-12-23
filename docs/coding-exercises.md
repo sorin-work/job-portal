@@ -156,6 +156,10 @@ message.
 
 ## The clock
 
+The candidate can choose [more time](adjustments.md) before the start and take
+breaks, in which the task is hidden. The company is not told, and sees days
+instead of times.
+
 The server keeps it. It starts with the consent and does not stop when the
 page is closed. It stands still while code is running, because waiting in line
 is not the candidate's fault; the editor is locked meanwhile.
@@ -189,7 +193,7 @@ last saved code counts.
 | Candidate would rather not                     | Over. The team gets an email and sees it as a fact                      |
 | Account deleted                                | Deleted with the code and every run                                     |
 
-"Let them continue" is also the way to give somebody more time.
+"Let them continue" gives a new clock, for whatever reason the team has.
 
 ## The editor
 

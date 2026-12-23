@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react'
 import { useState } from 'react'
 import { Button, Card } from '~/components/ui'
+import { formatCalendarDate } from '@domain/availability'
 import { ATTEMPT_ENDS, type AttemptEnd, type AttemptStatus, type RunStatus } from '@domain/coding'
 
 type Count = { passed: number; total: number } | null
@@ -12,12 +13,11 @@ export type ExerciseState = {
     endReason: AttemptEnd | null
     expired: boolean
     invitedAt: string
-    expiresAt: string
-    startedAt: string | null
-    finishedAt: string | null
-    declinedAt: string | null
-    minutesUsed: number
-    minutes: number | null
+    expiresAt: string | null
+    /** Days without a time, and no time that was used: see docs/adjustments.md. */
+    startedOn: string | null
+    finishedOn: string | null
+    declinedOn: string | null
     readable: boolean
     final: { status: RunStatus; visible: Count; hidden: Count } | null
   } | null
@@ -26,20 +26,19 @@ export type ExerciseState = {
 type Attempt = NonNullable<ExerciseState['attempt']>
 
 const date = (value: string) => new Date(value).toLocaleDateString()
-const time = (value: string) => new Date(value).toLocaleString()
 
 export function describeAttempt(attempt: Attempt): string {
   switch (attempt.status) {
     case 'invited':
       return attempt.expired
-        ? `The invitation ran out on ${date(attempt.expiresAt)} without an answer.`
-        : `Sent on ${date(attempt.invitedAt)}. Can start until ${date(attempt.expiresAt)}.`
+        ? `The invitation ran out on ${date(attempt.expiresAt!)} without an answer.`
+        : `Sent on ${date(attempt.invitedAt)}. Can start until ${date(attempt.expiresAt!)}.`
     case 'active':
-      return `Started on ${time(attempt.startedAt!)}. You can read the code when it is over.`
+      return `Started on ${formatCalendarDate(attempt.startedOn!)}. You can read the code when it is over.`
     case 'finished':
-      return `Finished on ${time(attempt.finishedAt!)}. ${ATTEMPT_ENDS[attempt.endReason ?? 'handed_in']}`
+      return `Finished on ${formatCalendarDate(attempt.finishedOn!)}. ${ATTEMPT_ENDS[attempt.endReason ?? 'handed_in']}`
     case 'declined':
-      return `Would rather show their work in another way (${date(attempt.declinedAt!)}). Please get in touch with them.`
+      return `Would rather show their work in another way (${formatCalendarDate(attempt.declinedOn!)}). Please get in touch with them.`
   }
 }
 

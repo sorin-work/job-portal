@@ -1,6 +1,7 @@
 import CompanyInvitation from '#models/company_invitation'
 import type Company from '#models/company'
 import User from '#models/user'
+import { ROLE_LABELS } from '#domain/team_rights'
 import { absoluteUrl } from '#services/links'
 import { QueuedMail, seal, unseal } from '#services/mail_queue'
 
@@ -33,7 +34,8 @@ export default class CompanyInvitationNotification extends QueuedMail {
 
   prepare() {
     const url = absoluteUrl(`/invitations/${encodeURIComponent(this.token)}`)
-    const data = { company: this.company, inviter: this.inviter, url }
+    const role = ROLE_LABELS[this.invitation.role]
+    const data = { company: this.company, inviter: this.inviter, role, url }
     this.message
       .to(this.invitation.email)
       .htmlView('emails/company_invitation', data)

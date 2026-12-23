@@ -183,7 +183,7 @@ function Question(props: {
   onBusy: (busy: boolean) => void
 }) {
   const { request, index, supported, blocked, onBusy } = props
-  const { prompt, limit, answer } = request.questions[index]
+  const { prompt, limit, longest, answer } = request.questions[index]
   const [mode, setMode] = useState<'record' | 'write' | null>(null)
   const open = request.state === 'open'
 
@@ -212,13 +212,14 @@ function Question(props: {
         {index + 1}. {prompt}
       </h2>
       <p className="mb-4 text-xs text-slate-500">
-        On video up to {clockText(limit)}, or in writing.
+        On video or in writing. About {clockText(limit)} is planned for a video, and up to{' '}
+        {clockText(longest)} is fine for everybody.
       </p>
       {mode === 'record' ? (
         <VideoRecorder
           requestId={request.id}
           question={index}
-          seconds={limit}
+          seconds={longest}
           onCancel={() => choose(null)}
           onDone={() => router.reload({ only: ['request'], onFinish: () => choose(null) })}
         />

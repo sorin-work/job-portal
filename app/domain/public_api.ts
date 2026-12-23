@@ -129,13 +129,19 @@ export const DELIVERY_ERRORS = {
   unreachable: 'Could not connect',
   address: 'The address does not lead to a public server',
   too_large: 'The answer was too large',
-  held: 'Not tried, because the address had just not answered',
+  held: 'Not tried, because the address had just not answered or asked us to wait',
+  grouped: 'Waits for a moment, to go out together with others',
   off: 'Not sent, because the webhook was off',
   suspended: 'Not sent, because the company was suspended or had nobody left',
   secret: 'The secret cannot be read any more. Make a new one',
   lost: 'The sending was interrupted',
+  sealed: 'The address cannot be read any more. Enter it again',
+  no_person: 'Not sent, because the candidate has deleted their account',
 } as const
 export type DeliveryError = keyof typeof DELIVERY_ERRORS
+
+/** Who switched it off: an owner, we after days of failures, or we because it is gone for good. */
+export type WebhookOff = 'owner' | 'failing' | 'gone'
 
 export const WEBHOOKS_MAX = 10
 export const WEBHOOK_TIMEOUT_SECONDS = 10

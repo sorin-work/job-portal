@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react'
 import { useState } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Button, Card } from '~/components/ui'
+import PracticeLink from '~/components/practice_link'
 import { GENERAL_VALID_MONTHS } from '@domain/general_interview'
 
 type Row = {
@@ -112,7 +113,8 @@ function FieldCard({ row }: { row: Row }) {
   )
 }
 
-export default function GeneralInterviews({ interviews }: { interviews: Row[] }) {
+export default function GeneralInterviews(props: { interviews: Row[]; practice: boolean }) {
+  const { interviews } = props
   return (
     <AppLayout title="General interviews">
       <Link href="/profile" className="text-sm text-brand-700 hover:underline">
@@ -125,6 +127,7 @@ export default function GeneralInterviews({ interviews }: { interviews: Row[] })
         about it where you do not. It replaces nothing: a company may still invite you to an
         interview of its own.
       </p>
+      <PracticeLink offered={props.practice} />
       {interviews.length ? (
         <div className="space-y-6">
           {interviews.map((row) => (

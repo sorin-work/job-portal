@@ -9,6 +9,15 @@ All tables live in one PostgreSQL database. Migrations are in
   `role` (`candidate`, `employer` or `admin`) and `email_verified_at`.
 - `user_tokens`: single-use tokens for password reset. Only a SHA-256 hash
   of the token is stored, with an expiry and the time it was used.
+- `notifications`: what is at somebody's bell, one row per person and event: the name of
+  the email, its ids, where it leads, `read_at`, and `in_summary` while it waits for the
+  daily summary. `company_id` for news about the work for a company. No texts and no
+  names. Deleted after 90 days. See [notifications.md](notifications.md).
+- `notification_settings`: per person `choices` (the kinds that do not come by email at
+  once), `time_zone` and `summary_at`.
+- `time_choices`: `more_time`, `half` or `double`, for people who want it every time; no
+  row is the usual time. No date and no reason, on purpose. See
+  [adjustments.md](adjustments.md#technical).
 
 ## Companies
 
@@ -17,8 +26,11 @@ All tables live in one PostgreSQL database. Migrations are in
   the board: at most one, never suspended, and admins work for it without a row
   in `company_members`. See [house-adverts.md](house-adverts.md).
 - `company_members`: links an employer account to its company with a role,
-  `owner` or `member`. `user_id` is unique: an employer belongs to one
-  company.
+  `owner`, `recruiter`, `hiring_manager` or `interviewer`. `user_id` is unique: an
+  employer belongs to one company.
+- `company_member_adverts` and `company_member_applicants`: the adverts given to a
+  hiring manager and the applicants given to an interviewer. See
+  [team-roles.md](team-roles.md#tables).
 - `company_invitations`: an email address, a role and the hash of the
   token in the invitation link. Valid for 7 days, used once.
 - `api_tokens`: a company's tokens for the public API: `handle` finds one,
@@ -28,6 +40,9 @@ All tables live in one PostgreSQL database. Migrations are in
   with an encrypted secret, and what was sent to them: ids, state, tries and
   status. Kept for 30 days, deletions until they have arrived. See
   [public-api.md](public-api.md#tables).
+  Rows with `service` `slack` or `teams` are channels: `secret` is their whole
+  address, encrypted, `url` only the server, and `job_id` the one advert they are
+  about. See [slack-and-teams.md](slack-and-teams.md#tables).
 - `house_mail_mutes`: mail about the board's own adverts that an admin turned
   off, by `user_id` and `topic`.
 
@@ -84,10 +99,14 @@ old slug redirects to the current one.
   becomes null and `anonymised_at` is set when the candidate deletes their
   account. `fetchable` says that the form told the candidate that the company may
   fetch the application through the API; without it the API shows no personal
-  data.
+  data. `source` is `company_site` when the candidate let the form say that they came
+  from the company's own site, see [embedded-jobs.md](embedded-jobs.md).
 - `application_answers`: the answer to each question.
 - `application_status_changes`: every move with `from_status`, `to_status`,
   who made it and when. The first row is the application itself.
+- `application_rejections`: what the company told the candidate with a rejection, next to
+  the step it belongs to (`status_change_id`): `reason`, `message` or both. A rejection
+  without a word has no row. See [rejections.md](rejections.md).
 - `application_notes` and `application_ratings`: the team's notes and one
   score (1 to 5) per member.
 
@@ -100,6 +119,16 @@ See [talks.md](talks.md).
 - `talk_slots`: the times on offer. `talks.slot_id` points at the booked one.
 - `talk_people`: the colleagues who take part, and `busy`, the booked time. An
   exclusion constraint keeps anybody from being booked twice at once.
+
+## Interview kits
+
+See [interview-kits.md](interview-kits.md).
+
+- `interview_kits`: what people ask applicants of an advert about, one per advert.
+- `interview_forms`: what one colleague wrote about a conversation, one per person and
+  application, with a copy of the kit. A draft until `sent_at`, never changed after it.
+- `interview_form_corrections`: what its writer said differently later.
+- `interview_form_readers`: who reads the forms about an applicant and can write none.
 
 ## Offers
 
@@ -148,6 +177,17 @@ See [payments.md](payments.md).
   [payments.md](payments.md).
 
 Amounts are hundredths of the currency.
+
+## Plans
+
+See [plans.md](plans.md). Nothing here is part of the ledger.
+
+- `billing_accounts`: a company as a customer of the provider, one per provider and mode:
+  the subscription, its status, the plan and until when it is paid.
+- `billing_events`: numbers of events that came, so none counts twice.
+- `talent_search_uses`: different searches in the pool per month, as a keyed hash.
+- `interview_limit_notices`: owners get one email a month about interviews held back.
+- `billing_mock_objects`: the memory of the mock provider.
 
 ## Projects
 
@@ -304,16 +344,26 @@ See [interviews.md](interviews.md).
   and `field`.
 - `application_general_interviews`: `application_id` and `field`. It names no
   interview: the team reads the latest one.
+- `practice_interviews`: that somebody practised, for the limit per month: `user_id`,
+  `counts` (false once a model failed in it), `requests` (how often it asked the
+  models) and `created_at`. Never what was asked or answered. Deleted after the
+  month. See [practice-interviews.md](practice-interviews.md).
 - `interview_scorecards`: at most one per interview, see
   [scorecards.md](scorecards.md). `topics` is a list of `{title, score, gap,
 reason, quotes}`, null until there is one. `interview_finished_at` is the
   end of the interview it is about; when `interviews.finished_at` is another,
   it is out of date. `run_token` and `run_alive_at` are the claim of who is
   asking the model, `tries`, `tries_for`, `next_try_at` and `problem` the
-  record of what failed.
+  record of what failed. `released_at` and `released_by_id` say since when the
+  candidate can read it although nothing is decided.
 - `interview_score_corrections`: a person's `score` for a `topic` (unique per
   scorecard and `company_id`), null for "not enough to say", with `reason`, `corrected_by_id`
   and `corrected_at`.
+- `look_again_requests`: at most one per interview (unique, deleted with it), see
+  [look-again.md](look-again.md). `reason`, `asked_at`, `due_at`; `about_scored_at`,
+  `scores_before` and `judged_by` as things were when the candidate asked;
+  `reminded_at`, `late_told_at`; `answer`, `changed`, `answered_at`,
+  `answered_by_id`, `answered_by_judge`.
 
 ## Skill tests
 
@@ -360,8 +410,8 @@ entries keep their row with a null user (`SET NULL`).
 
 Applications are anonymised by `deleteAccount` in
 `app/services/account_deletion.ts` before the user row goes; their interviews
-and coding attempts are deleted with everything in them: scorecards and
-corrections, signals, recordings and runs, and so are video requests with their answers. The
+and coding attempts are deleted with everything in them: scorecards,
+corrections and requests to look again, signals, recordings and runs, and so are video requests with their answers. The
 files go after the commit.
 Background jobs about the user go as well.
 
@@ -370,6 +420,8 @@ What else happens:
 - Talks of a candidate are deleted, and colleagues who are booked get a
   cancellation without a name. When an employer goes, their talks go on with the
   others or are cancelled.
+- Forms about talks with a candidate are deleted. When a colleague goes, their drafts
+  are deleted and sent forms stay without a name.
 - Offers are deleted, except those that were accepted: they stay with the
   company, with the name and the terms, for ten years at most.
 - Hours a company has approved stay, with title, dates, rates and sums but
@@ -383,8 +435,12 @@ What else happens:
 - Referral links go with the account that made them, open rewards end and paid
   ones stay without a name. An applicant's referral stays only as a number for
   the one who sent the link, or as a reward if they were hired.
+- What a company told the candidate with a rejection is deleted, and so is what is at the
+  bells of companies about the applications, offers, talks and contact requests.
+- When the last person of a company goes, its subscription ends at once and the customer
+  is deleted at the provider.
 - The webhooks of the companies get `application.erased`, so that copies in
-  other systems can be deleted. Tokens the user made stop and keep their row.
+  other systems can be deleted. Messages that were posted in Slack or Teams stay there. Tokens the user made stop and keep their row.
 
 It also deletes tags that only the skills of this user had, and has the
 identity provider delete its sessions.

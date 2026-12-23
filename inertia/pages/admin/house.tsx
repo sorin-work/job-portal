@@ -117,14 +117,19 @@ function MailChoices(props: { mail: TeamMail[] }) {
 
   return (
     <Card>
-      <h2 className="mb-1 text-lg font-semibold">Your emails</h2>
+      <h2 className="mb-1 text-lg font-semibold">Your part in it</h2>
       <p className="mb-4 text-sm text-slate-600">
-        What you get about these adverts. Other admins choose for themselves. If nobody is left to
-        get a kind of mail, it goes to all admins, so that nothing waits unseen.
+        Which news about these adverts concerns you. What you leave out is not at your bell either.
+        Other admins choose for themselves. If nobody is left for a kind, it goes to all admins, so
+        that nothing waits unseen. How the rest arrives, at once or as a daily summary, is{' '}
+        <Link href="/notifications/settings" className="text-brand-700 underline">
+          a choice of its own
+        </Link>
+        .
       </p>
       <form onSubmit={submit} className="space-y-3">
         <fieldset className="space-y-2">
-          <legend className="sr-only">Send me an email about</legend>
+          <legend className="sr-only">Tell me about</legend>
           {TEAM_MAIL_KEYS.map((topic) => (
             <label key={topic} className="flex items-start gap-2 text-sm">
               <input

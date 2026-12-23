@@ -69,7 +69,10 @@ export default function InterviewQuestion(props: {
   /** Only for a candidate who was told: notes how the answer is written. */
   records?: boolean
   sending: boolean
-  onSend: (answer: string, signals: BrowserSignals | null) => void
+  /** `thenBreak` when they do not want the next question yet. */
+  onSend: (answer: string, signals: BrowserSignals | null, thenBreak?: boolean) => void
+  /** Offers a break after this answer. */
+  canPause?: boolean
   /** Goes between the question and the box. */
   tools?: (box: AnswerBox) => ReactNode
 }) {
@@ -141,9 +144,21 @@ export default function InterviewQuestion(props: {
               : 'A few sentences are enough. If you would rather not answer, say so and go on.'}
           </p>
         </div>
-        <Button disabled={sending || !!busy || !answer.trim()}>
-          {sending ? 'Sending…' : 'Send answer'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button disabled={sending || !!busy || !answer.trim()}>
+            {sending ? 'Sending…' : 'Send answer'}
+          </Button>
+          {props.canPause ? (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={sending || !!busy || !answer.trim()}
+              onClick={() => onSend(answer.trim(), signals(), true)}
+            >
+              Send and take a break
+            </Button>
+          ) : null}
+        </div>
       </form>
     </Card>
   )

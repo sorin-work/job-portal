@@ -16,8 +16,11 @@ Without a camera, start Chrome with `--use-fake-device-for-media-stream`.
 
 ## How it goes
 
-1. The team writes two or three questions for an advert, each with a longest
-   length of 30 to 180 seconds, at `/employer/jobs/:id/video-questions`.
+1. The team writes two or three questions for an advert, each with a planned
+   length of 30 to 180 seconds, at `/employer/jobs/:id/video-questions`. A
+   video may take double of that, from everybody and without asking: the team
+   sees how long a video is, so a wish for [more time](adjustments.md) would
+   show.
 2. On an application somebody of the team presses "Ask". The applicant gets an
    email and has 14 days. Nobody is asked automatically when they apply, so
    that nobody is filmed only to be filtered out, and asking does not move the
@@ -48,14 +51,14 @@ length) and never decodes a picture.
 
 ## Who sees what, and for how long
 
-| What                                    | Who                                     | Until                                                                                   |
-| --------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
-| A recording that was not used           | The candidate, in the browser           | The page is left                                                                        |
-| Answers that are not sent               | The candidate                           | The 14 days are over, the candidate deletes them, or the team asks again                |
-| Half a recording                        | Nobody                                  | A day after the last part arrived                                                       |
-| A video that was sent                   | The candidate and the company's members | 90 days after sending, or the candidate deletes it, also once the application is closed |
-| A written answer that was sent          | The same                                | Stays with the application, like the cover letter                                       |
-| Everything, when the account is deleted | -                                       | Deleted at once, with the request                                                       |
+| What                                    | Who                                  | Until                                                                                   |
+| --------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------- |
+| A recording that was not used           | The candidate, in the browser        | The page is left                                                                        |
+| Answers that are not sent               | The candidate                        | The 14 days are over, the candidate deletes them, or the team asks again                |
+| Half a recording                        | Nobody                               | A day after the last part arrived                                                       |
+| A video that was sent                   | The candidate and the company's team | 90 days after sending, or the candidate deletes it, also once the application is closed |
+| A written answer that was sent          | The same                             | Stays with the application, like the cover letter                                       |
+| Everything, when the account is deleted | -                                    | Deleted at once, with the request                                                       |
 
 - `delete_videos_at` is written when the answers are sent, so changing
   `VIDEO_KEEP_DAYS` later does not change what somebody was promised. From that
@@ -104,13 +107,14 @@ memory (`inspectStored`). Names and types a browser sends are ignored.
 
 | Limit                              | Value                | Where                           |
 | ---------------------------------- | -------------------- | ------------------------------- |
-| Length                             | 30 to 180 s and 5 s  | `VIDEO_SECONDS`                 |
-| Size                               | 60 MB                | `VIDEO_BYTES_MAX`               |
+| Length planned                     | 30 to 180 s          | `VIDEO_SECONDS`                 |
+| Length taken                       | Double, and 5 s      | `longestVideo`                  |
+| Size                               | 120 MB               | `VIDEO_BYTES_MAX`               |
 | Recordings somebody starts to send | 10 for each question | `VIDEO_TAKES_PER_QUESTION`      |
 | The same, all applications         | 40 an hour           | `start/limits/video_answers.ts` |
-| Parts                              | 1,500 an hour        | the same                        |
+| Parts                              | 3,000 an hour        | the same                        |
 
-The page asks for 640 by 480 at 1 Mbit/s, so three minutes are about 25 MB. A
+The page asks for 640 by 480 at 1 Mbit/s, so three minutes are about 25 MB, and six about 50. A
 request holds at most three answers and three uploads.
 
 ## Which browser plays what
@@ -139,10 +143,11 @@ Videos lie under `STORAGE_PATH/videos`, next to the recordings of
 [spoken answers](spoken-interviews.md) and outside the web root, with names the
 app makes up. All instances and the scheduler need the same folder. Plan for about
 75 MB per applicant who answers three questions at full length; the limit is
-60 MB for each.
+120 MB for each.
 
 `GET /files/media/video/:id` plays one, with a link signed for an hour and only
-for the candidate and, once it is sent, members of the company. Everyone else
+for the candidate and, once it is sent, those of the company who decide about
+the applicant. Everyone else
 gets a 404.
 
 The content security policy has `media-src 'self' blob:` for looking at a

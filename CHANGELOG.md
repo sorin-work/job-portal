@@ -24,8 +24,8 @@ on my machine; there are no releases on a registry.
   Questions can be read aloud
 - Under each answer stands how it was written: how long the question was open,
   when the first text came, how much was pasted and how often the page was in
-  the background. Told before the start, the same for both sides, and no part
-  of a score
+  the background. The company sees only the last two. Told before the start, and
+  no part of a score
 - General interviews: one per field, taken from the profile and attached to
   the applications the candidate picks. Valid for six months, once a month
 - Skill tests: a timed test per skill that counts for a year. The result is
@@ -59,6 +59,24 @@ on my machine; there are no releases on a registry.
 - The application form says that the company may fetch an application into its
   own system. When an account is deleted, that system is told. Of applications
   from before, the API shows no personal data
+- A practice interview: three questions by the same interviewer as in the real ones,
+  with remarks after each answer. It is not stored, no company learns of it, and
+  there are three a month unless the operator says otherwise
+- How a scored interview was judged, topic by topic in words and with the quotes,
+  once the company has decided or shows it earlier; and one request per interview
+  that a person looks at it again
+- Whoever comes from a company's own site is asked on the form if the company may
+  know. Reading adverts leaves no cookie for that
+- A bell at the top of every page shows what is new, and per kind of news there is a
+  choice between an email at once, a daily summary in the morning and only the bell.
+  Emails of these kinds have a link that turns their kind off
+- Half as much time again or double for interviews, skill tests and coding exercises,
+  once or for every time, and breaks. No company, model or score is told
+- Whoever would rather talk to a person gets an answer from the company, and can take
+  the wish back until then
+- A company can say why it turned you down, by email and on the application
+- The application form says that the company may have the name, the advert and the
+  stage posted in a chat of its team
 
 ### Employers
 
@@ -104,6 +122,39 @@ on my machine; there are no releases on a registry.
   and notes stay on the site
 - The talent pool search and the shortlist also find people whose work means the
   same, marked and after everybody else. Quotes search for exact words
+- Open jobs on the company's own site: a script tag or a frame in a light and a dark
+  version, and the same list as JSON. Changes show within a minute
+- Letting a candidate read how their interview was judged before a decision, and
+  answering requests to look again: next to the scorecard, with a date and two
+  reminders. No model writes the answer
+- Interview kits: what people ask in a talk, a form for each of them that is saved
+  while they write and hidden from colleagues who have not sent theirs, and one page
+  with all forms next to the scorecard
+- Four roles in a team. Owners give them: a recruiter can do what members could before,
+  a hiring manager sees only the adverts given to them, an interviewer only the
+  applicants given to them. Members from before are recruiters now
+- The bell for the team: new applications, finished interviews, answers and hours to
+  approve. Everybody chooses for themselves how news arrives, and the daily summary
+  leaves out applications that a colleague has already taken on
+- New applications and finished interviews can be posted in a channel of Slack or
+  Microsoft Teams, for all adverts or for one. An address that does not work any more
+  is switched off, and the owners are told
+- Rejecting an applicant has room for a reason from a short list and a text, both
+  optional; without them the email is the one of before. With a language model there
+  is a draft of the text from the advert and the notes you tick, which is never sent
+  by itself
+- Applicants who would rather talk to a person wait for an answer: times for a talk,
+  "we are in touch", or the interview after all. The team is reminded once after three
+  days
+- Plans, when the site has them switched on: how many adverts can be open, how many
+  interviews go out and how many searches are made in the talent pool. Nothing that
+  runs is cut off, and a payment that fails has 14 days
+- Changed: pages show the day an interview or an exercise began and ended instead of the
+  time, and no minutes used. Under answers the team no longer sees how long a question
+  was open or when the first text came: it would tell who had more time
+- Changed: a video answer may take double the planned length, from everybody, and one
+  file can have 120 MB
+- Webhooks respect `Retry-After`
 
 ### Admins
 
@@ -124,6 +175,12 @@ on my machine; there are no releases on a registry.
 - A page for background work with what has failed, to try it again
 - The audit log says whether an admin acted as admin or for the board's own
   company, and can be filtered by it
+- `practice` is a purpose of its own for choosing a model and seeing its costs;
+  `PRACTICE_PER_MONTH` and `PRACTICE_BUDGET` limit it
+- The bell, with the board's own adverts and problems with money. What an admin leaves
+  out on "Our own company" is not at their bell either
+- `BILLING_PROVIDER` switches plans on. The limits in `config/plans.ts` are examples to
+  replace first
 
 ### Fixes
 
@@ -134,6 +191,11 @@ on my machine; there are no releases on a registry.
 - Withdrawing an application no longer overwrites a hire or a rejection that
   happens at the same moment
 - Plain text emails show names like "O'Neill & Co" as they are
+- Error pages for addresses that do not exist refuse to be shown in a frame, like
+  all other pages
+- The news about a new application or a finished interview is stored together with it,
+  so a crash in that moment no longer loses it
+- Applying and accepting an invitation at the same moment no longer block each other
 
 ### Other
 

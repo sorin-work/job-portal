@@ -1,0 +1,13 @@
+@if(event === 'asked')
+An applicant for {{{ job }}} has read how their interview was judged, and asks that a person looks at it again. Their reason is on the application, next to the scorecard.
+
+Please answer by {{{ due }}}. The answer has to come from a person.
+@elseif(event === 'soon')
+An applicant for {{{ job }}} asked that a person looks at their interview again. Nobody has answered yet. The answer is due by {{{ due }}}.
+@else
+An applicant for {{{ job }}} asked that a person looks at their interview again. The answer was due by {{{ due }}}, and the applicant can see that there is none.
+
+You can still answer. This is the last reminder.
+@end
+
+Read the request and answer: {{{ url }}}

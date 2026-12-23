@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { ROLE_LABELS } from '#domain/team_rights'
 import { audit } from '#services/audit'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
@@ -34,6 +35,7 @@ export default class InvitationAcceptanceController {
     return inertia.render('invitations/accept', {
       token: params.token,
       company: { name: invitation.company.name },
+      role: ROLE_LABELS[invitation.role],
       email: invitation.email,
       hasAccount: !!account,
       signedIn: !!user && user.email === invitation.email,
@@ -62,7 +64,15 @@ export default class InvitationAcceptanceController {
 
     const data = user ? null : await request.validateUsing(acceptInvitationValidator)
 
-    user = await db.transaction(async (trx) => {
+    const joined = await db.transaction(async (trx) => {
+      // Read again under its lock: it may have been withdrawn, or used in
+      // another tab, while the form was open.
+      const open = await CompanyInvitation.query({ client: trx })
+        .where('id', invitation.id)
+        .whereNull('accepted_at')
+        .forUpdate()
+        .first()
+      if (!open) return null
       let member = user
       if (!member) {
         member = await User.create(
@@ -77,20 +87,23 @@ export default class InvitationAcceptanceController {
         )
       }
       await CompanyMember.create(
-        { companyId: invitation.companyId, userId: member.id, role: invitation.role },
+        { companyId: open.companyId, userId: member.id, role: open.role },
         { client: trx }
       )
-      invitation.useTransaction(trx)
-      invitation.acceptedAt = DateTime.now()
-      await invitation.save()
-      return member
+      await open.merge({ acceptedAt: DateTime.now() }).save()
+      return { user: member, role: open.role }
     })
+    if (!joined) {
+      session.flash('error', 'This invitation has expired, was withdrawn or was used already.')
+      return response.redirect('/')
+    }
+    user = joined.user
 
     await auth.use('web').login(user)
     await audit(ctx, 'member.join', {
       companyId: invitation.companyId,
       subject: { type: 'user', id: user.id },
-      meta: { role: invitation.role },
+      meta: { role: joined.role },
     })
     session.flash('success', `Welcome to ${invitation.company.name}.`)
     return response.redirect('/employer')

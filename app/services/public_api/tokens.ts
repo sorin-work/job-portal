@@ -15,7 +15,7 @@ import {
   type ApiScope,
   type TokenState,
 } from '#domain/public_api'
-import { peopleOf } from '#services/company_people'
+import { peopleWith } from '#services/company_people'
 
 /**
  * A company's tokens for the public API. One looks like this:
@@ -80,8 +80,8 @@ function stateOf(token: ApiToken, owners: Set<number>): TokenState {
 }
 
 async function ownersOf(companyId: number, trx?: TransactionClientContract) {
-  const people = await peopleOf(companyId, trx)
-  return new Set(people.filter(({ role }) => role === 'owner').map(({ id }) => id))
+  const people = await peopleWith('integrations.manage', companyId, trx)
+  return new Set(people.map(({ id }) => id))
 }
 
 /** For the owners' page, the newest first. */

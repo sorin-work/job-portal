@@ -13,6 +13,7 @@ import VideoInvitationNotification from '#mails/video_invitation_notification'
 import { isActive } from '#domain/pipeline'
 import {
   VIDEO_BYTES_MAX,
+  longestVideo,
   VIDEO_CONTENT_TYPES,
   VIDEO_INVITATION_DAYS,
   VIDEO_KEEP_DAYS,
@@ -26,7 +27,7 @@ import {
   videoProblem,
   videoRequestState,
 } from '#domain/video_answer'
-import { mailAddressesOf, worksFor } from '#services/company_people'
+import { mailAddressesOf, mayOpenApplication } from '#services/company_people'
 import { deleteUnknownMedia, inspectStored, storeMediaPart } from '#services/media_storage'
 import { deleteFiles } from '#services/recording_service'
 
@@ -347,7 +348,7 @@ export async function finishUpload(request: VideoRequest, uploadId: number) {
   // Without the lock, because this reads all of it. A complete file does not
   // change any more; at most it is gone.
   const facts = await inspectStored(upload.fileKey)
-  const limit = request.questions[upload.position].seconds
+  const limit = longestVideo(request.questions[upload.position].seconds)
   const problem = videoProblem(facts, limit)
   const done = await change(request.id, async (row, bin) => {
     const same = row.answers.find((item) => item.id === uploadId)
@@ -414,7 +415,7 @@ export async function sendAnswers(request: VideoRequest) {
 }
 
 async function tellTeam({ id, job }: Application) {
-  const team = await mailAddressesOf(job.companyId, 'interviews')
+  const team = await mailAddressesOf(job.companyId, 'interviews', { applicationId: id })
   if (team.length === 0) return
   await mail.sendLater(new VideoAnswersSentNotification(team, job.title, id))
 }
@@ -430,7 +431,8 @@ export async function videoToPlay(id: number, user: User) {
   if (!answer || !answer.container || !hasVideo(answer.request, answer)) return null
   const { application, sentAt } = answer.request
   if (application.candidateId !== user.id) {
-    if (!sentAt || !(await worksFor(user, application.job.companyId))) return null
+    if (!sentAt) return null
+    if (!(await mayOpenApplication(user, 'applicants.whole', application.id))) return null
   }
   return { key: answer.fileKey!, contentType: VIDEO_CONTENT_TYPES[answer.container] }
 }

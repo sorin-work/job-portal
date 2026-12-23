@@ -89,7 +89,9 @@ function DeleteAccount(props: { role: string }) {
       ) : (
         <p className="text-sm text-slate-700">
           Your account is removed from the company. The company, its adverts and its applicants stay
-          with your colleagues. If you are the only owner, make someone else owner first.
+          with your colleagues. If you are the only owner, make someone else owner first. If nobody
+          else is in the company, its open adverts are closed, and if it pays for a plan here, that
+          ends at once.
         </p>
       )}
       <Field label="Your password" name="deletePassword" error={errors.deletePassword}>

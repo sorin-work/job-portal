@@ -8,7 +8,7 @@ import { offerTemplateValidator } from '#validators/offer'
 const LIST = '/employer/offer-templates'
 
 /**
- * The texts a company starts its offers from. Everyone in the team uses
+ * The texts a company starts its offers from. Whoever writes offers uses
  * them; owners write them. A change touches no offer: those have a copy.
  */
 export default class OfferTemplatesController {
@@ -16,14 +16,13 @@ export default class OfferTemplatesController {
     const templates = await OfferTemplate.query().where('company_id', company.id).orderBy('name')
     return inertia.render('employer/offers/templates', {
       templates: templates.map(({ id, name, body }) => ({ id, name, body })),
-      canManage: membership.isOwner,
+      canManage: membership.may('offers.templates'),
     })
   }
 
   /** Creates one, or changes the one in the address. */
   async save(ctx: HttpContext) {
-    const { request, response, params, company, membership, session } = ctx
-    if (!membership.isOwner) return response.forbidden('Only owners can change templates.')
+    const { request, response, params, company, session } = ctx
     const existing = params.id ? await this.#find(company.id, params.id) : null
 
     // By hand, because the default puts the text into the session cookie.
@@ -56,8 +55,7 @@ export default class OfferTemplatesController {
   }
 
   async destroy(ctx: HttpContext) {
-    const { response, params, company, membership, session } = ctx
-    if (!membership.isOwner) return response.forbidden('Only owners can change templates.')
+    const { response, params, company, session } = ctx
     const template = await this.#find(company.id, params.id)
     await template.delete()
     await audit(ctx, 'offer.template_delete', {

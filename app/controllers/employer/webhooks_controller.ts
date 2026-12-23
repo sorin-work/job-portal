@@ -22,8 +22,7 @@ const PER_PAGE = 25
 /** The addresses a company wants to be told at, and what was sent there. */
 export default class WebhooksController {
   async show(ctx: HttpContext) {
-    const { inertia, request, response, membership, company, auth } = ctx
-    if (!membership.isOwner) return response.forbidden('Only owners can see this page.')
+    const { inertia, request, company, auth } = ctx
     const webhook = await this.#find(ctx)
     const deliveries = await WebhookDelivery.query()
       .where('webhook_id', webhook.id)
@@ -65,7 +64,10 @@ export default class WebhooksController {
     const { secret, sealed } = makeSecret()
     const webhook = await db.transaction(async (trx) => {
       await trx.from('companies').where('id', company.id).forUpdate().select('id')
-      const existing = await Webhook.query({ client: trx }).where('company_id', company.id)
+      const existing = await Webhook.query({ client: trx }).where({
+        company_id: company.id,
+        service: 'program',
+      })
       if (existing.length >= WEBHOOKS_MAX) return null
       return Webhook.create({ companyId: company.id, ...data, secret: sealed }, { client: trx })
     })
@@ -139,8 +141,7 @@ export default class WebhooksController {
   // Stopping is possible for a suspended company as well.
 
   async off(ctx: HttpContext) {
-    const { response, membership, session } = ctx
-    if (!membership.isOwner) return response.forbidden('Only owners can do this.')
+    const { response, session } = ctx
     const webhook = await this.#find(ctx)
     if (!webhook.offAt) {
       await switchOff(webhook)
@@ -151,8 +152,7 @@ export default class WebhooksController {
   }
 
   async destroy(ctx: HttpContext) {
-    const { response, membership, session } = ctx
-    if (!membership.isOwner) return response.forbidden('Only owners can do this.')
+    const { response, session } = ctx
     const webhook = await this.#find(ctx)
     await webhook.delete()
     await this.#audit(ctx, 'company.webhook_delete', webhook)
@@ -170,7 +170,7 @@ export default class WebhooksController {
 
   #find({ company, params }: HttpContext) {
     return Webhook.query()
-      .where('company_id', company.id)
+      .where({ company_id: company.id, service: 'program' })
       .where('id', parseId(params.id) ?? 0)
       .firstOrFail()
   }

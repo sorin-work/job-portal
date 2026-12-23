@@ -26,9 +26,14 @@ export default class NewApplicationNotification extends QueuedMail {
       .whereNull('anonymised_at')
       .preload('job')
       .first()
-    const team = application ? await mailAddressesOf(application.job.companyId, 'applications') : []
+    const team = application
+      ? await mailAddressesOf(application.job.companyId, 'applications', { applicationId })
+      : []
     if (!application || !team.length) return null
-    return new NewApplicationNotification(team, application.job, applicationId)
+    const message = new NewApplicationNotification(team, application.job, applicationId)
+    // A colleague was there first, or it was withdrawn.
+    message.settled = application.status !== 'new'
+    return message
   }
 
   /**

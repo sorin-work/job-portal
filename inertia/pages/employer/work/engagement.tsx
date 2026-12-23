@@ -5,6 +5,7 @@ import { Alert, Button, Card, Field, TextInput } from '~/components/ui'
 import Pagination from '~/components/pagination'
 import { EngagementBadge, Terms, WeekList, type WeekSummary } from '~/components/work'
 import type { CompanyEngagement } from '~/pages/employer/work/index'
+import { useMay } from '~/lib/use_may'
 import { formatCalendarDate } from '@domain/availability'
 import { TITLE_MAX, type RateFrom } from '@domain/engagements'
 import { formatMinutes, formatRate } from '@domain/hourly_pay'
@@ -128,7 +129,8 @@ function RateForm(props: { engagement: CompanyEngagement; today: string; from: s
 
 export default function EmployerEngagement(props: Props) {
   const { engagement, job, rates, weeks, meta } = props
-  const canChange = !engagement.isOwn && !engagement.isGone
+  const may = useMay()
+  const canChange = may('work.manage') && !engagement.isOwn && !engagement.isGone
   const untouched = weeks.every((week) => week.status === null) && meta.lastPage === 1
   return (
     <AppLayout title={`${engagement.name}: ${engagement.title}`} wide>

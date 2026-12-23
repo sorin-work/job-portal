@@ -10,6 +10,7 @@ import {
   openGeneralInterview,
   stopAttempt,
 } from '#services/general_interview_service'
+import { practiceOffered } from '#services/practice_interview_service'
 
 /**
  * The candidate's general interviews: which there are, opening and deleting
@@ -21,6 +22,7 @@ export default class GeneralInterviewsController {
     response.header('cache-control', 'private, no-store')
     return inertia.render('candidate/general_interviews', {
       interviews: await generalOverview(auth.user!.id),
+      practice: await practiceOffered(),
     })
   }
 

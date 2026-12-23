@@ -13,7 +13,7 @@ export const TEAM_MAIL = {
   applications:
     'New applications, withdrawn ones, answers to offers, places in projects that fill up or open, and referral rewards to confirm',
   interviews:
-    'Interviews, coding exercises and video questions: finished, or somebody would rather not',
+    'Interviews, coding exercises and video questions: finished, or somebody would rather not. Requests to look at an interview again',
   contacts: 'Somebody from the talent pool said yes to a request',
   work: 'Weeks of contractors that wait for approval',
   adverts: 'Adverts that end soon, and adverts a moderator hid or showed again',

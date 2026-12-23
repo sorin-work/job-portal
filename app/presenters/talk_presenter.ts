@@ -6,8 +6,8 @@ import type User from '#models/user'
 import { companyWithClient } from '#domain/house'
 import { isActive } from '#domain/pipeline'
 import { isAhead, placeBefore } from '#domain/talk'
-import { peopleOf } from '#services/company_people'
 import { freeTimes, isOnHold, stateOf, takenTimes, talksOf } from '#services/talk_facts'
+import { whoMayTakePart } from '#services/team_service'
 
 const span = (slot: TalkSlot) => ({
   id: slot.id,
@@ -109,13 +109,19 @@ export type SlotState = 'free' | 'taken' | 'late' | 'booked'
 /** The team's page: the latest talk with all its times, and the ones before. */
 export async function talkForTeam(application: Application, viewer: User) {
   const [talk, ...earlier] = await talksOf(application.id)
-  const people = await peopleOf(application.job.companyId)
+  const people = await whoMayTakePart(application)
   const current = talk && (await teamTalk(talk))
   return {
     active: isActive(application.status) && application.candidateId !== null,
     // Only what the applicant shares with this application.
     applicantZone: application.preferences?.timeZone ?? null,
-    people: people.map(({ id, fullName }) => ({ id, name: fullName, me: id === viewer.id })),
+    people: people.map(({ id, fullName, seat }) => ({
+      id,
+      name: fullName,
+      me: id === viewer.id,
+      /** Being chosen gives them the applicant. */
+      isGiven: seat.reach === 'applicants',
+    })),
     talk: current ?? null,
     earlier: earlier.map((old) => ({
       id: old.id,

@@ -1,6 +1,7 @@
 import env from '#start/env'
 import router from '@adonisjs/core/services/router'
 import type User from '#models/user'
+import type { NotificationKind } from '#domain/notification_kinds'
 
 export function appUrl() {
   return (env.get('APP_URL') ?? `http://${env.get('HOST')}:${env.get('PORT')}`).replace(/\/+$/, '')
@@ -21,4 +22,13 @@ export function emailVerificationUrl(user: User) {
     .params({ id: user.id })
     .qs({ email: user.email })
     .makeSigned('verify_email', { expiresIn: '24h' })
+}
+
+/** Turns one kind of email off, or the daily summary, for whoever has the link. */
+export function stopMailUrl(userId: number, kind: NotificationKind | 'summary') {
+  return router
+    .builder()
+    .prefixUrl(appUrl())
+    .params({ user: userId, kind })
+    .makeSigned('notifications.stop')
 }

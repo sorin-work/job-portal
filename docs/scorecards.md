@@ -133,12 +133,16 @@ score, but not the reason.
 ## What the candidate sees
 
 Before the start: that a model may suggest scores, what they are made of, that
-the team can correct them, that they decide nothing, and that the company can
-be asked for them. The privacy page says the same.
+the team can correct them, that they decide nothing, that they can read later
+in words how each topic was judged, and that the company can be asked for the
+numbers. The privacy page says the same.
 
-The scores themselves are not shown to the candidate. They are unchecked
-suggestions, and next to an open application they would read like a verdict
-of the company, which they are not.
+Next to an open application the suggestions would read like a verdict of the
+company, which they are not. So the candidate learns nothing of them until the
+company has decided or shows them. Then there is a page with the words that
+stand for each score and the quotes, without the numbers, and one request that a
+person looks again: see [look-again.md](look-again.md). A scorecard that was
+shown is not scored again by a model, only corrected.
 
 That is not a way around anybody's rights. In the EU people can ask for the
 data about them, which includes scores, reasons and corrections, and for an

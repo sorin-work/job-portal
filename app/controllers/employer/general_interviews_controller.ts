@@ -1,5 +1,4 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import { findApplication } from '#controllers/employer/applicants_controller'
 import { audit } from '#services/audit'
 import { shownOn } from '#services/general_interview_service'
 import {
@@ -8,6 +7,7 @@ import {
   removeCorrection,
   scoreGeneralNow,
 } from '#services/scorecard_service'
+import { findApplication } from '#services/team_scope'
 import { scoreCorrectionValidator } from '#validators/scorecard'
 import type { GeneralField } from '#domain/general_interview'
 
@@ -64,7 +64,7 @@ export default class GeneralInterviewsController {
   }
 
   async #onShown(
-    { params, company, response, session }: HttpContext,
+    { params, company, membership, response, session }: HttpContext,
     action: (on: {
       interviewId: number
       field: GeneralField
@@ -72,7 +72,7 @@ export default class GeneralInterviewsController {
       applicationId: number
     }) => Promise<boolean>
   ) {
-    const application = await findApplication(company.id, params.id)
+    const application = await findApplication({ company, membership }, params.id)
     const shown = await shownOn(application)
     const interview = shown.find(({ id }) => id === Number(params.interview))
     try {

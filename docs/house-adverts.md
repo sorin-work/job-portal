@@ -15,15 +15,16 @@ below the navigation says for whom.
 `app/services/company_people.ts` is the one place that knows who the people
 of a company are. Nothing else should read `company_members` to find out.
 
-- `peopleOf(companyId)`: everybody with id, email, name, role and `isAdmin`.
+- `peopleOf(companyId)`: everybody with id, email, name, role, seat and `isAdmin`.
   For the house company that is every admin, as an owner, and the people who
   were invited.
-- `mailAddressesOf(companyId, topic, { ownersOnly, trx })`: where a mail to the
-  company goes.
-- `seatOf(user)`: the company somebody works for in the employer area, and as
-  what. `EmployerMiddleware` puts it on the context.
-- `worksFor(user, companyId)`: for the few pages outside the employer area
-  that show more to a company's own people (drafts, CV files).
+- `mailAddressesOf(companyId, topic, about, { needs, trx })`: where a mail to the
+  company goes: to those who may deal with it and can open what it is about.
+- `seatOf(user)`: the company somebody works for in the employer area, and what
+  they may do there. `EmployerMiddleware` puts it on the context. The roles are in
+  [team-roles.md](team-roles.md).
+- `mayOpenApplication`, `mayOpenAdvert`, `mayFor`: for the few pages outside the
+  employer area that show more to a company's own people (drafts, CV files).
 - `houseCompany()`: the house company, or null.
 
 Admins have no row in `company_members`: becoming an admin or no longer being
@@ -46,7 +47,7 @@ moderation. Admins are not invited, they are there already.
 | A second one                      | A partial unique index on `companies (is_house)`                                                    |
 | Being suspended                   | The action refuses, the button is gone, and a check on the table would stop it                      |
 | An admin leaving it               | There is no membership to give up; the page has no button and the route refuses                     |
-| Being left without an owner       | Every admin is one. So the last invited owner may leave, become a member or delete the account      |
+| Being left without an owner       | Every admin is one. So the last invited owner may leave, get another role or delete the account     |
 | Its adverts closing with a member | Other companies close theirs when the last member's account goes; this one has its admins           |
 | Going with an admin's account     | No row of it hangs on an admin. The app does not delete admin accounts; by hand in SQL it holds too |
 
@@ -74,7 +75,7 @@ house company, so another company with the same name does not pass for it.
 ## Mail
 
 What the members of a company get by email goes to all admins and to the
-people who were invited. Each admin can turn off a kind for themselves on
+people who were invited, as far as their role lets them open it. Each admin can turn off a kind for themselves on
 `/admin/house`:
 
 | `topic`        | What                                                                                               |
@@ -86,7 +87,10 @@ people who were invited. Each admin can turn off a kind for themselves on
 | `adverts`      | An advert ends soon; a moderator hid or showed one again (owners)                                  |
 
 A row in `house_mail_mutes` means "not this one", so a new admin gets
-everything until they say otherwise. When a kind has nobody left, because all
+everything until they say otherwise. It means that the news does not concern them
+at all: no email and nothing at the bell. How the rest arrives, at once, in a daily
+summary or only at the bell, is chosen like by everybody else, see
+[notifications.md](notifications.md). When a kind has nobody left, because all
 admins turned it off and nobody was invited, all admins get it: an application
 nobody hears of is worse than a mail somebody did not want.
 

@@ -3,7 +3,8 @@
 A page for a company that says how long applicants wait in each stage, who
 goes on, how long it takes to hire somebody and who is waiting now. For all
 adverts together or for one, over 3, 6 or 12 months or all time, with a CSV.
-It is linked from the dashboard, and every member of the company can open it.
+It is linked from the dashboard. A hiring manager sees the numbers of the
+adverts given to them, an interviewer none ([team-roles.md](team-roles.md)).
 
 Everything is worked out from `application_status_changes`. No language model
 is involved and nothing is stored.
@@ -22,6 +23,9 @@ It measures the process and the company, not people.
   queries do not read `changed_by_id`.
 - No breakdown by anything about candidates: not by age, origin, name,
   language, school, or what somebody sent.
+- No reasons of rejections. They are written for one person, most rejections have
+  none, and a count of the rest would look like more than it is. See
+  [rejections.md](rejections.md).
 - The only names are those of the ten applicants who have waited the longest,
   with a link, because somebody should answer them. The CSV has no names.
 

@@ -12,7 +12,7 @@ import {
 import { DEFAULT_GENERAL_GUIDES } from '#domain/general_guides'
 import { TERMS_WITH_SIGNALS } from '#domain/interview'
 import { isActive } from '#domain/pipeline'
-import { transcriptByTopic } from '#presenters/interview_presenter'
+import { dayOf, transcriptByTopic } from '#presenters/interview_presenter'
 import { generalScorecardForEmployer } from '#presenters/scorecard_presenter'
 import {
   attachedFields,
@@ -140,15 +140,13 @@ export async function attachmentsForCandidate(application: Application) {
 export async function generalInterviewsForEmployer(application: Application, companyId: number) {
   const out = []
   for (const interview of await shownOn(application)) {
-    const { finishedAt, valid } = dates(interview)
+    const { valid } = dates(interview)
     out.push({
       id: interview.id,
       label: GENERAL_FIELD_LABELS[interview.field!],
-      finishedAt,
+      finishedOn: dayOf(interview.finishedAt)!,
       valid,
       endReason: interview.endReason!,
-      minutesUsed: Math.ceil(interview.secondsUsed / 60),
-      minutes: interview.guide!.minutes,
       model: interview.model,
       topics: await transcriptByTopic(interview),
       records: interview.termsVersion >= TERMS_WITH_SIGNALS,

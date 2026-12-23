@@ -1,9 +1,14 @@
-import { router, useForm } from '@inertiajs/react'
+import { Link, router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { AdminsAreOwners } from '~/components/house'
+import { EmbeddedJobsLink } from '~/components/embedded_jobs'
+import { PlanLink } from '~/components/plan'
 import { OfferTemplatesLink } from '~/components/offer'
-import { Button, Card, Field, Select, TextArea, TextInput } from '~/components/ui'
+import { RoleSelect } from '~/components/member_role'
+import { Button, Card, Field, TextArea, TextInput } from '~/components/ui'
+import { useMay } from '~/lib/use_may'
+import { ROLE_REACH, type TeamRole } from '@domain/team_rights'
 
 type Props = {
   company: {
@@ -16,6 +21,7 @@ type Props = {
     isHouse: boolean
   }
   canManage: boolean
+  hasPlans: boolean
   members: Array<{ id: number; role: string; fullName: string; email: string; isYou: boolean }>
   invitations: Array<{ id: number; email: string; role: string; expiresAt: string }>
 }
@@ -27,7 +33,8 @@ export default function CompanyPage(props: Props) {
     location: props.company.location ?? '',
     about: props.company.about ?? '',
   })
-  const invite = useForm({ email: '', role: 'member' })
+  const may = useMay()
+  const invite = useForm<{ email: string; role: TeamRole }>({ email: '', role: 'recruiter' })
 
   function saveProfile(event: FormEvent) {
     event.preventDefault()
@@ -50,20 +57,27 @@ export default function CompanyPage(props: Props) {
 
   return (
     <AppLayout title="Company">
-      <div className="mb-6 flex items-baseline justify-between">
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <h1 className="text-2xl font-semibold">Company</h1>
-        <span className="flex gap-4 text-sm text-brand-700">
-          {props.canManage ? (
-            <>
-              <a href="/employer/usage" className="hover:underline">
-                AI usage
-              </a>
-              <a href="/employer/api" className="hover:underline">
-                API and webhooks
-              </a>
-            </>
+        <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-brand-700">
+          {props.hasPlans && may('plan.manage') ? <PlanLink /> : null}
+          {may('usage.manage') ? (
+            <a href="/employer/usage" className="hover:underline">
+              AI usage
+            </a>
           ) : null}
-          <OfferTemplatesLink />
+          {may('integrations.manage') ? (
+            <a href="/employer/api" className="hover:underline">
+              API and webhooks
+            </a>
+          ) : null}
+          {may('integrations.manage') ? (
+            <a href="/employer/chat" className="hover:underline">
+              Slack and Teams
+            </a>
+          ) : null}
+          {may('offers.draft') ? <OfferTemplatesLink /> : null}
+          {may('adverts.embed') ? <EmbeddedJobsLink /> : null}
           <a href={`/companies/${props.company.slug}`} className="hover:underline">
             See the public page
           </a>
@@ -74,7 +88,7 @@ export default function CompanyPage(props: Props) {
         <Card>
           <h2 className="mb-4 text-lg font-semibold">Profile</h2>
           <form onSubmit={saveProfile} className="space-y-4">
-            <fieldset disabled={!props.canManage} className="space-y-4">
+            <fieldset disabled={!may('company.update')} className="space-y-4">
               <Field label="Name" name="name" error={profile.errors.name}>
                 <TextInput
                   name="name"
@@ -107,7 +121,9 @@ export default function CompanyPage(props: Props) {
                 />
               </Field>
             </fieldset>
-            {props.canManage ? <Button disabled={profile.processing}>Save profile</Button> : null}
+            {may('company.update') ? (
+              <Button disabled={profile.processing}>Save profile</Button>
+            ) : null}
           </form>
         </Card>
 
@@ -116,7 +132,10 @@ export default function CompanyPage(props: Props) {
           {props.company.isHouse ? <AdminsAreOwners /> : null}
           <ul className="divide-y divide-slate-100 text-sm">
             {props.members.map((member) => (
-              <li key={member.id} className="flex items-center justify-between py-2">
+              <li
+                key={member.id}
+                className="flex flex-wrap items-center justify-between gap-x-3 py-2"
+              >
                 <span>
                   <span className="font-medium">{member.fullName}</span>
                   {member.isYou ? <span className="text-slate-500"> (you)</span> : null}
@@ -125,20 +144,13 @@ export default function CompanyPage(props: Props) {
                   </span>
                 </span>
                 {props.canManage && !member.isYou ? (
-                  <span className="flex gap-3">
-                    <Button
-                      type="button"
-                      variant="link"
-                      onClick={() =>
-                        router.put(
-                          `/employer/company/members/${member.id}/role`,
-                          { role: member.role === 'owner' ? 'member' : 'owner' },
-                          { preserveScroll: true }
-                        )
-                      }
+                  <span className="-ml-4 flex">
+                    <Link
+                      href={`/employer/company/members/${member.id}`}
+                      className="px-4 py-2 text-sm font-medium whitespace-nowrap text-brand-700 hover:underline"
                     >
-                      {member.role === 'owner' ? 'Make member' : 'Make owner'}
-                    </Button>
+                      Change role
+                    </Link>
                     <Button
                       type="button"
                       variant="link"
@@ -236,15 +248,20 @@ export default function CompanyPage(props: Props) {
                 />
               </Field>
               <Field label="Role" name="inviteRole" error={invite.errors.role}>
-                <Select
+                <RoleSelect
                   name="inviteRole"
                   value={invite.data.role}
-                  onChange={(e) => invite.setData('role', e.target.value)}
-                >
-                  <option value="member">Member: adverts and applicants</option>
-                  <option value="owner">Owner: also the team and the profile</option>
-                </Select>
+                  onChange={(role) => invite.setData('role', role)}
+                />
               </Field>
+              {ROLE_REACH[invite.data.role] === 'company' ? null : (
+                <p className="text-xs text-slate-500">
+                  They see nobody at first.{' '}
+                  {ROLE_REACH[invite.data.role] === 'adverts'
+                    ? 'Give them adverts here or in the form of an advert once they have joined.'
+                    : 'Give them applicants on the page of the applicant, or choose them for a talk.'}
+                </p>
+              )}
               <Button disabled={invite.processing}>Send invitation</Button>
             </form>
           ) : null}

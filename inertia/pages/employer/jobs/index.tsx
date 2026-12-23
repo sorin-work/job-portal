@@ -3,6 +3,7 @@ import AppLayout from '~/layouts/app_layout'
 import { Button, Card, cx } from '~/components/ui'
 import { ClientLine } from '~/components/house'
 import StatusBadge from '~/components/status_badge'
+import { useMay } from '~/lib/use_may'
 import { REMOTE_POLICIES, type RemotePolicy } from '@domain/job_options'
 
 type Row = {
@@ -39,18 +40,21 @@ export default function EmployerJobs(props: {
   status: string | null
   counts: Record<string, number>
 }) {
+  const may = useMay()
   const total = Object.values(props.counts).reduce((a, b) => a + b, 0)
 
   return (
     <AppLayout title="Your adverts" wide>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Your adverts</h1>
-        <Link
-          href="/employer/jobs/new"
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-        >
-          New advert
-        </Link>
+        {may('adverts.create') ? (
+          <Link
+            href="/employer/jobs/new"
+            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+          >
+            New advert
+          </Link>
+        ) : null}
       </div>
 
       <nav className="mb-4 flex gap-4 border-b border-slate-200 text-sm">
@@ -72,7 +76,11 @@ export default function EmployerJobs(props: {
 
       {props.jobs.length === 0 ? (
         <Card>
-          <p className="text-sm text-slate-600">No adverts here yet.</p>
+          <p className="text-sm text-slate-600">
+            {may('adverts.create')
+              ? 'No adverts here yet.'
+              : 'None of the adverts given to you is here.'}
+          </p>
         </Card>
       ) : (
         <Card className="p-0">

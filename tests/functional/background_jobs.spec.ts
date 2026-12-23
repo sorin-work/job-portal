@@ -9,19 +9,24 @@ import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
 import type { BaseMail } from '@adonisjs/mail'
 import AuditLog from '#models/audit_log'
+import BillingAccount from '#models/billing_account'
+import plans from '#config/plans'
 import CompanyInvitation from '#models/company_invitation'
 import ContactRequest from '#models/contact_request'
 import Interview from '#models/interview'
+import InterviewScorecard from '#models/interview_scorecard'
 import InterviewGuide from '#models/interview_guide'
 import JobAlert from '#models/job_alert'
 import Project from '#models/project'
 import ProjectPerson from '#models/project_person'
+import LookAgainRequest from '#models/look_again_request'
 import Offer from '#models/offer'
 import UserToken from '#models/user_token'
 import AdvertEndingNotification from '#mails/advert_ending_notification'
 import ApplicationReceivedNotification from '#mails/application_received_notification'
 import ApplicationStatusNotification from '#mails/application_status_notification'
 import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notification'
+import BillingNotification from '#mails/billing_notification'
 import CompanyInvitationNotification from '#mails/company_invitation_notification'
 import CodingAttempt from '#models/coding_attempt'
 import CodingExercise from '#models/coding_exercise'
@@ -30,6 +35,7 @@ import ExerciseUpdateNotification from '#mails/exercise_update_notification'
 import ContactAcceptedNotification from '#mails/contact_accepted_notification'
 import ContactRequestNotification from '#mails/contact_request_notification'
 import InterviewInvitationNotification from '#mails/interview_invitation_notification'
+import InterviewJudgementNotification from '#mails/interview_judgement_notification'
 import InterviewUpdateNotification from '#mails/interview_update_notification'
 import JobAlertDigest from '#mails/job_alert_digest'
 import Talk from '#models/talk'
@@ -57,11 +63,15 @@ import Webhook from '#models/webhook'
 import WebhookOffNotification from '#mails/webhook_off_notification'
 import LlmBudgetNotification from '#mails/llm_budget_notification'
 import { budgetOf, setBudget } from '#services/llm/budget'
+import LookAgainNotification from '#mails/look_again_notification'
 import ModerationNotification from '#mails/moderation_notification'
 import NewApplicationNotification from '#mails/new_application_notification'
+import NotificationSummary from '#mails/notification_summary'
+import Notification from '#models/notification'
 import OfferAnswerNotification from '#mails/offer_answer_notification'
 import OfferNotification from '#mails/offer_notification'
 import PasswordResetNotification from '#mails/password_reset_notification'
+import PersonAnswerNotification from '#mails/person_answer_notification'
 import Referral from '#models/referral'
 import ReferralConfirmNotification from '#mails/referral_confirm_notification'
 import ProjectNewsNotification from '#mails/project_news_notification'
@@ -69,8 +79,11 @@ import ProjectOfferNotification from '#mails/project_offer_notification'
 import ProjectTeamNotification from '#mails/project_team_notification'
 import VerifyEmailNotification from '#mails/verify_email_notification'
 import { CONTACT_LIMITS } from '#domain/contact_requests'
+import { isAtBell } from '#domain/mail_kinds'
 import { deleteAccount } from '#services/account_deletion'
 import { sendDueAlerts } from '#services/alert_service'
+import MockBilling from '#services/billing/mock'
+import { swapBilling } from '#services/billing/registry'
 import type { JobKind } from '#services/background/kinds'
 import {
   defineJob,
@@ -378,8 +391,18 @@ test.group('Background jobs: emails', (group) => {
 
   test('every email comes out of the queue as it went in, stored without personal data', async ({
     assert,
+    cleanup,
   }) => {
     const { company, owner } = await createCompany({ name: "Secretfirm & O'Neill" })
+    cleanup(swapBilling({ provider: new MockBilling({ secret: 'billing-secret' }), plans }))
+    await BillingAccount.create({
+      companyId: company.id,
+      provider: 'mock',
+      test: true,
+      reference: randomUUID(),
+      status: 'canceled',
+      plan: plans.paid[0].key,
+    })
     await addMember(company)
     const team = await db
       .from('users')
@@ -396,6 +419,8 @@ test.group('Background jobs: emails', (group) => {
     const interview = await Interview.create({
       applicationId: application.id,
       status: 'invited',
+      personAnswer: 'interview',
+      personAnsweredAt: DateTime.now(),
       expiresAt: DateTime.now().plus({ days: 7 }),
     })
     const request = await ContactRequest.create({
@@ -411,7 +436,7 @@ test.group('Background jobs: emails', (group) => {
     const invitation = await CompanyInvitation.create({
       companyId: company.id,
       email: 'new.secret@example.com',
-      role: 'member',
+      role: 'recruiter',
       tokenHash,
       invitedById: owner.id,
       expiresAt: DateTime.now().plus({ days: 7 }),
@@ -591,6 +616,39 @@ test.group('Background jobs: emails', (group) => {
       status: 'open',
     })
 
+    /** An interview that was judged, and a request to look at it again. */
+    const judgedJob = await createJob(company, { title: 'Secret Clerk' })
+    const judgedApplication = await createApplication(judgedJob, await createUser(), 'rejected')
+    await judgedApplication.load('job', (q) => q.preload('company'))
+    const judgedInterview = await Interview.create({
+      applicationId: judgedApplication.id,
+      status: 'finished',
+      expiresAt: DateTime.now(),
+      finishedAt: DateTime.now(),
+    })
+    await InterviewScorecard.create({
+      interviewId: judgedInterview.id,
+      topics: [],
+      scoredAt: DateTime.now(),
+      tries: 0,
+    })
+    const lookAgain = await LookAgainRequest.create({
+      interviewId: judgedInterview.id,
+      reason: 'Secret reason',
+      askedAt: DateTime.now(),
+      dueAt: DateTime.now().plus({ days: 14 }),
+      aboutScoredAt: DateTime.now(),
+      scoresBefore: [],
+      judgedBy: [],
+    })
+    const item = await Notification.create({
+      userId: candidate.id,
+      mail: 'application_status',
+      data: { applicationId: application.id, status: 'interview' },
+      path: '/applications',
+      reference: 'one',
+    })
+
     const originals: QueuedMail[] = [
       await EngagementUpdateNotification.about(engagement, 'started'),
       (await InvoiceUpdateNotification.about(invoice.id, 'issued'))!,
@@ -610,6 +668,7 @@ test.group('Background jobs: emails', (group) => {
       }),
       new ApplicationStatusNotification(application, company, 'rejected'),
       new ApplicationWithdrawnNotification(everyone, job, application.id),
+      (await BillingNotification.about(company.id, 'ended'))!,
       new CompanyInvitationNotification(invitation, company, owner, token),
       new ContactAcceptedNotification(everyone, job.title, request.id, request.kind),
       new ContactRequestNotification(candidate.email, {
@@ -634,7 +693,16 @@ test.group('Background jobs: emails', (group) => {
         interviewId: interview.id,
       }),
       new InterviewUpdateNotification(everyone, job.title, application.id, 'finished'),
+      new InterviewJudgementNotification(judgedApplication, judgedInterview.id, 'released'),
+      new LookAgainNotification(everyone, judgedApplication, lookAgain, 'asked'),
       new JobAlertDigest(alert, candidate.email, [job], true),
+      new PersonAnswerNotification(candidate.email, {
+        ...names,
+        userId: candidate.id,
+        answer: 'interview',
+        until: interview.expiresAt,
+        interviewId: interview.id,
+      }),
       new TalkBookedNotification(talk, viewOf(talk, owner.id)!, 'booked'),
       cancelled!,
       new TalkInvitationNotification(viewOf(openTalk, 'candidate')!, {
@@ -654,6 +722,7 @@ test.group('Background jobs: emails', (group) => {
       new LlmBudgetNotification([owner.email], company, budget),
       new ModerationNotification([owner.email], company, { kind: 'job_restored', job: 'Cook' }),
       new NewApplicationNotification(everyone, job, application.id),
+      (await NotificationSummary.about(candidate.id, [item.id]))!,
       new OfferAnswerNotification(everyone, job.title, declined),
       new OfferNotification(candidate.email, 'sent', sentOffer, application),
       new PasswordResetNotification(candidate, resetToken),
@@ -691,6 +760,15 @@ test.group('Background jobs: emails', (group) => {
       assert.equal(result.result, 'sent', original.queueName)
       mails.assertSentCount(1)
       const [again] = mails.sent()
+      // What belongs at the bell has a page to lead to, and only ids in it.
+      const path = (again as QueuedMail).path
+      const items = await Notification.query().where('mail', original.queueName).orderBy('id')
+      if (isAtBell(original.queueName)) {
+        assert.match(path ?? '', /^\/[\w/-]+(#[\w-]+)?$/, original.queueName)
+        assert.isNotEmpty(items, original.queueName)
+      } else {
+        assert.isEmpty(items, original.queueName)
+      }
       again.message.nodeMailerMessage.messageId = undefined
       // The fake adds the sender of the config.
       again.message.nodeMailerMessage.from = undefined

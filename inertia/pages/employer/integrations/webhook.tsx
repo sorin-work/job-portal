@@ -11,6 +11,7 @@ import {
   type ChosenEvent,
   type DeliveryState,
   type WebhookEvent,
+  type WebhookOff,
 } from '@domain/public_api'
 
 type Delivery = {
@@ -32,7 +33,7 @@ type Props = {
     id: number
     url: string
     events: ChosenEvent[]
-    off: 'owner' | 'failing' | null
+    off: WebhookOff | null
     offAt: string | null
     failingSince: string | null
   }

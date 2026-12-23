@@ -184,7 +184,10 @@ export async function tellPeople(
 }
 
 async function tellTeam(project: Project, news: TeamNews, trx: TransactionClientContract) {
-  const team = await mailAddressesOf(project.companyId, 'applications', { trx })
+  const team = await mailAddressesOf(project.companyId, 'applications', 'company', {
+    needs: 'projects.manage',
+    trx,
+  })
   if (!team.length) return
   await mail.sendLater(new ProjectTeamNotification(team, project, news), { client: trx })
 }

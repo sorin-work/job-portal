@@ -7,6 +7,7 @@ import CompanyMember from '#models/company_member'
 import { deleteCv } from '#services/cv_storage'
 import { inBackground } from '#services/identity/background'
 import { forgetJobsOf } from '#services/background/queue'
+import { forgetItemsAbout } from '#services/notification_service'
 import { forgetOwnConnection } from '#services/llm/company_connection'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
 import { forgetContractor } from '#services/engagement_service'
@@ -14,10 +15,14 @@ import { moneyOnItsWay } from '#services/payments/payee_deletion'
 import { deleteFiles, recordingFilesOf } from '#services/recording_service'
 import { forgetReferralsOf } from '#services/referral_service'
 import { releaseAbsentPeople, removeTalks } from '#services/talk_service'
+import { isLastManager } from '#services/team_service'
 import { removeVideoRequests } from '#services/video_answer_service'
+import { endBilling } from '#services/billing/billing_service'
 import { closeProjectsOf, forgetPlacesOf } from '#services/project_places'
 import { recordApplicationEvent } from '#services/webhook_service'
 import { forgetOffersOf } from '#services/offer_service'
+import { dropDraftsOf, removeInterviewForms } from '#services/interview_form_service'
+import { forgetRejectionsOf } from '#services/rejection_service'
 import { cancelSessions, type SigningSessions } from '#services/signing/signing_service'
 
 export class DeletionRefused extends Error {}
@@ -30,15 +35,16 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * Candidates: every application stays as an anonymous row, so the company's
  * counts and history still add up, but the name, contact details, headline,
  * profile copy, cover letter, answers, interviews with their recordings,
- * coding exercises, answers on video, talks, work preferences and CV are
- * removed. Profile, skills, experience, education, preferences, saved jobs and
+ * coding exercises, answers on video, talks, work preferences, CV and what a
+ * company told them with a rejection are removed. Profile, skills, experience, education, preferences, saved jobs and
  * alerts go with the account, and so do their general interviews and where those
  * were shown, the skill tests they took, the tags that only their skills used,
  * the entry in the talent pool, every contact request with the details a company
  * got through one, their places in projects, and the identity checks, which the
  * provider is asked to delete as well. Emails and other work still waiting for
- * the account go too. Webhooks of the companies are told, so that copies fetched
- * through the API can be deleted there.
+ * the account go too, and so does what the bells of the companies had about
+ * them. Webhooks of the companies are told, so that copies fetched through the
+ * API can be deleted there.
  * An offer they accepted stays with the company, with their name in it, because
  * it is an agreement between the two; all other offers are deleted.
  * What becomes of referrals, on both sides, is at `forgetReferralsOf`.
@@ -46,6 +52,7 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * see forgetContractor.
  * Issued invoices stay as they are, and while money is on its way to somebody the
  * account stays as well; see moneyOnItsWay.
+ * What people of the company wrote into forms about talks with them goes as well.
  * Notes and ratings the company wrote are kept; they are the company's records
  * (see the roadmap).
  *
@@ -53,9 +60,10 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * company with other members has to hand over first. If nobody is left,
  * published adverts are closed so they stop taking applications, and the key
  * of the company's own AI model is deleted; open projects are closed, and
- * whoever waits for a place in them is told. None of this is so for the house
- * company: its admins are always there. API tokens that
- * they made stop.
+ * whoever waits for a place in them is told; a plan the company pays for ends
+ * at once, see endBilling. None of this is so for the house company: its admins
+ * are always there. API tokens that they made stop. Their unfinished forms about
+ * talks with applicants go, those they sent stay without a name.
  */
 export async function deleteAccount(user: User) {
   if (user.isAdmin) {
@@ -74,6 +82,7 @@ export async function deleteAccount(user: User) {
       // Changes to the profile lock this row too, so no skill is added while
       // its tag is being cleaned up.
       await trx.from('users').where('id', user.id).forUpdate().select('id')
+      await forgetItemsAbout(user.id, trx)
       const applications = await trx
         .from('applications')
         .where('candidate_id', user.id)
@@ -85,10 +94,14 @@ export async function deleteAccount(user: User) {
 
       if (ids.length) {
         signings.push(...(await forgetOffersOf(ids, trx)))
+        await forgetRejectionsOf(ids, trx)
         await trx.from('application_answers').whereIn('application_id', ids).delete()
         await removeTalks(ids, trx)
+        // Nobody talks to them any more, so nobody needs the page for it.
+        await trx.from('company_member_applicants').whereIn('application_id', ids).delete()
         recordings.push(...(await removeVideoRequests(ids, trx)))
         recordings.push(...(await recordingFilesOf(ids, trx)))
+        await removeInterviewForms(ids, trx)
         // With everything said in them.
         await trx.from('interviews').whereIn('application_id', ids).delete()
         await trx.from('application_general_interviews').whereIn('application_id', ids).delete()
@@ -105,6 +118,7 @@ export async function deleteAccount(user: User) {
           cv_path: null,
           cv_name: null,
           preferences: null,
+          source: null,
           anonymised_at: DateTime.now().toJSDate(),
           updated_at: DateTime.now().toJSDate(),
         })
@@ -117,6 +131,8 @@ export async function deleteAccount(user: User) {
 
       // With the scores, and every company's corrections of them.
       await trx.from('interviews').where('candidate_id', user.id).delete()
+
+      await trx.from('time_choices').where('user_id', user.id).delete()
 
       const profile = await trx.from('candidate_profiles').where('user_id', user.id).first()
       if (profile?.cv_path) files.push(profile.cv_path)
@@ -141,10 +157,11 @@ export async function deleteAccount(user: User) {
         .first()
       leaves = membership?.companyId
       if (membership && !membership.company.isHouse) {
+        const last = await isLastManager(membership.company, membership.id, trx)
         const others = await CompanyMember.query({ client: trx })
           .where('company_id', membership.companyId)
           .whereNot('id', membership.id)
-        if (membership.isOwner && others.length > 0 && !others.some((m) => m.isOwner)) {
+        if (last && others.length > 0) {
           throw new DeletionRefused(
             'You are the only owner of your company. Make someone else owner first.'
           )
@@ -157,6 +174,7 @@ export async function deleteAccount(user: User) {
             .update({ status: 'closed', closed_at: DateTime.now().toJSDate() })
           await forgetOwnConnection(membership.companyId, trx)
           await closeProjectsOf(membership.companyId, trx)
+          await endBilling(membership.companyId, trx)
         }
       }
     }
@@ -167,6 +185,7 @@ export async function deleteAccount(user: User) {
       )
     }
     await forgetContractor(user.id, trx)
+    await dropDraftsOf(user.id, trx)
     await forgetJobsOf(user.id, trx)
     await trx.from('users').where('id', user.id).delete()
     await Tag.deleteUnused(skillTags, trx)

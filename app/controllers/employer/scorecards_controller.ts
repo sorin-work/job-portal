@@ -1,5 +1,4 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import { findApplication } from '#controllers/employer/applicants_controller'
 import { audit } from '#services/audit'
 import {
   ScoringRefused,
@@ -7,6 +6,7 @@ import {
   removeCorrection,
   scoreNow,
 } from '#services/scorecard_service'
+import { findApplication } from '#services/team_scope'
 import { scoreCorrectionValidator, scoreNowValidator } from '#validators/scorecard'
 
 /**
@@ -17,7 +17,7 @@ export default class ScorecardsController {
   /** Starts the work and answers at once; the page looks for the result. */
   async store(ctx: HttpContext) {
     const { params, request, company } = ctx
-    const application = await findApplication(company.id, params.id)
+    const application = await findApplication(ctx, params.id)
     const { replaces } = await request.validateUsing(scoreNowValidator)
     return this.#refusable(ctx, application.id, async () => {
       const { started } = await scoreNow(application, replaces ?? null)
@@ -32,7 +32,7 @@ export default class ScorecardsController {
 
   async correct(ctx: HttpContext) {
     const { params, request, response, company, auth } = ctx
-    const application = await findApplication(company.id, params.id)
+    const application = await findApplication(ctx, params.id)
     const { score, reason } = await request.validateUsing(scoreCorrectionValidator)
     return this.#refusable(ctx, application.id, async () => {
       const topic = Number(params.topic)
@@ -52,7 +52,7 @@ export default class ScorecardsController {
 
   async restore(ctx: HttpContext) {
     const { params, company } = ctx
-    const application = await findApplication(company.id, params.id)
+    const application = await findApplication(ctx, params.id)
     return this.#refusable(ctx, application.id, async () => {
       const topic = Number(params.topic)
       const removed = await removeCorrection(application, topic)

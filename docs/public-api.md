@@ -28,7 +28,8 @@ curl -H "Authorization: Bearer $TOKEN" https://jobs.example.com/api/v1/jobs
   addresses are written to logs. Revoke a token that was in one.
 - **It is a key to everybody who applied.** Keep it on a server and out of
   browsers, apps and repositories. Pages of other sites cannot call the API
-  (there is no CORS). All tokens begin with `jobportal_`, so that scanners for
+  (there is no CORS). For a list of open adverts on your website there is one
+  without a token, see [embedded-jobs.md](embedded-jobs.md). All tokens begin with `jobportal_`, so that scanners for
   leaked secrets can find them.
 - **It ends** on the day chosen for it, when an owner revokes it, and when the
   person who made it is no owner of the company any more, since they know it.
@@ -120,9 +121,10 @@ who reads it, and deleting it when the candidate or the law asks for that.
 
 These never leave the site: interviews and what was said in them, scores,
 recordings, videos, code, how answers were written, notes and ratings of the
-team, whether an identity was checked, passed skill tests, and a minimum pay,
-even one that was shared with you. Candidates were told that people of your
-company read these here, or that they are private.
+team, what an applicant was told with a rejection, whether an identity was
+checked, passed skill tests, and a minimum pay, even one that was shared with
+you. Candidates were told that people of your company read these here, or that
+they are private.
 
 ### Errors
 
@@ -196,7 +198,8 @@ There is no name in it and not the new stage either. Fetch
   afterwards is always the latest.
 - **Failures are tried again** after 1, 5 and 30 minutes and 2, 6, 12 and 24
   hours, eight tries in all. When a server has just let us wait for ten
-  seconds, other events for it skip a try. An address that has accepted
+  seconds, other events for it skip a try. So they do after a 429 or 503 with
+  `Retry-After`, until that time is over; only the last try goes out anyway. An address that has accepted
   nothing for three days is switched off, and the owners get an email.
 - **What happens while it is off is not sent later**, except
   `application.erased`: that is kept and sent when it is on again, and tried
@@ -361,7 +364,8 @@ A company can have 20 tokens that work and 10 webhooks.
 - `api_tokens`: `company_id`, `created_by_id` (null when the account is gone),
   `name`, `handle`, `token_hash`, `scopes`, `expires_at`, `last_used_at` (to the
   minute), `revoked_at`.
-- `webhooks`: `company_id`, `url`, `events`, `secret` and `old_secret`
+- `webhooks`: `service` (`program` for all on this page; the others are
+  [channels](slack-and-teams.md#tables)), `company_id`, `url`, `events`, `secret` and `old_secret`
   (encrypted with `APP_KEY`), `old_secret_until`, `failing_since`, `held_until`,
   `off_at`, `off_reason` (`owner` or `failing`).
 - `webhook_deliveries`: `webhook_id`, `event_id` (the same for every address),

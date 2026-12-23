@@ -28,8 +28,10 @@ import {
   type ExerciseCopy,
   type TestResult,
 } from '#domain/coding'
+import { timeFor, type MoreTime } from '#domain/adjustments'
 import { interviewBlock, overdue, secondsLeft } from '#domain/interview'
 import { isActive } from '#domain/pipeline'
+import { beginBreak, endBreak, forgetBreaks, onBreak } from '#services/adjustments'
 import { codeRunner } from '#services/code_runner/registry'
 import { mailAddressesOf } from '#services/company_people'
 import { RunnerUnavailable } from '#services/code_runner/runner'
@@ -101,9 +103,14 @@ function isOnHold(job: Job) {
   return job.hiddenAt !== null || job.company.suspendedAt !== null
 }
 
+/** The limit of this attempt, in minutes, with the more time somebody chose. */
+function minutesOf(attempt: CodingAttempt) {
+  return attempt.minutesAllowed ?? attempt.exercise?.minutes ?? 0
+}
+
 function clockOf(attempt: CodingAttempt) {
   return {
-    minutes: attempt.exercise?.minutes ?? 0,
+    minutes: minutesOf(attempt),
     secondsUsed: attempt.secondsUsed,
     questionOpenedAt: attempt.clockStartedAt?.toJSDate() ?? null,
   }
@@ -197,11 +204,19 @@ function finish(attempt: CodingAttempt, reason: AttemptEnd, at = new Date()) {
   attempt.endReason = reason
   attempt.finishedAt = DateTime.fromJSDate(at)
   stopClock(attempt)
+  forgetAdjustments(attempt)
+}
+
+/** Nothing of a clock that is done with says that it had more time or breaks. */
+function forgetAdjustments(attempt: CodingAttempt) {
+  attempt.minutesAllowed = null
+  attempt.secondsUsed = Math.min(minutesOf(attempt) * 60, attempt.secondsUsed)
+  forgetBreaks(attempt)
 }
 
 function stopClock(attempt: CodingAttempt) {
   if (!attempt.clockStartedAt) return
-  const limit = (attempt.exercise?.minutes ?? 0) * 60
+  const limit = minutesOf(attempt) * 60
   attempt.secondsUsed = Math.min(limit, Math.round(limit - secondsLeftOf(attempt)))
   attempt.clockStartedAt = null
 }
@@ -301,7 +316,11 @@ export function maySendAgain({ status, endReason, expiresAt }: CodingAttempt) {
 /* ------------------------------------------------- what the candidate does */
 
 /** The consent, to the explanation that was on the page. The clock starts here. */
-export async function start(attempt: CodingAttempt, termsVersion: number) {
+export async function start(
+  attempt: CodingAttempt,
+  termsVersion: number,
+  moreTime: MoreTime = 'none'
+) {
   if (attempt.status !== 'invited') return
   refuseIfBlocked(await blockOf(attempt))
   if (!(await codeRunner()?.ready())) {
@@ -322,13 +341,15 @@ export async function start(attempt: CodingAttempt, termsVersion: number) {
     row.termsVersion = termsVersion
     row.startedAt = now
     row.clockStartedAt = now
-    row.expiresAt = now.plus({ hours: ABANDONED_AFTER_HOURS, minutes: exercise.minutes })
+    row.minutesAllowed = timeFor(exercise.minutes, moreTime)
+    row.expiresAt = now.plus({ hours: ABANDONED_AFTER_HOURS, minutes: row.minutesAllowed })
   })
 }
 
 /** Takes over code that was written while the clock ran, and says whether it did. */
 function keepCode(attempt: CodingAttempt, { language, code }: Submitted) {
-  if (!attempt.clockStartedAt || !attempt.exercise?.languages.includes(language)) return false
+  if (!attempt.clockStartedAt || onBreak(attempt)) return false
+  if (!attempt.exercise?.languages.includes(language)) return false
   attempt.language = language
   attempt.code = code
   return true
@@ -359,6 +380,7 @@ export async function runCode(attempt: CodingAttempt, submitted: Submitted) {
     }
     if (await isRunning(row, trx)) throw new ExerciseRefused('Your code is running already.')
     if (!row.clockStartedAt) throw new ExerciseRefused('Your clock is stopped. Go on first.')
+    if (onBreak(row)) throw new ExerciseRefused('You are on a break. Go on first.')
     if (row.runsUsed >= MAX_RUNS) {
       throw new ExerciseRefused(`You have used all ${MAX_RUNS} runs. You can still hand it in.`)
     }
@@ -405,9 +427,14 @@ export async function runCode(attempt: CodingAttempt, submitted: Submitted) {
 
 /**
  * Goes on after the runner was down, or after the team gave more time. With
- * `without` they do so although no code can be run.
+ * `without` they do so although no code can be run. `moreTime` counts only for
+ * a new clock, after the team let them continue.
  */
-export async function resume(attempt: CodingAttempt, without: boolean) {
+export async function resume(
+  attempt: CodingAttempt,
+  without: boolean,
+  moreTime: MoreTime = 'none'
+) {
   refuseIfBlocked(await blockOf(attempt))
   if (attempt.status !== 'active' || attempt.clockStartedAt) return
   if (!without && !(await codeRunner()?.ready())) {
@@ -415,6 +442,48 @@ export async function resume(attempt: CodingAttempt, without: boolean) {
   }
   await change(attempt.id, async (row, trx) => {
     if (row.status !== 'active' || row.clockStartedAt || (await isRunning(row, trx))) return
+    if (hasNewClock(row)) row.minutesAllowed = timeFor(row.exercise!.minutes, moreTime)
+    row.clockStartedAt = DateTime.now()
+  })
+}
+
+/** Somebody who may go on after an end has not chosen their time again yet. */
+export function hasNewClock(attempt: CodingAttempt) {
+  return (
+    attempt.status === 'active' &&
+    attempt.minutesAllowed === null &&
+    attempt.secondsUsed === 0 &&
+    attempt.clockStartedAt === null
+  )
+}
+
+/**
+ * A break: the page hides the task and the clock stands still, until they are
+ * back or no break is left. A clock that starts in the future does both. What
+ * was written comes along, because nothing is taken over during a break.
+ */
+export async function takeBreak(attempt: CodingAttempt, submitted: Submitted) {
+  refuseIfBlocked(await blockOf(attempt))
+  await change(attempt.id, (row) => {
+    if (row.status !== 'active' || secondsLeftOf(row) <= 0) {
+      throw new ExerciseRefused('The time is up.')
+    }
+    // Stands still already, or a second click.
+    if (!row.clockStartedAt || onBreak(row)) return
+    keepCode(row, submitted)
+    const pause = beginBreak(row, row.exercise!.minutes)
+    if (!pause) throw new ExerciseRefused('You have used up your breaks.')
+    stopClock(row)
+    row.clockStartedAt = pause.until
+  })
+}
+
+/** Back from a break. After its end this changes nothing: the clock runs already. */
+export async function comeBack(attempt: CodingAttempt) {
+  refuseIfBlocked(await blockOf(attempt))
+  await change(attempt.id, (row) => {
+    if (row.status !== 'active' || !onBreak(row)) return
+    endBreak(row)
     row.clockStartedAt = DateTime.now()
   })
 }
@@ -443,6 +512,7 @@ export async function decline(attempt: CodingAttempt) {
   const changed = await change(attempt.id, (row) => {
     if (row.status !== 'invited' && row.status !== 'active') return false
     stopClock(row)
+    forgetAdjustments(row)
     row.status = 'declined'
     row.declinedAt = DateTime.now()
     return true
@@ -562,7 +632,9 @@ export async function checkHandIns(): Promise<number> {
 async function tellTeam(attempt: CodingAttempt, event: ExerciseUpdate) {
   const { application } = attempt
   if (!isActive(application.status)) return
-  const team = await mailAddressesOf(application.job.companyId, 'interviews')
+  const team = await mailAddressesOf(application.job.companyId, 'interviews', {
+    applicationId: application.id,
+  })
   if (team.length === 0) return
   await mail.sendLater(
     new ExerciseUpdateNotification(team, application.job.title, application.id, event)

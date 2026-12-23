@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import Job from '#models/job'
+import { fromSitePath, isFromSite } from '#domain/embedded_jobs'
 import { parseJobRef } from '#domain/job_ref'
 import { serializeJobCard } from '#presenters/job_presenter'
 import { hasFilters, parseJobSearch } from '#domain/job_search'
@@ -9,7 +10,7 @@ import { identityProvider } from '#services/identity/registry'
 import Tag from '#models/tag'
 import { matchCandidate } from '#services/match_service'
 import db from '@adonisjs/lucid/services/db'
-import { worksFor } from '#services/company_people'
+import { mayOpenAdvert } from '#services/company_people'
 import { referralOnAdvert } from '#presenters/referral_presenter'
 
 export default class JobsController {
@@ -42,7 +43,7 @@ export default class JobsController {
   }
 
   async show(ctx: HttpContext) {
-    const { inertia, params, response, auth } = ctx
+    const { inertia, params, request, response, auth } = ctx
     const ref = parseJobRef(params.ref)
     if (!ref) return response.notFound()
 
@@ -50,13 +51,15 @@ export default class JobsController {
     if (!job) return response.notFound()
 
     // Drafts, hidden adverts and adverts of suspended companies are visible
-    // only to the company itself.
+    // only to the people of the company who work on them.
     if (job.status === 'draft' || job.hiddenAt || job.company.isSuspended) {
-      if (!auth.user || !(await worksFor(auth.user, job.companyId))) return response.notFound()
+      const mine = auth.user && (await mayOpenAdvert(auth.user, 'adverts.view', job))
+      if (!mine) return response.notFound()
     }
 
     if (ref.slug !== job.slug) {
-      return response.redirect().status(301).toPath(job.path)
+      const path = isFromSite(request.url(true)) ? fromSitePath(job.path) : job.path
+      return response.redirect().status(301).toPath(path)
     }
 
     const viewer = auth.user?.isCandidate ? auth.user : null

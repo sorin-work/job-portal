@@ -33,8 +33,9 @@ server.use([
 
 /**
  * The router middleware stack runs middleware on all the HTTP
- * requests with a registered route. The public API has no session and no
- * cookies, so what is about them stays off its routes.
+ * requests with a registered route. The public API and what other sites put
+ * in a frame have no session and no cookies, so what is about them stays off
+ * those routes.
  */
 router.use([
   () => import('@adonisjs/core/bodyparser_middleware'),

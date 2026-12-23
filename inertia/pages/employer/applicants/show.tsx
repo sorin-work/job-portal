@@ -16,8 +16,14 @@ import VideoAnswers, { type VideoAnswersProps } from '~/components/video_answers
 import { ApplicantProjects, type ApplicantProject } from '~/components/project_places'
 import { OffersCard, type TeamOffers } from '~/components/offer'
 import TalkCard, { type ApplicantTalk } from '~/components/talk_card'
+import { SourceLine } from '~/components/embedded_jobs'
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
+import InterviewFormsCard, { type FormsStanding } from '~/components/interview_forms'
 import { EngagementNote, type EngagementNoteData } from '~/components/work'
+import type { ApplicationSource } from '@domain/embedded_jobs'
+import { LookAgainAnswer, LookAgainCard, type TeamLookAgain } from '~/components/look_again'
+import { RejectApplicant, ToldApplicant, type TeamRejections } from '~/components/rejection'
+import { Interviewers, type Givable } from '~/components/team'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
@@ -36,6 +42,7 @@ export type ApplicationDetail = {
   coverLetter: string | null
   preferences: SharedPreferences | null
   createdAt: string
+  source: ApplicationSource | null
   withdrawnAt: string | null
   anonymised: boolean
   cv: { name: string; url: string } | null
@@ -55,7 +62,7 @@ export type ApplicationDetail = {
   }
 }
 
-function Stars(props: { applicationId: number; value: number | null }) {
+export function Stars(props: { applicationId: number; value: number | null }) {
   return (
     <div className="flex gap-1" role="group" aria-label="Your rating">
       {[1, 2, 3, 4, 5].map((score) => (
@@ -83,7 +90,13 @@ function Stars(props: { applicationId: number; value: number | null }) {
   )
 }
 
-function Notes(props: { application: ApplicationDetail }) {
+type Note = { id: number; body: string; at: string; author?: string; mine?: boolean }
+
+export function Notes(props: {
+  application: { id: number; notes: Note[] }
+  title?: string
+  hint?: string
+}) {
   const form = useForm({ body: '' })
   const { application } = props
 
@@ -97,8 +110,8 @@ function Notes(props: { application: ApplicationDetail }) {
 
   return (
     <Card>
-      <h2 className="mb-1 font-semibold">Team notes</h2>
-      <p className="mb-3 text-xs text-slate-500">Only your company sees these.</p>
+      <h2 className="mb-1 font-semibold">{props.title ?? 'Team notes'}</h2>
+      <p className="mb-3 text-xs text-slate-500">{props.hint ?? 'Only your company sees these.'}</p>
       <form onSubmit={submit} className="space-y-2">
         <TextArea
           name="body"
@@ -117,7 +130,8 @@ function Notes(props: { application: ApplicationDetail }) {
           <li key={note.id} className="rounded-md bg-slate-50 p-3 text-sm">
             <p className="whitespace-pre-line">{note.body}</p>
             <p className="mt-1 text-xs text-slate-500">
-              {note.author}, {new Date(note.at).toLocaleString()}
+              {note.author ? `${note.author}, ` : ''}
+              {new Date(note.at).toLocaleString()}
               {note.mine ? (
                 <button
                   type="button"
@@ -146,6 +160,7 @@ type Props = {
   job: { id: number; title: string; salaryPeriod: SalaryPeriod | null; asksIdentity: boolean }
   interviews: Interviews
   scorecard: Scorecard | null
+  lookAgain: TeamLookAgain
   recordings: KeptRecording[]
   invitation: Invitation | null
   exercise: ExerciseState
@@ -156,10 +171,14 @@ type Props = {
   offers: TeamOffers
   talk: ApplicantTalk
   work: EngagementNoteData
+  interviewForms: FormsStanding
+  rejections: TeamRejections
+  interviewers: Givable[]
 }
 
 export default function ApplicantShow(props: Props) {
   const { application, job, interviews, scorecard, invitation, exercise } = props
+  const moves = application.moves.filter((stage) => stage !== 'rejected')
   return (
     <AppLayout title={`${application.name}: ${job.title}`} wide>
       <Link
@@ -231,8 +250,18 @@ export default function ApplicantShow(props: Props) {
             jobId={job.id}
             videoAnswers={props.videoAnswers}
           />
+          <LookAgainCard
+            applicationId={application.id}
+            name={application.name}
+            lookAgain={props.lookAgain}
+          />
           <ScorecardCard applicationId={application.id} scorecard={scorecard} />
           <InterviewTranscript interview={interviews.interview} />
+          <LookAgainAnswer
+            applicationId={application.id}
+            name={application.name}
+            lookAgain={props.lookAgain}
+          />
           <GeneralInterviews applicationId={application.id} interviews={props.generalInterviews} />
           <KeptRecordings
             recordings={props.recordings}
@@ -291,6 +320,7 @@ export default function ApplicantShow(props: Props) {
                 <dt className="text-slate-500">Applied</dt>
                 <dd>{new Date(application.createdAt).toLocaleString()}</dd>
               </div>
+              <SourceLine source={application.source} />
               {application.cv ? (
                 <div>
                   <dt className="text-slate-500">CV</dt>
@@ -324,37 +354,34 @@ export default function ApplicantShow(props: Props) {
               </ul>
             ) : null}
           </Card>
-          {application.moves.length > 0 ? (
+          {moves.length > 0 ? (
             <Card>
               <h2 className="mb-3 font-semibold">Move to</h2>
               <div className="flex flex-wrap gap-2">
-                {application.moves.map((stage) => (
+                {moves.map((stage) => (
                   <Button
                     key={stage}
                     type="button"
-                    variant={stage === 'rejected' ? 'danger' : 'secondary'}
-                    onClick={() => {
-                      const question =
-                        stage === 'rejected'
-                          ? `Reject ${application.name}? They get an email.`
-                          : null
-                      if (question && !confirm(question)) return
+                    variant="secondary"
+                    onClick={() =>
                       router.post(
                         `/employer/applications/${application.id}/status`,
                         { status: stage },
                         { preserveScroll: true }
                       )
-                    }}
+                    }
                   >
                     {STAGE_LABELS[stage]}
                   </Button>
                 ))}
               </div>
               <p className="mt-3 text-xs text-slate-500">
-                Interview, offer, hired and rejected send the candidate an email.
+                Interview, offer and hired send the candidate an email.
               </p>
             </Card>
           ) : null}
+          <RejectApplicant application={application} rejections={props.rejections} />
+          <ToldApplicant name={application.name} told={props.rejections.told} />
           <OffersCard applicationId={application.id} offers={props.offers} />
           {application.anonymised ? null : (
             <Card>
@@ -366,6 +393,12 @@ export default function ApplicantShow(props: Props) {
           <ReferralNote referral={props.referral} invited={invitation !== null} />
           <ApplicantProjects projects={props.projects} />
           <TalkCard applicationId={application.id} talk={props.talk} />
+          <InterviewFormsCard
+            applicationId={application.id}
+            jobId={job.id}
+            forms={props.interviewForms}
+          />
+          <Interviewers applicationId={application.id} interviewers={props.interviewers} />
           <InterviewCard
             applicationId={application.id}
             jobId={job.id}

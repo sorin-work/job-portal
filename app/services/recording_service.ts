@@ -23,11 +23,12 @@ import {
   blockOf,
   change,
   findForApplication,
+  limitOf,
   modelContext,
   openQuestion,
   secondsLeftOf,
 } from '#services/interview_service'
-import { worksFor } from '#services/company_people'
+import { mayOpenApplication } from '#services/company_people'
 import { speak, transcribe } from '#services/llm/audio'
 import { LlmError, llmAvailable } from '#services/llm/index'
 import { deleteMedia, deleteUnknownMedia, readMedia, storeMedia } from '#services/media_storage'
@@ -83,7 +84,7 @@ async function refuseIfBlocked(interview: Interview) {
  */
 function holdClock(interview: Interview) {
   if (!interview.questionOpenedAt) return
-  const limit = (interview.guide?.minutes ?? 0) * 60
+  const limit = limitOf(interview)
   // More than the limit on purpose, for a recording that ends with the time:
   // otherwise every one of them would bring back the time of grace.
   interview.secondsUsed = Math.round(limit - secondsLeftOf(interview))
@@ -460,7 +461,7 @@ export async function recordingToPlay(id: number, user: User) {
   if (!recording) return null
   const { application } = recording.interview
   if (application.candidateId !== user.id) {
-    const member = await worksFor(user, application.job.companyId)
+    const member = await mayOpenApplication(user, 'applicants.whole', application.id)
     const team = member && (await recordingsForTeam(application.id))
     if (!team || !team.recordings.some((item) => item.id === id)) return null
   }

@@ -3,6 +3,7 @@ import { BaseModel, belongsTo, column, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Interview from '#models/interview'
 import InterviewScoreCorrection from '#models/interview_score_correction'
+import User from '#models/user'
 import type { TopicScore } from '#domain/scorecard'
 
 export default class InterviewScorecard extends BaseModel {
@@ -47,6 +48,17 @@ export default class InterviewScorecard extends BaseModel {
   @column()
   declare problem: string | null
 
+  /**
+   * Since when the candidate may read it although nothing is decided. From
+   * then on no model scores this end of the interview again.
+   */
+  @column.dateTime()
+  declare releasedAt: DateTime | null
+
+  /** Null as well when the candidate's request did it, see look_again_service.ts. */
+  @column()
+  declare releasedById: number | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 
@@ -55,6 +67,9 @@ export default class InterviewScorecard extends BaseModel {
 
   @belongsTo(() => Interview)
   declare interview: BelongsTo<typeof Interview>
+
+  @belongsTo(() => User, { foreignKey: 'releasedById' })
+  declare releasedBy: BelongsTo<typeof User>
 
   @hasMany(() => InterviewScoreCorrection, { foreignKey: 'scorecardId' })
   declare corrections: HasMany<typeof InterviewScoreCorrection>

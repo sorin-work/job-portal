@@ -1,6 +1,8 @@
 import Application from '#models/application'
 import type { ApplicationStatus } from '#models/application'
+import ApplicationRejection from '#models/application_rejection'
 import type Company from '#models/company'
+import { reasonText } from '#domain/rejection'
 import { absoluteUrl } from '#services/links'
 import { QueuedMail } from '#services/mail_queue'
 
@@ -18,7 +20,9 @@ export default class ApplicationStatusNotification extends QueuedMail {
   constructor(
     private application: Application,
     private company: Company,
-    private status: ApplicationStatus
+    private status: ApplicationStatus,
+    /** What the company says with this rejection, if anything. */
+    private rejection: ApplicationRejection | null = null
   ) {
     super()
     const make = subjects[status] ?? ((job: string) => `Update on your application for ${job}`)
@@ -30,17 +34,33 @@ export default class ApplicationStatusNotification extends QueuedMail {
   }
 
   toQueue() {
-    return { applicationId: this.application.id, status: this.status }
+    return {
+      applicationId: this.application.id,
+      status: this.status,
+      ...(this.rejection && { rejectionId: this.rejection.id }),
+    }
   }
 
-  static async fromQueue(data: { applicationId: number; status: ApplicationStatus }) {
+  static async fromQueue(data: {
+    applicationId: number
+    status: ApplicationStatus
+    rejectionId?: number
+  }) {
     const application = await Application.query()
       .where('id', data.applicationId)
       .preload('job', (q) => q.preload('company'))
       .first()
     // The address is gone with the account.
     if (!application?.candidateEmail) return null
-    return new ApplicationStatusNotification(application, application.job.company, data.status)
+    // Of this rejection and not the latest: the application may have been
+    // reopened and rejected again since.
+    const rejection = data.rejectionId ? await ApplicationRejection.find(data.rejectionId) : null
+    return new ApplicationStatusNotification(
+      application,
+      application.job.company,
+      data.status,
+      rejection
+    )
   }
 
   prepare() {
@@ -49,6 +69,8 @@ export default class ApplicationStatusNotification extends QueuedMail {
       job: this.application.job.title,
       company: this.company.name,
       status: this.status,
+      reason: reasonText(this.rejection?.reason ?? null),
+      message: this.rejection?.message ?? null,
       url: absoluteUrl('/applications'),
     }
     this.message

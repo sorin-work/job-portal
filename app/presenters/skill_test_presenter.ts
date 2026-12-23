@@ -2,7 +2,9 @@ import CandidateSkill from '#models/candidate_skill'
 import SkillTest from '#models/skill_test'
 import type SkillTestAttempt from '#models/skill_test_attempt'
 import type SkillTestQuestion from '#models/skill_test_question'
+import { breakSecondsLeft, isOnBreak } from '#domain/adjustments'
 import { hasSeveralRight, nextStart } from '#domain/skill_tests'
+import { breaksOf } from '#services/adjustments'
 import { attemptsOf, facts, offeredTests } from '#services/skill_test_service'
 
 /** The tests on offer, and those the candidate has a result of. */
@@ -62,12 +64,19 @@ function serializeSkillTest(
 /**
  * A running test for the browser. Field by field: `right` must not be on the
  * page in any form, and "several" only says that there is more than one.
+ * During a break there are no questions on it. `minutes` is the usual limit.
  */
-export function serializeRunningAttempt(attempt: SkillTestAttempt) {
+export function serializeRunningAttempt(attempt: SkillTestAttempt, minutes: number) {
+  const now = new Date()
+  const breaks = breaksOf(attempt)
+  const resting = isOnBreak(breaks, now)
+  const { endsAt, breakUntil } = attempt
   return {
     id: attempt.id,
-    secondsLeft: Math.max(0, attempt.endsAt.diffNow('seconds').seconds),
-    questions: attempt.questions!.map((question, index) => ({
+    secondsLeft: Math.max(0, (endsAt.toMillis() - (resting ? +breakUntil! : +now)) / 1000),
+    breakSecondsLeft: resting ? (+breakUntil! - +now) / 1000 : breakSecondsLeft(minutes, breaks),
+    onBreak: resting,
+    questions: (resting ? [] : attempt.questions!).map((question, index) => ({
       prompt: question.prompt,
       options: question.options,
       several: hasSeveralRight(question),

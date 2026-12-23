@@ -19,8 +19,11 @@ needs. What it does not do yet, and what I would add next, is in
 - **Accounts**: candidates, employer members and admins; email confirmation
   and password reset by email; a password change and account deletion on
   the account page
-- **Companies**: owners and members, invitations by email (sent again with
-  a fresh link if needed), role changes, leaving; a public company page
+- **Companies**: a team of owners, recruiters, hiring managers who see the adverts
+  given to them and interviewers who see the applicants given to them; invitations
+  by email (sent again with a fresh link if needed), leaving; a public company page
+- **Notifications in one place**: a bell with what is new, and per kind of news a
+  choice between an email at once, a daily summary and only the bell
 - **Adverts**: Markdown description (sanitised, with a preview), location
   and remote policy, salary range and currency, employment type, seniority,
   tags, up to ten screening questions; drafts, publishing for 7 to 90 days,
@@ -51,6 +54,9 @@ needs. What it does not do yet, and what I would add next, is in
   candidate corrects the text; questions can be read aloud
 - **One interview for many employers**: a general interview per field, shown
   only where the candidate attaches it
+- **A practice interview**: three questions on a topic of the candidate's choice, with
+  remarks on what was clear and what was missing; nothing of it is stored and no
+  company learns of it
 - **Skill tests**: a timed multiple-choice test per skill that counts for a
   year; only the candidate sees the result and decides whether companies see a
   pass; admins manage the questions or import them from a file
@@ -59,6 +65,12 @@ needs. What it does not do yet, and what I would add next, is in
   every run
 - **Video answers**: two or three questions answered on video or in writing,
   watched when it suits the team, with no analysis of any kind
+- **Asking a person to look again**: candidates read how the model and the team judged
+  their interview, in words and with their own quotes, and can ask once that a person
+  checks it
+- **More time and breaks**: in interviews, skill tests and exercises, chosen by the
+  candidate without a reason and without the company knowing; whoever asks for a
+  person instead gets an answer from the team
 - **Checking the scores for bias**: a command has the scoring model score
   invented interviews with other names, grammar and order and compares that
   with how much it varies by itself
@@ -83,6 +95,12 @@ needs. What it does not do yet, and what I would add next, is in
 - **Talks with a person**: the team offers times, the candidate picks one in
   their own time zone, both get a calendar file, and either side can move or
   cancel
+- **Interview kits for people**: topics and questions per advert, a form per
+  interviewer that is hidden from the others until they have sent theirs, and all of
+  them next to the model's scorecard without adding anything up
+- **Rejections that say why**: a reason from a short list and a text, both optional, in
+  the email and on the application; with a language model a draft from the advert and
+  the notes somebody ticks, which a person has to read before it can go out
 - **Offers**: role, pay, hours, dates and a text from a company template; owners
   send, the candidate accepts or declines on a page by a tick and their name (a
   simple electronic acceptance, not a qualified signature); a sent offer never
@@ -102,6 +120,9 @@ needs. What it does not do yet, and what I would add next, is in
   the match
 - **Drafting adverts**: a draft from a few notes and remarks on a finished
   text; gaps the model left open have to be filled in before publishing
+- **Jobs on the company's own site**: a script tag, a frame or JSON with the open
+  adverts, light or dark; applying happens here, and the applicant decides if the
+  company learns where they came from
 - **Employer dashboard**: adverts per status, applicants per stage, the
   busiest adverts, adverts ending soon
 - **Where hiring gets stuck**: days per stage with those who still wait, who goes
@@ -111,6 +132,12 @@ needs. What it does not do yet, and what I would add next, is in
   applications with a token and is told by signed messages when something
   changes, also when a candidate deleted their account and the copy has to go;
   interviews, scores and notes cannot be fetched
+- **Slack and Teams**: new applications and finished interviews in a channel of the
+  team, per company or per advert: a name, a stage and a link, at most one message a
+  minute
+- **Plans for employers**, off by default: limits on open adverts, interviews and
+  searches in the talent pool, with Stripe Checkout and its customer portal; at a limit
+  nothing that runs is cut off
 - **Adverts of your own**: whoever runs the board sets up one company of its
   own, and its admins post adverts and work on the applicants in the employer
   area, also for a client who has no account
@@ -153,14 +180,17 @@ On the first start the database is migrated and filled with five
 companies, sixteen adverts, candidates with CVs and applications at every
 stage. Every demo account uses the password `demo-password`.
 
-| Email                      | Role                                    | Try                                                                          |
-| -------------------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
-| `demo@example.com`         | Employer, owner of _Harbour Analytics_  | Dashboard, applicants of the backend advert, notes, CSV                      |
-| `recruiter@example.com`    | Employer, member of _Harbour Analytics_ | The same company as a member: ratings, no team management                    |
-| `employer@example.com`     | Employer, owner of _Tidewater Health_   | Another company: none of Harbour's applicants are visible                    |
-| `candidate@example.com`    | Candidate                               | Applications in three stages, an invitation under Requests, weeks under Work |
-| `mira.ionescu@example.com` | Candidate                               | An offer to accept or decline                                                |
-| `admin@example.com`        | Admin                                   | An open report, accounts, log, "Our adverts" for a client                    |
+| Email                      | Role                                       | Try                                                                          |
+| -------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------- |
+| `demo@example.com`         | Employer, owner of _Harbour Analytics_     | Dashboard, applicants of the backend advert, notes, CSV                      |
+| `recruiter@example.com`    | Employer, recruiter at _Harbour Analytics_ | All adverts and applicants, no team management                               |
+| `manager@example.com`      | Employer, hiring manager there             | Only the backend advert and its applicants                                   |
+| `interviewer@example.com`  | Employer, interviewer there                | Only one applicant, on a page of its own                                     |
+| `employer@example.com`     | Employer, owner of _Tidewater Health_      | Another company: none of Harbour's applicants are visible                    |
+| `candidate@example.com`    | Candidate                                  | Applications in three stages, an invitation under Requests, weeks under Work |
+| `mira.ionescu@example.com` | Candidate                                  | An offer to accept or decline                                                |
+| `jonas.berg@example.com`   | Candidate                                  | A rejection with a reason                                                    |
+| `admin@example.com`        | Admin                                      | An open report, accounts, log, "Our adverts" for a client                    |
 
 `docker compose down -v` removes the data; the next start seeds it again.
 
@@ -201,8 +231,11 @@ Read from the environment (and `.env` in development):
 `IDENTITY_MOCK_IN_PRODUCTION` belong to identity checks and are explained
 in [docs/identity.md](docs/identity.md), `LLM_PARALLEL` in
 [docs/background-jobs.md](docs/background-jobs.md), `LLM_INPUT_PRICE` and
-`LLM_OUTPUT_PRICE` in [docs/llm-usage.md](docs/llm-usage.md) and
+`LLM_OUTPUT_PRICE` in [docs/llm-usage.md](docs/llm-usage.md), `PRACTICE_PER_MONTH`
+and `PRACTICE_BUDGET` in [docs/practice-interviews.md](docs/practice-interviews.md) and
 `CODE_RUNNER_SOCKET` in [docs/coding-exercises.md](docs/coding-exercises.md).
+`BILLING_PROVIDER` and `STRIPE_BILLING_*` switch plans on, see
+[docs/plans.md](docs/plans.md#setting-up-stripe).
 
 ## Development
 
@@ -273,6 +306,8 @@ docs/            architecture, routes, data model, operations
 - [docs/architecture.md](docs/architecture.md): how a request flows, where
   code lives, applications, files, rate limits, security, audit log
 - [docs/api.md](docs/api.md): every route
+- [docs/team-roles.md](docs/team-roles.md): who may do what in a team, and what to do
+  for a new page
 - [docs/data-model.md](docs/data-model.md): tables and what deleting an
   account does to them
 - [docs/work-preferences.md](docs/work-preferences.md): availability, minimum
@@ -286,6 +321,10 @@ docs/            architecture, routes, data model, operations
 - [docs/interviews.md](docs/interviews.md) and
   [docs/scorecards.md](docs/scorecards.md): interviews by a model, and the
   scores it suggests
+- [docs/look-again.md](docs/look-again.md): what a candidate reads about a scored
+  interview, and asking a person to look again
+- [docs/adjustments.md](docs/adjustments.md): more time, breaks, a person instead, and
+  what nobody is told about it
 - [docs/interview-signals.md](docs/interview-signals.md): what is noted about
   how an answer was written, and how to read it
 - [docs/spoken-interviews.md](docs/spoken-interviews.md): recordings, speech
@@ -294,6 +333,8 @@ docs/            architecture, routes, data model, operations
   in writing, uploads and when videos go
 - [docs/general-interviews.md](docs/general-interviews.md): one interview for
   many employers
+- [docs/practice-interviews.md](docs/practice-interviews.md): practising without
+  leaving a trace, and its limits
 - [docs/score-checks.md](docs/score-checks.md): do the scores depend on who
   seems to write?
 - [docs/skill-tests.md](docs/skill-tests.md) and
@@ -302,6 +343,8 @@ docs/            architecture, routes, data model, operations
 - [docs/llm-usage.md](docs/llm-usage.md): costs, budgets and a company's own
   model
 - [docs/background-jobs.md](docs/background-jobs.md): the queue and its worker
+- [docs/notifications.md](docs/notifications.md): the bell, who gets which email, and
+  the daily summary
 - [docs/house-adverts.md](docs/house-adverts.md): adverts of whoever runs the
   board, who gets the mail, and how the two roles of an admin stay apart
 - [docs/structured-profile.md](docs/structured-profile.md): skills,
@@ -317,6 +360,10 @@ docs/            architecture, routes, data model, operations
   advert and inviting people from the pool
 - [docs/advert-drafting.md](docs/advert-drafting.md): drafts and remarks
 - [docs/talks.md](docs/talks.md): booking a talk, time zones and calendar files
+- [docs/interview-kits.md](docs/interview-kits.md): forms about talks with
+  applicants, and who may read them when
+- [docs/rejections.md](docs/rejections.md): what an applicant is told with a rejection,
+  and drafts from notes
 - [docs/offers.md](docs/offers.md): offers, what accepting one means, and what
   is kept
 - [docs/contractors.md](docs/contractors.md): engagements, weeks and corrections
@@ -327,8 +374,14 @@ docs/            architecture, routes, data model, operations
   each side learns
 - [docs/hiring-analytics.md](docs/hiring-analytics.md): where hiring gets stuck,
   and exactly what is counted
+- [docs/embedded-jobs.md](docs/embedded-jobs.md): open jobs on a company's own site,
+  and what its security policy has to allow
 - [docs/public-api.md](docs/public-api.md): the API and webhooks for a company's
   own systems, with examples, and what never leaves the site
+- [docs/slack-and-teams.md](docs/slack-and-teams.md): news about applications in a
+  channel, which addresses are taken and what a message says
+- [docs/plans.md](docs/plans.md): plans that employers pay for, setting up Stripe, and
+  what happens at a limit
 
 ## Licence
 

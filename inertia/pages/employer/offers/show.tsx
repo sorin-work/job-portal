@@ -26,7 +26,7 @@ type Props = {
   application: { id: number; name: string; status: string; job: string; deleted: boolean }
   others: OfferLine[]
   provider: string | null
-  isOwner: boolean
+  mayBind: boolean
   can: { send: boolean; withdraw: boolean; callOff: boolean; change: boolean }
 }
 
@@ -115,7 +115,7 @@ export default function OfferShow(props: Props) {
                   >
                     Send the offer
                   </Button>
-                ) : props.isOwner ? null : (
+                ) : props.mayBind ? null : (
                   <p className="text-sm text-slate-600">
                     An offer binds the company, so an owner has to send it. It then carries their
                     name instead of yours.
@@ -190,7 +190,7 @@ export default function OfferShow(props: Props) {
                     </p>
                   </div>
                 ) : null}
-                {!props.isOwner && (offer.state === 'open' || offer.state === 'accepted') ? (
+                {!props.mayBind && (offer.state === 'open' || offer.state === 'accepted') ? (
                   <p className="text-xs text-slate-500">
                     Only owners of the company can take an offer back.
                   </p>

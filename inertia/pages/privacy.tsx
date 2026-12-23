@@ -1,5 +1,6 @@
 import AppLayout from '~/layouts/app_layout'
 import { HOUSE_MARK } from '@domain/house'
+import { KEEP_ITEMS_DAYS } from '@domain/notification_kinds'
 
 export default function Privacy() {
   return (
@@ -82,6 +83,15 @@ export default function Privacy() {
             profile later.
           </li>
           <li>
+            The company decides who in its team reads your application. Owners and recruiters read
+            all of them. Others read only the applications to the adverts they were given, or only
+            the ones they are asked to talk about. Whoever only talks to you sees your name,
+            headline, CV, cover letter, profile, start date, hours and time zone, but no minimum
+            pay, answers, scores or notes of others. Your email and phone are not on that page, but
+            they can be in your CV. We store who was given which application, and delete that when
+            you delete your account.
+          </li>
+          <li>
             The company may fetch that application, with the CV, from this site into a hiring system
             of its own, which may be run by another company. It can fetch what is in the sentence
             before, but not a minimum pay, even a shared one, and not which skill tests you passed.
@@ -93,13 +103,24 @@ export default function Privacy() {
             this, the company can fetch only the advert, the stage and the dates.
           </li>
           <li>
+            The company can also have news about applications posted in a chat of its own, in Slack
+            or Microsoft Teams, which are run by other companies: that you applied and that you
+            finished a written interview. Such a message has your name, the title of the advert, the
+            stage and a link that only the company's team can open. It has no contact details, no
+            CV, nothing you wrote and no result. Everybody in that chat can read it, also people who
+            have no account here. How long it stays there is up to the company. We cannot take it
+            back, also not when you delete your account; ask the company to delete it. From then on
+            nothing about you is posted. Nothing is posted about applications you sent before the
+            form said that the company can take copies.
+          </li>
+          <li>
             Some adverts may be from whoever runs this site. They carry the mark "{HOUSE_MARK}" next
             to the company. The admins of this site read those applications, with the CV, answers
             and everything else that a company sees, and so do colleagues they invited to work on
-            these adverts. While such an advert is open, they can also search the candidates who
-            switched that on, like any other company. If the advert is for a client, the client has
-            no account and sees nothing here. In the app admins cannot open an application to any
-            other company.
+            these adverts, as far as their role allows. While such an advert is open, they can also
+            search the candidates who switched that on, like any other company. If the advert is for
+            a client, the client has no account and sees nothing here. In the app admins cannot open
+            an application to any other company.
           </li>
           <li>
             Your minimum pay is private unless you choose to share it. While it is private it is not
@@ -109,6 +130,18 @@ export default function Privacy() {
           <li>
             The company's team can write notes and give ratings. You do not see those, but they are
             about you.
+          </li>
+          <li>
+            If a company turns you down, it can add a reason and a text. You get both by email and
+            see them on your application while it is rejected. If the company takes the decision
+            back, they are gone from your page and its team can still read them. They are not in
+            what the company can download or fetch from this site, and they are deleted with your
+            account. If this site has an AI model set up, somebody of the team can have it draft
+            that text. The advert and the notes about you that they tick are sent to the model this
+            site is set up with, or to one the company has chosen itself, and either may be run by
+            another company. Your name, email address and phone number are taken out before, as far
+            as the software recognises them. A person has to read the draft before it can be sent to
+            you, and no model takes part in the decision.
           </li>
           <li>
             The app can compare the skills, years and passed skill tests on your application with
@@ -149,19 +182,39 @@ export default function Privacy() {
             For each of these answers we note how long the question was open, when the first text
             came, how many characters were pasted and how often the page was in the background. We
             do not note which keys you press, what you do elsewhere or where a pasted text came
-            from. The company's team sees these numbers next to the answer, and so do you. They go
-            to no AI model, are no part of a score and nobody can sort or filter by them. Until an
-            answer is sent, your browser keeps them next to the unsent text. They are deleted with
-            the interview when you delete your account, and nothing is noted about interviews that
-            started before the page said so.
+            from. You see these numbers next to your answer. The company's team sees only the last
+            two, and not how long you took. They go to no AI model, are no part of a score and
+            nobody can sort or filter by them. Until an answer is sent, your browser keeps them next
+            to the unsent text. They are deleted with the interview when you delete your account,
+            and nothing is noted about interviews that started before the page said so.
+          </li>
+          <li>
+            Before an interview, a skill test or a coding exercise you can choose more time, without
+            saying why, and you can take breaks. No company, no admin page, no AI model and no score
+            is told. How much time you have is kept while it runs and forgotten at the end. Only if
+            you say "every time" do we store your choice, without a date or a reason, until you
+            change it on your profile or delete your account. If you ask for a person instead of an
+            interview, the company is told that you would rather talk to a person and nothing else
+            about it. Its answer and the days of the request are deleted with the interview.
           </li>
           <li>
             After the interview an AI model may suggest a score from 1 to 5 for each topic, with a
             reason and quotes from your answers. The team can correct it, and the correction is
             stored with who made it. There is no score for the whole interview, and no score moves
-            or rejects anyone. You do not see the scores here; ask the company if you want to know
-            them and how they came about. Interviews that started when this page still said that no
-            program scores you are not scored.
+            or rejects anyone. Once the company has decided, or earlier if it lets you, you can read
+            in words how each topic was judged, with the quotes. You do not see the numbers and the
+            reasons here; ask the company if you want to know them. Interviews that started when
+            this page still said that no program scores you are not scored.
+          </li>
+          <li>
+            For 30 days from the decision, or from the day the company lets you read it, you can ask
+            once per interview that a person looks at it again. We store your reason and when you
+            sent it. The team of the company reads it, no AI model gets it, and it cannot be fetched
+            into another system. The company is asked to answer within 14 days and is reminded; you
+            read its answer and whether anything changed, and that the person had or had not judged
+            the interview before, but not who it was. The decision stays as it is unless the company
+            changes it. Your request and the answer are deleted with the interview when you delete
+            your account.
           </li>
           <li>
             To see how good these suggestions are, the people who run this site see how often
@@ -190,6 +243,15 @@ export default function Privacy() {
             the day you last started, because you can take it once a month.
           </li>
           <li>
+            If this site is set up for it, you can take a practice interview: an AI model asks three
+            questions about a topic you pick and says what was clear and what was missing in your
+            answers. The questions, your answers and these remarks are sent to that model, which may
+            be run by another company, but we do not store them. They are only in your browser, and
+            gone when you leave the page. We store that you practised and when, and how often the
+            model was asked, because there are only a few a month, and delete that soon after the
+            month is over. Companies never learn that you practised.
+          </li>
+          <li>
             If you take a skill test, we store when, which questions you got, how many answers were
             right and whether you passed. What you ticked is deleted once it is counted. You see the
             result; companies do not, and neither do the pages for the admins of this site. If you
@@ -204,9 +266,10 @@ export default function Privacy() {
             before it starts, and you can say that you would rather show your work in another way.
             Your code is saved while you write, and so is every run with the code as it was then,
             its time and its results. The company's team reads all of that when the exercise is
-            over; you can read your code there as well. If there are tests that you cannot see, you
-            are told so. The code runs in a separate program on this site's side that has no
-            network. No result decides about your application.
+            over, but not when you ran it or how long you took; you can read your code there as
+            well. If there are tests that you cannot see, you are told so. The code runs in a
+            separate program on this site's side that has no network. No result decides about your
+            application.
           </li>
           <li>
             If this site is set up for it, you can speak an answer in an interview instead of typing
@@ -241,6 +304,16 @@ export default function Privacy() {
             phone numbers of the two accounts. A referral is no part of your match.
           </li>
           <li>
+            A company can show its open adverts on its own website. That list comes from this site,
+            without a cookie, and we do not store who looks at it or where. If you open an advert
+            from there, its address says so. When you press "Apply now", your session remembers it
+            for that advert, so that it is still known after you signed in or created an account,
+            and the form asks if we may tell the company. If you leave that ticked, the company sees
+            on your application that you came from its own site, and how many applicants did. If
+            not, your application says nothing about it. It is no part of your match and goes when
+            you delete your account.
+          </li>
+          <li>
             A company can send you an offer with pay, dates and a text. We store what it sent,
             exactly as you saw it, and your answer: when you accepted and the name you typed, or
             that you declined and the reason if you give one. The team of that company reads all of
@@ -261,6 +334,15 @@ export default function Privacy() {
             is written for the company. If you put such a file into your calendar, or a colleague
             does, the entry there is not in our hands. When a talk is cancelled, everybody it
             concerns gets a file that takes it out again, also when you delete your account.
+          </li>
+          <li>
+            People of the company who talk to you may fill in a form about it here: what they heard
+            about each topic, in words and without points, what they recommend and why. The team
+            reads the forms, each of them after writing their own or choosing to write none, and can
+            download them. You do not see them here, but they are about you, so ask the company if
+            you want to know what they say. No program reads or adds them up, and they move or
+            reject nobody. They are deleted when you delete your account; a file the company
+            downloaded before is not in our hands.
           </li>
           <li>
             You can withdraw an application at any time before a decision. The company sees that you
@@ -331,7 +413,8 @@ export default function Privacy() {
             was due. An offer that you accepted, the hours a company approved and the invoices for
             them stay there as well, as described above. If it fetched your application into a
             system of its own, we let that system know that you are gone, but we cannot delete the
-            copy there; only the company can. If you had your identity checked, we also ask the
+            copy there; only the company can. The same goes for messages with your name in a chat of
+            the company, which is not told. If you had your identity checked, we also ask the
             provider to delete what it collected, and keep the number of that check until the
             provider confirms.
           </li>
@@ -362,13 +445,34 @@ export default function Privacy() {
             pool, with a random code instead of a name.
           </li>
           <li>
+            If a candidate asks that a person looks at their interview again, your answer is stored
+            with who wrote it. Your team sees your name next to it. The candidate does not, but
+            reads whether that person had corrected a score or made the decision before.
+          </li>
+          <li>
+            For each member we store the role, and which adverts or applicants were given to them. A
+            change of either is in the activity log with their email. What was given is deleted when
+            they leave or get another role. Colleagues with an advert in common read its part of the
+            log; interviewers read none of it.
+          </li>
+          <li>
             An offer you send carries your name, and the candidate can read it. It keeps your name
             when you delete your account, because it is part of what was sent.
           </li>
           <li>
-            CV links work for ten minutes and only for members of the company; for our own adverts
-            that includes the admins of this site. A program of the company that has a token gets
-            links that work for five minutes for whoever has them.
+            A form you fill in after a talk with an applicant is saved while you write, and your
+            browser keeps what the server does not have yet. Until you send it nobody else in your
+            company can see it. Your colleagues can read it with your name once it is sent, and the
+            applicant can ask your company for it. If you leave the company, a draft is deleted, and
+            what you sent stays with your name, or without it if you delete your account. The
+            activity log says that you sent a form and not what it says. If you choose to read the
+            forms without writing one, your team can see that.
+          </li>
+          <li>
+            CV links work for ten minutes and only for those of the company who may open the
+            application at that moment; for our own adverts that includes the admins of this site. A
+            program of the company that has a token gets links that work for five minutes for
+            whoever has them.
           </li>
           <li>
             If your owners make tokens for our API, we store the name of each, who made it, when it
@@ -379,9 +483,21 @@ export default function Privacy() {
             revoking tokens and changing webhooks is recorded in the activity log.
           </li>
           <li>
+            If your owners connect a channel in Slack or Microsoft Teams, we store its address
+            encrypted, because whoever has it can write there. Owners see only the server and the
+            last four characters. For thirty days we keep which application each message was about,
+            by number, and whether it arrived. Connecting, changing, testing and disconnecting is
+            recorded in the activity log, without the address.
+          </li>
+          <li>
             If this site has an AI model set up and you ask it to draft or check an advert, your
             notes and the company name, or the advert's text, go to whoever runs that model. That
             happens only when you press the button. The app does not store the notes or the answer.
+          </li>
+          <li>
+            If you ask it for a draft of what to tell somebody you turn down, the advert and the
+            notes you tick go there in the same way, without the names of your colleagues as far as
+            the software recognises them. The draft is not stored; what you send is.
           </li>
           <li>
             If this site matches by meaning, the text of your open adverts goes to the AI model that
@@ -410,6 +526,16 @@ export default function Privacy() {
             refunded or disputed. Messages from the provider are kept for 90 days, as numbers only.
             What you enter for your invoices is printed on them and stays there.
           </li>
+          <li>
+            If this site has plans and your company pays for one, an owner does that on the pages of
+            the payment provider, Stripe. It learns the name of the company from us, and an email
+            address for the bills and the card or bank details from you. We keep which plan it is,
+            until when it is paid, whether a payment is missing, and the numbers Stripe has for it.
+            When the last person leaves the company, the plan ends and we have the customer deleted
+            there; bills that were issued stay with Stripe. Where searches in the talent pool have a
+            limit, we count different ones by a code that does not say what was searched for, and
+            delete that after about two months.
+          </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Emails and other work in the background</h2>
         <p>
@@ -419,6 +545,17 @@ export default function Privacy() {
           which GitHub lets us read once, are kept in it encrypted. What an entry says is deleted
           when it is done, and after two weeks if it keeps failing; that it was done is kept for a
           day. Entries for your account are deleted with it.
+        </p>
+        <h2 className="pt-2 text-lg font-semibold">Notifications</h2>
+        <p>
+          For the bell at the top we store what kind of news you got, for which record, by number,
+          where it leads, when it came and when you read it. We do not store the text or anybody's
+          name: the line you see is written when you look, so it disappears with what it was about.
+          Nobody else sees what you have read. All of it is deleted after {KEEP_ITEMS_DAYS} days,
+          and at once with your account. If you choose which emails you get, we keep that choice,
+          the time zone of your browser at that moment, so that the daily summary comes in the
+          morning, and when the last one was sent. The links in emails that turn one kind off work
+          without signing in, for whoever has the email.
         </p>
         <h2 className="pt-2 text-lg font-semibold">Cookies</h2>
         <p>

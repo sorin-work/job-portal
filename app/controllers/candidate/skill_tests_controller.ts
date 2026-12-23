@@ -7,6 +7,7 @@ import {
   setShown,
   startAttempt,
 } from '#services/skill_test_service'
+import { choiceAtStart, standingChoice } from '#services/adjustments'
 import { showTestValidator, skillAnswersValidator } from '#validators/skill_test'
 
 /** Taking tests, for the candidate's own eyes. */
@@ -30,13 +31,16 @@ export default class SkillTestsController {
     response.header('cache-control', 'private, no-store')
     return inertia.render('candidate/skill_test', {
       test,
-      attempt: attempt ? serializeRunningAttempt(attempt) : null,
+      attempt: attempt ? serializeRunningAttempt(attempt, test.minutes) : null,
+      timeChoice: await standingChoice(userId),
     })
   }
 
   async start(ctx: HttpContext) {
-    const { params, auth, response } = ctx
-    await refusable(ctx, () => startAttempt(auth.getUserOrFail().id, Number(params.id)))
+    const { params, auth, request, response } = ctx
+    const userId = auth.getUserOrFail().id
+    const moreTime = await choiceAtStart(userId, request.only(['moreTime', 'always']))
+    await refusable(ctx, () => startAttempt(userId, Number(params.id), moreTime))
     return response.redirect().toPath(`/skill-tests/${params.id}`)
   }
 

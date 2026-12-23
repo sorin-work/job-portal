@@ -1,17 +1,22 @@
+import type { DateTime } from 'luxon'
 import type Application from '#models/application'
 import Interview from '#models/interview'
 import InterviewGuide from '#models/interview_guide'
 import { generalForCandidate } from '#presenters/general_interview_presenter'
 import { currentGuide, subjectOf } from '#services/interview_subject'
 import { TERMS_WITH_SIGNALS, type InterviewGuideCopy } from '#domain/interview'
-import type { AnswerSignals } from '#domain/interview_signals'
+import { forTeam, type AnswerSignals, type TeamSignals } from '#domain/interview_signals'
 import { isActive } from '#domain/pipeline'
+import { standingChoice } from '#services/adjustments'
+import { canTakeBack } from '#services/person_requests'
+import { personStateOf } from '#services/person_state'
 import { recordingsForCandidate, voiceForCandidate } from '#presenters/recording_presenter'
 import { llmBlock } from '#services/llm/index'
 import {
   blockOf,
   exchangesOf,
   findForApplication,
+  hasNewClock,
   isPaused,
   isWaiting,
   mayInviteAgain,
@@ -36,6 +41,7 @@ export async function interviewForCandidate(interview: Interview) {
   const question = block || paused ? null : openQuestion(interview)
   const exchanges = exchangesOf(interview)
   const signals = await signalsOf(interview)
+  const person = interview.personRequestedAt ? await personStateOf(interview) : null
 
   return {
     id: interview.id,
@@ -55,7 +61,14 @@ export async function interviewForCandidate(interview: Interview) {
     },
     introduction: guide?.introduction ?? null,
     topics: guide?.topics.map((topic) => topic.title) ?? [],
+    /** The usual limit. What they have themselves is in secondsLeft. */
     minutes: guide?.minutes ?? 0,
+    /** Set where there is a start, and with it a choice. */
+    timeChoice:
+      interview.status === 'invited' || hasNewClock(interview)
+        ? await standingChoice(interview.candidateId ?? application!.candidateId!)
+        : null,
+    person: person && { ...person, canTakeBack: canTakeBack(interview) },
     maxQuestions: guide?.maxQuestions ?? 0,
     question: question
       ? { position: question.position, number: exchanges.length, body: question.body }
@@ -72,15 +85,20 @@ export async function interviewForCandidate(interview: Interview) {
       .map(({ question: asked, answer }, index) => ({
         question: asked,
         answer: answer!,
-        // The same as the team sees.
+        // What the team sees, and the times, which only they see.
         ...withSignals(signals[index]),
       })),
     records: interview.termsVersion >= TERMS_WITH_SIGNALS,
   }
 }
 
+/** The day of something, for a company: no more than that, see docs/adjustments.md. */
+export function dayOf(moment: DateTime | null): string | null {
+  return moment && moment.toUTC().toISODate()
+}
+
 /** Left out where nothing was recorded. */
-function withSignals(signals: AnswerSignals | null | undefined) {
+function withSignals<T extends AnswerSignals | TeamSignals>(signals: T | null | undefined) {
   return signals ? { signals } : {}
 }
 
@@ -98,11 +116,13 @@ export async function waitingInterviews(applicationIds: number[]) {
 export async function interviewLinkForCandidate(application: Application) {
   const interview = await findForApplication(application.id)
   if (!interview) return null
+  const person = interview.status === 'person' ? await personStateOf(interview) : null
   return {
     id: interview.id,
     status: interview.status,
     expired: interview.status === 'invited' && mayInviteAgain(interview),
     expiresAt: interview.expiresAt.toISO(),
+    answered: person !== null && person.answer !== null,
   }
 }
 
@@ -125,6 +145,7 @@ export async function interviewForEmployer(application: Application) {
   }
   if (!interview) return { offer, interview: null }
 
+  const person = interview.status === 'person' ? await personStateOf(interview) : null
   const over = !active || interview.status === 'finished' || interview.status === 'person'
   return {
     offer,
@@ -134,12 +155,17 @@ export async function interviewForEmployer(application: Application) {
       expired: interview.status === 'invited' && mayInviteAgain(interview),
       invitedAt: interview.createdAt.toISO(),
       invitedByItself: interview.invitedById === null,
-      expiresAt: interview.expiresAt.toISO(),
-      startedAt: interview.startedAt?.toISO() ?? null,
-      finishedAt: interview.finishedAt?.toISO() ?? null,
-      personRequestedAt: interview.personRequestedAt?.toISO() ?? null,
-      minutesUsed: Math.ceil(interview.secondsUsed / 60),
-      minutes: interview.guide?.minutes ?? null,
+      // Days, and no time that was used: from the start and the end anybody
+      // could tell who had more time. It is the same for everybody.
+      expiresAt: interview.status === 'invited' ? interview.expiresAt.toISO() : null,
+      startedOn: dayOf(interview.startedAt),
+      finishedOn: dayOf(interview.finishedAt),
+      person: person && {
+        requestedOn: dayOf(interview.personRequestedAt)!,
+        answer: person.answer,
+        /** Somebody has to act on it. */
+        open: active,
+      },
       model: interview.model,
       answers: exchangesOf(interview).filter((exchange) => exchange.answer !== null).length,
       records: interview.termsVersion >= TERMS_WITH_SIGNALS,
@@ -162,7 +188,7 @@ export async function transcriptByTopic(interview: Interview) {
         question: exchange.question,
         answer: exchange.answer,
         followUp: exchange.followUp,
-        ...withSignals(signals[answers.indexOf(exchange)]),
+        ...withSignals(forTeam(signals[answers.indexOf(exchange)])),
       })),
   }))
 }

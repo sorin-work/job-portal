@@ -40,16 +40,6 @@ file are not listed there; the bigger overlaps are mentioned in the items.
 
 | #   | Item                                             | Group | Area         | Size | Depends on |
 | --- | ------------------------------------------------ | ----- | ------------ | ---- | ---------- |
-| 52  | Open jobs on the company's own site              | Soon  | companies    | M    | -          |
-| 53  | Plans and billing for employers                  | Soon  | billing      | L    | 37         |
-| 54  | Notifications in one place                       | Soon  | ui           | M    | -          |
-| 55  | Slack and Teams                                  | Soon  | integrations | S    | 54         |
-| 56  | A practice interview                             | Soon  | ai           | S    | 22         |
-| 57  | More time and other adjustments                  | Soon  | trust        | M    | 22         |
-| 58  | Asking a person to look again                    | Soon  | trust        | M    | 26         |
-| 59  | Something to learn from a rejection              | Soon  | applicants   | S    | -          |
-| 60  | Interview kits for people                        | Soon  | applicants   | M    | 26         |
-| 71  | Who may do what in a team                        | Soon  | companies    | M    | -          |
 | 72  | Labels and lists for applicants                  | Soon  | applicants   | S    | -          |
 | 73  | What is missing for this job                     | Soon  | matching     | S    | 27         |
 | 74  | A profile to share                               | Soon  | candidates   | M    | 23         |
@@ -105,40 +95,50 @@ The step from a job board to a hiring platform in the style of Mercor or
 micro1: the candidate is interviewed and checked once, the profile fills
 itself in, and the employer starts from a shortlist instead of a pile.
 
-| #   | Item                                                | How it works                                             |
-| --- | --------------------------------------------------- | -------------------------------------------------------- |
-| 21  | Plug in any LLM                                     | [docs/llm.md](docs/llm.md)                               |
-| 22  | LLM interviews                                      | [docs/interviews.md](docs/interviews.md)                 |
-| 23  | A structured profile: skills, experience, education | [docs/structured-profile.md](docs/structured-profile.md) |
-| 24  | The profile fills itself in from the CV             | [docs/cv-import.md](docs/cv-import.md)                   |
-| 25  | Identity verification                               | [docs/identity.md](docs/identity.md)                     |
-| 26  | Interview scorecards                                | [docs/scorecards.md](docs/scorecards.md)                 |
-| 27  | Match score and shortlist                           | [docs/matching.md](docs/matching.md)                     |
-| 28  | Talent pool                                         | [docs/talent-pool.md](docs/talent-pool.md)               |
-| 29  | Availability, rates and work preferences            | [docs/work-preferences.md](docs/work-preferences.md)     |
-| 30  | Drafting adverts with the model                     | [docs/advert-drafting.md](docs/advert-drafting.md)       |
-| 1   | A durable mail queue                                | [docs/background-jobs.md](docs/background-jobs.md)       |
-| 31  | Invite people from the talent pool                  | [docs/talent-invitations.md](docs/talent-invitations.md) |
-| 32  | Interview integrity signals                         | [docs/interview-signals.md](docs/interview-signals.md)   |
-| 33  | Spoken interviews                                   | [docs/spoken-interviews.md](docs/spoken-interviews.md)   |
-| 34  | Video answers                                       | [docs/video-answers.md](docs/video-answers.md)           |
-| 35  | Coding exercises in a sandbox                       | [docs/coding-exercises.md](docs/coding-exercises.md)     |
-| 36  | Skill tests that count for every application        | [docs/skill-tests.md](docs/skill-tests.md)               |
-| 37  | Usage, budgets and a company's own key              | [docs/llm-usage.md](docs/llm-usage.md)                   |
-| 38  | Checking the scores for bias                        | [docs/score-checks.md](docs/score-checks.md)             |
-| 39  | Background work for slow calls                      | [docs/background-jobs.md](docs/background-jobs.md)       |
-| 40  | One interview for many employers                    | [docs/general-interviews.md](docs/general-interviews.md) |
-| 41  | Booking a talk with a person                        | [docs/talks.md](docs/talks.md)                           |
-| 42  | Offers and contracts                                | [docs/offers.md](docs/offers.md)                         |
-| 43  | Contractors and timesheets                          | [docs/contractors.md](docs/contractors.md)               |
-| 44  | Paying contractors                                  | [docs/payments.md](docs/payments.md)                     |
-| 45  | Referrals                                           | [docs/referrals.md](docs/referrals.md)                   |
-| 46  | Projects with several places                        | [docs/projects.md](docs/projects.md)                     |
-| 47  | Public API and webhooks                             | [docs/public-api.md](docs/public-api.md)                 |
-| 48  | Matching by meaning                                 | [docs/semantic-matching.md](docs/semantic-matching.md)   |
-| 49  | Profiles from GitHub and LinkedIn                   | [docs/profile-sources.md](docs/profile-sources.md)       |
-| 50  | Where hiring gets stuck                             | [docs/hiring-analytics.md](docs/hiring-analytics.md)     |
-| 51  | Adverts of our own                                  | [docs/house-adverts.md](docs/house-adverts.md)           |
+| #   | Item                                                | How it works                                               |
+| --- | --------------------------------------------------- | ---------------------------------------------------------- |
+| 21  | Plug in any LLM                                     | [docs/llm.md](docs/llm.md)                                 |
+| 22  | LLM interviews                                      | [docs/interviews.md](docs/interviews.md)                   |
+| 23  | A structured profile: skills, experience, education | [docs/structured-profile.md](docs/structured-profile.md)   |
+| 24  | The profile fills itself in from the CV             | [docs/cv-import.md](docs/cv-import.md)                     |
+| 25  | Identity verification                               | [docs/identity.md](docs/identity.md)                       |
+| 26  | Interview scorecards                                | [docs/scorecards.md](docs/scorecards.md)                   |
+| 27  | Match score and shortlist                           | [docs/matching.md](docs/matching.md)                       |
+| 28  | Talent pool                                         | [docs/talent-pool.md](docs/talent-pool.md)                 |
+| 29  | Availability, rates and work preferences            | [docs/work-preferences.md](docs/work-preferences.md)       |
+| 30  | Drafting adverts with the model                     | [docs/advert-drafting.md](docs/advert-drafting.md)         |
+| 1   | A durable mail queue                                | [docs/background-jobs.md](docs/background-jobs.md)         |
+| 31  | Invite people from the talent pool                  | [docs/talent-invitations.md](docs/talent-invitations.md)   |
+| 32  | Interview integrity signals                         | [docs/interview-signals.md](docs/interview-signals.md)     |
+| 33  | Spoken interviews                                   | [docs/spoken-interviews.md](docs/spoken-interviews.md)     |
+| 34  | Video answers                                       | [docs/video-answers.md](docs/video-answers.md)             |
+| 35  | Coding exercises in a sandbox                       | [docs/coding-exercises.md](docs/coding-exercises.md)       |
+| 36  | Skill tests that count for every application        | [docs/skill-tests.md](docs/skill-tests.md)                 |
+| 37  | Usage, budgets and a company's own key              | [docs/llm-usage.md](docs/llm-usage.md)                     |
+| 38  | Checking the scores for bias                        | [docs/score-checks.md](docs/score-checks.md)               |
+| 39  | Background work for slow calls                      | [docs/background-jobs.md](docs/background-jobs.md)         |
+| 40  | One interview for many employers                    | [docs/general-interviews.md](docs/general-interviews.md)   |
+| 41  | Booking a talk with a person                        | [docs/talks.md](docs/talks.md)                             |
+| 42  | Offers and contracts                                | [docs/offers.md](docs/offers.md)                           |
+| 43  | Contractors and timesheets                          | [docs/contractors.md](docs/contractors.md)                 |
+| 44  | Paying contractors                                  | [docs/payments.md](docs/payments.md)                       |
+| 45  | Referrals                                           | [docs/referrals.md](docs/referrals.md)                     |
+| 46  | Projects with several places                        | [docs/projects.md](docs/projects.md)                       |
+| 47  | Public API and webhooks                             | [docs/public-api.md](docs/public-api.md)                   |
+| 48  | Matching by meaning                                 | [docs/semantic-matching.md](docs/semantic-matching.md)     |
+| 49  | Profiles from GitHub and LinkedIn                   | [docs/profile-sources.md](docs/profile-sources.md)         |
+| 50  | Where hiring gets stuck                             | [docs/hiring-analytics.md](docs/hiring-analytics.md)       |
+| 51  | Adverts of our own                                  | [docs/house-adverts.md](docs/house-adverts.md)             |
+| 52  | Open jobs on the company's own site                 | [docs/embedded-jobs.md](docs/embedded-jobs.md)             |
+| 53  | Plans and billing for employers                     | [docs/plans.md](docs/plans.md)                             |
+| 54  | Notifications in one place                          | [docs/notifications.md](docs/notifications.md)             |
+| 55  | Slack and Teams                                     | [docs/slack-and-teams.md](docs/slack-and-teams.md)         |
+| 56  | A practice interview                                | [docs/practice-interviews.md](docs/practice-interviews.md) |
+| 57  | More time and other adjustments                     | [docs/adjustments.md](docs/adjustments.md)                 |
+| 58  | Asking a person to look again                       | [docs/look-again.md](docs/look-again.md)                   |
+| 59  | Something to learn from a rejection                 | [docs/rejections.md](docs/rejections.md)                   |
+| 60  | Interview kits for people                           | [docs/interview-kits.md](docs/interview-kits.md)           |
+| 71  | Who may do what in a team                           | [docs/team-roles.md](docs/team-roles.md)                   |
 
 Three rules hold for these and for every later item that uses a model:
 
@@ -154,140 +154,6 @@ Three rules hold for these and for every later item that uses a model:
   is something a candidate will try.
 
 ## Soon
-
-### 52. Open jobs on the company's own site
-
-Most companies want their openings on their own website, and copying them by
-hand goes out of date.
-
-- A script tag or an iframe with the company's open adverts, in a light and a
-  dark version, and the same list as JSON.
-- Applying happens here; the advert remembers that the visitor came from the
-  company's site.
-- Only what is public already. The page to be embedded is the one route
-  without the `frame-ancestors` rule of the security policy.
-- Tests: a hidden or expired advert disappears, a suspended company's list is
-  empty, every other page still refuses to be framed.
-
-### 53. Plans and billing for employers
-
-Models, checks and storage cost money, and so far nobody pays for them.
-
-- Plans in a config file: open adverts, interviews per month, searches in the
-  pool. One function says what a company may do; no page compares plan names.
-- Stripe Checkout and its customer portal, so no card data comes here. The
-  webhook is the truth, not the page people come back to.
-- At a limit nothing that runs is cut off: interviews finish, applicants stay
-  readable.
-- Undecided: what stays free.
-- Depends on 37 for counting.
-- Tests: a repeated webhook, a failed payment, a smaller plan with too many
-  open adverts.
-
-### 54. Notifications in one place
-
-Everything arrives by email or not at all, and nobody can choose.
-
-- A bell with unread items for both sides: moves, invitations, finished
-  interviews, contact requests.
-- Per kind: email at once, a daily summary, or only here. Mail about the
-  account itself cannot be switched off.
-- Tricky: a team of five should not get the same mail five times.
-- Tests: the choice is respected, a daily summary leaves out what was read.
-
-### 55. Slack and Teams
-
-Teams talk about applicants in chat, not in their inbox.
-
-- A webhook address per company and advert, for new applications and
-  finished interviews: a name, a stage and a link. No CV and no score, since
-  a channel has more readers than the company's team here.
-- Addresses come from customers, so the guard of item 37 applies.
-- Depends on 54.
-- Tests: what is in the message, a private address refused, a dead webhook is
-  switched off and says so.
-
-### 56. A practice interview
-
-The first interview with a machine should not be the one that counts.
-
-- Three questions on a topic of the candidate's choice, with remarks after
-  each answer on what was clear and what was missing.
-- Never stored beyond the session and never visible to a company; the page
-  says so first.
-- Costs money without a customer behind it, so a small number per month.
-- Tests: nothing is left in the database, the limit.
-
-### 57. More time and other adjustments
-
-A clock is unfair to someone who types slowly, uses a screen reader or
-writes in a third language.
-
-- A candidate asks for more time, breaks or a person instead, before the
-  start and without giving a reason. More time is granted at once, the rest
-  goes to the company.
-- What is granted applies to interviews, tests and exercises alike, from one
-  function.
-- The company sees that an adjustment was made only where it has to act, and
-  the scores never mention it.
-- Tests: the clock, that no score or signal shows it, account deletion.
-
-### 58. Asking a person to look again
-
-Candidates know that a model suggests scores, but not which, and there is no
-button to object. In the EU they may ask for an explanation and a person.
-
-- A page per scored interview: the topics, how they were judged and the
-  quotes, once the company has released it or decided.
-- "Please look again", with a reason. The company answers within a set time,
-  and the answer is kept with the scorecard.
-- Undecided: show the number itself, or only the reasons?
-- Depends on 26.
-- Tests: nothing shows before the release, one request per interview, the
-  reminder to the company.
-
-### 59. Something to learn from a rejection
-
-"Unfortunately" is all people hear today, which is why they stop applying.
-
-- When rejecting, an optional reason from a short list and a line of text,
-  sent with the mail and kept with the application.
-- With a model: a draft made from the team's notes and the advert, which a
-  person has to read and send. Never sent by itself.
-- Tricky: notes hold things nobody would say aloud. The draft must not leak
-  them, so the notes to use are picked by hand.
-- Tests: no reason means the mail of today, an unpicked note is not in the
-  prompt.
-
-### 60. Interview kits for people
-
-After the model comes a conversation, and there every interviewer asks
-something else.
-
-- Per advert a list of topics with questions and what a good answer shows,
-  the same shape as the guides of item 22.
-- Each interviewer fills in a form of their own and sees those of the others
-  only after sending it.
-- One page puts the model's scorecard and the people's forms side by side,
-  without adding them up.
-- Depends on 26.
-- Tests: hidden until sent, a member who left, the export.
-
-### 71. Who may do what in a team
-
-A company has owners and members (`company_members.role`), and a member sees
-every applicant of every advert, down to the minimum pay. A colleague who only
-helps with one interview should not.
-
-- Roles with a fixed list of rights: owner, recruiter, hiring manager for
-  some adverts, interviewer who sees only the applicants given to them.
-- One function answers "may this person do that", in `app/domain`, and the
-  routes ask it. No page compares role names.
-- Members of today become recruiters, so nothing changes for them by itself.
-- Tricky: mail to the team, exports, the API and the house company, where
-  every admin is an owner.
-- Tests: a table of every right for every role, a list that leaks no count of
-  hidden applicants.
 
 ### 72. Labels and lists for applicants
 

@@ -2,13 +2,15 @@ import Application from '#models/application'
 import { absoluteUrl } from '#services/links'
 import { QueuedMail } from '#services/mail_queue'
 import { mailAddressesOf } from '#services/company_people'
+import { waitsForPerson } from '#services/person_state'
 
-export type InterviewUpdate = 'finished' | 'unfinished' | 'person'
+export type InterviewUpdate = 'finished' | 'unfinished' | 'person' | 'person_reminder'
 
 const SUBJECTS: Record<InterviewUpdate, (job: string) => string> = {
   finished: (job) => `An interview for ${job} is finished`,
   unfinished: (job) => `An interview for ${job} stopped early`,
   person: (job) => `An applicant for ${job} would rather talk to a person`,
+  person_reminder: (job) => `An applicant for ${job} still waits for an answer`,
 }
 
 /**
@@ -40,8 +42,12 @@ export default class InterviewUpdateNotification extends QueuedMail {
       .whereNull('anonymised_at')
       .preload('job')
       .first()
-    const team = application ? await mailAddressesOf(application.job.companyId, 'interviews') : []
+    const team = application
+      ? await mailAddressesOf(application.job.companyId, 'interviews', { applicationId })
+      : []
     if (!application || !team.length) return null
+    // Answered or closed since: then nobody has to be reminded.
+    if (event === 'person_reminder' && !(await waitsForPerson(application))) return null
     return new InterviewUpdateNotification(team, application.job.title, applicationId, event)
   }
 

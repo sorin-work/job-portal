@@ -44,6 +44,7 @@ import { seedSkillTests } from '#database/demo/skill_test_data'
 import { seedDemoReferrals } from '#database/demo/demo_referrals'
 import { seedDemoProject } from '#database/demo/demo_projects'
 import { seedPublicApi } from '#database/demo/public_api'
+import { seedDemoSources } from '#database/demo/demo_sources'
 import { seedDemoVideoAnswers } from '#database/demo/demo_video_answers'
 import { seedDemoHiring } from '#database/demo/demo_hiring'
 import { seedDemoOffer } from '#database/demo/demo_offers'
@@ -51,6 +52,10 @@ import { seedDemoTalks } from '#database/demo/demo_talks'
 import { seedDemoWork } from '#database/demo/demo_work'
 import { seedMeaningConsents } from '#database/demo/meaning_data'
 import { seedDemoInvoices } from '#database/demo/demo_invoices'
+import { seedInterviewKit } from '#database/demo/demo_interview_kits'
+import { seedDemoNotifications } from '#database/demo/demo_notifications'
+import { seedDemoRejection } from '#database/demo/demo_rejections'
+import { seedDemoTeam } from '#database/demo/team_data'
 
 export const DEMO_PASSWORD = 'demo-password'
 
@@ -92,9 +97,9 @@ export default class DemoSeeder extends BaseSeeder {
         companies.set(data.key, company)
       }
 
-      const members: Array<[User, string, 'owner' | 'member']> = [
+      const members: Array<[User, string, CompanyMember['role']]> = [
         [demo, 'harbour', 'owner'],
-        [colleague, 'harbour', 'member'],
+        [colleague, 'harbour', 'recruiter'],
         [employer, 'tidewater', 'owner'],
       ]
       for (const [user, key, role] of members) {
@@ -310,6 +315,7 @@ export default class DemoSeeder extends BaseSeeder {
       await seedDemoVideoAnswers(backend, demo, trx)
       await seedDemoReferrals(trx)
       await seedDemoHiring(demo, trx)
+      await seedDemoSources(demo, trx)
       await seedDemoProject(backend, demo, trx)
       await seedPublicApi(trx)
       await seedDemoOffer(jobsByTitle.get('Data Engineer')!, demo, trx)
@@ -317,6 +323,17 @@ export default class DemoSeeder extends BaseSeeder {
       await seedDemoWork(backend.companyId, casey, demo, trx)
       await seedMeaningConsents(trx)
       await seedDemoInvoices(casey, trx)
+      await seedInterviewKit(backend, colleague, trx)
+      await seedDemoNotifications(casey, demo, backend.companyId, trx)
+      await seedDemoRejection(trx)
+      await seedDemoTeam(
+        backend,
+        {
+          manager: await account('manager@example.com', 'Mira Manager', 'employer'),
+          interviewer: await account('interviewer@example.com', 'Ivo Interviewer', 'employer'),
+        },
+        trx
+      )
     })
   }
 }

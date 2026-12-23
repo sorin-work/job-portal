@@ -18,7 +18,7 @@ import {
 } from '@domain/advert_form'
 
 /** A model can take minutes, so the wait shows that it is still going on. */
-function Waiting(props: { children: ReactNode }) {
+export function Waiting(props: { children: ReactNode }) {
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     const timer = setInterval(() => setSeconds((value) => value + 1), 1000)
@@ -38,7 +38,7 @@ function Waiting(props: { children: ReactNode }) {
   )
 }
 
-function reasonOf(error: unknown) {
+export function reasonOf(error: unknown) {
   return error instanceof Refused
     ? error.message
     : 'No answer arrived. Check your connection and try again.'

@@ -8,7 +8,8 @@ const shieldConfig = defineConfig({
    */
   csp: {
     // Off in development, where Vite injects inline scripts for hot reload.
-    enabled: app.inProduction,
+    // On in tests, so that they see what visitors get.
+    enabled: !app.inDev,
     directives: {
       defaultSrc: [`'self'`],
       scriptSrc: [`'self'`, '@nonce'],
@@ -21,6 +22,8 @@ const shieldConfig = defineConfig({
       objectSrc: [`'none'`],
       baseUri: [`'self'`],
       formAction: [`'self'`],
+      // The one page that may be framed has a policy of its own, see
+      // app/services/framing.ts.
       frameAncestors: [`'none'`],
     },
     reportOnly: false,
@@ -37,6 +40,7 @@ const shieldConfig = defineConfig({
       '/webhooks/identity/:provider',
       '/webhooks/signing/:provider',
       '/webhooks/payments/:provider',
+      '/webhooks/billing/:provider',
     ],
     enableXsrfCookie: true,
     methods: ['POST', 'PUT', 'PATCH', 'DELETE'],

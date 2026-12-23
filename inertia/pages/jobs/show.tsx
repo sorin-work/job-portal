@@ -9,7 +9,9 @@ import SkillList from '~/components/skill_list'
 import type { JobSkill, Match } from '@domain/matching'
 import { REPORT_REASONS } from '@domain/reports'
 import { useState, type FormEvent } from 'react'
-import JobCard, { jobFacts, postedAgo, type JobCardData } from '~/components/job_card'
+import JobCard, { postedAgo, type JobCardData } from '~/components/job_card'
+import { applyPath } from '@domain/embedded_jobs'
+import { jobFacts } from '@domain/job_options'
 
 type Props = {
   job: JobCardData & {
@@ -97,7 +99,8 @@ function ReportForm(props: { path: string }) {
 }
 
 export default function JobShow({ job, referral }: Props) {
-  const { user } = usePage<PageProps>().props
+  const { url, props } = usePage<PageProps>()
+  const { user } = props
   return (
     <AppLayout title={`${job.title} at ${job.company.name}`}>
       {job.hidden ? (
@@ -162,7 +165,7 @@ export default function JobShow({ job, referral }: Props) {
             ) : job.isOpen ? (
               user?.role === 'employer' || user?.role === 'admin' ? null : (
                 <Link
-                  href={`${job.path}/apply`}
+                  href={applyPath(job.path, url)}
                   className="mb-3 block rounded-md bg-brand-600 px-4 py-2 text-center text-sm font-medium text-white hover:bg-brand-700"
                 >
                   Apply now

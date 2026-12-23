@@ -13,7 +13,9 @@ export function ownAdvert(job: Job) {
 }
 
 export async function notifyOwners(company: Company, event: ModerationEvent) {
-  const owners = await mailAddressesOf(company.id, 'adverts', { ownersOnly: true })
+  const owners = await mailAddressesOf(company.id, 'adverts', 'company', {
+    needs: 'company.update',
+  })
   if (owners.length === 0) return
   await mail.sendLater(new ModerationNotification(owners, company, event))
 }

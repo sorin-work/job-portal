@@ -23,11 +23,13 @@ import {
 } from '#domain/contact_requests'
 import { checkAnswers } from '#domain/screening'
 import { announceApplication, insertApplication } from '#services/application_service'
-import { mailAddressesOf } from '#services/company_people'
+import { mailAddressesOf, type Seat } from '#services/company_people'
 import { copyCv, deleteCv } from '#services/cv_storage'
+import { allowance } from '#services/billing/allowance'
 import { InterviewRefused, invite, inviteOnApplying } from '#services/interview_service'
 import { llmAvailable } from '#services/llm/index'
 import { visibleTo } from '#services/talent_service'
+import { onlyAdverts, type Team } from '#services/team_scope'
 
 /** The field is the one of the form the message belongs to, if any. */
 export class ContactRefused extends Error {
@@ -57,6 +59,50 @@ export function openAdverts(companyId: number, trx?: TransactionClientContract) 
     .orderBy('jobs.published_at', 'desc')
 }
 
+/** The open adverts that somebody may ask people about. */
+export function openAdvertsFor(team: Team, trx?: TransactionClientContract) {
+  return onlyAdverts(openAdverts(team.company.id, trx), team)
+}
+
+/** What was asked about the adverts that somebody reaches. */
+export function requestsOf(team: Team, trx?: TransactionClientContract) {
+  return onlyAdverts(
+    ContactRequest.query({ client: trx }).where('contact_requests.company_id', team.company.id),
+    team,
+    'contact_requests.job_id'
+  )
+}
+
+/**
+ * Why somebody cannot be asked about an advert, or null. What stands in the way
+ * may be a request of a colleague about an advert that is not given to this
+ * person; then they only hear that it is not possible.
+ */
+export async function problemsWith(
+  team: Team,
+  candidateId: number,
+  trx?: TransactionClientContract
+) {
+  const all = await ContactRequest.query({ client: trx })
+    .where('candidate_id', candidateId)
+    .where('company_id', team.company.id)
+  const mine = await requestsOf(team, trx).where('candidate_id', candidateId)
+  const facts = (requests: ContactRequest[]) =>
+    requests.map((other) => ({
+      jobId: other.jobId,
+      status: other.status,
+      expiresAt: other.expiresAt.toJSDate(),
+      answeredAt: other.answeredAt?.toJSDate() ?? null,
+    }))
+  return (jobId: number | null, now: Date) => {
+    const problem = askProblem(facts(all), jobId, now)
+    if (!problem) return null
+    return mine.length === all.length || askProblem(facts(mine), jobId, now) === problem
+      ? problem
+      : 'Your company cannot ask this person at the moment.'
+  }
+}
+
 /**
  * Asks somebody to talk about an advert, or invites them to apply for it.
  * Answers null when there is nobody with this id that the company may see.
@@ -66,11 +112,12 @@ export function openAdverts(companyId: number, trx?: TransactionClientContract) 
  * applicants; the candidate decides about that with the answer.
  */
 export async function askToTalk(
-  company: Company,
+  { company, membership }: { company: Company; membership: Seat },
   actor: User,
   publicId: string,
   data: { jobId: number; message: string; kind?: RequestKind }
 ) {
+  const team = { company, membership }
   const kind = data.kind ?? 'talk'
   const canInterview =
     kind === 'interview' && (await llmAvailable('interview', { companyId: company.id }))
@@ -86,7 +133,7 @@ export async function askToTalk(
     if (!(await find())) return null
 
     const now = DateTime.now()
-    const job = await openAdverts(company.id, trx).where('jobs.id', data.jobId).first()
+    const job = await openAdvertsFor(team, trx).where('jobs.id', data.jobId).first()
     if (!job) throw new ContactRefused('Choose one of your open adverts.', 'jobId')
 
     if (kind === 'interview') {
@@ -94,21 +141,11 @@ export async function askToTalk(
       if (!canInterview || !guide?.enabled) {
         throw new ContactRefused('This advert has no interview at the moment.', 'kind')
       }
+      const { why } = await allowance(company.id, 'interviews', { trx })
+      if (why) throw new ContactRefused(why, 'kind')
     }
 
-    const earlier = await ContactRequest.query({ client: trx })
-      .where('candidate_id', seen.userId)
-      .where('company_id', company.id)
-    const problem = askProblem(
-      earlier.map((other) => ({
-        jobId: other.jobId,
-        status: other.status,
-        expiresAt: other.expiresAt.toJSDate(),
-        answeredAt: other.answeredAt?.toJSDate() ?? null,
-      })),
-      job.id,
-      now.toJSDate()
-    )
+    const problem = (await problemsWith(team, seen.userId, trx))(job.id, now.toJSDate())
     if (problem) throw new ContactRefused(problem)
 
     const today = await trx
@@ -119,7 +156,9 @@ export async function askToTalk(
       .first()
     if (Number(today.total) >= CONTACT_LIMITS.perDay) {
       throw new ContactRefused(
-        `Your company has sent ${CONTACT_LIMITS.perDay} requests in the last 24 hours. Try again tomorrow.`
+        membership.reach === 'company'
+          ? `Your company has sent ${CONTACT_LIMITS.perDay} requests in the last 24 hours. Try again tomorrow.`
+          : 'No more requests can be sent today. Try again tomorrow.'
       )
     }
 
@@ -186,7 +225,7 @@ export async function acceptRequest(user: User, id: number, yes: Yes) {
   if (isNew) {
     await announceApplication(request.applicationId!, request.job, user)
   } else {
-    const team = await mailAddressesOf(request.companyId, 'contacts')
+    const team = await mailAddressesOf(request.companyId, 'contacts', { jobId: request.jobId })
     if (team.length) {
       await mail.sendLater(
         new ContactAcceptedNotification(team, request.job.title, request.id, request.kind)
@@ -281,7 +320,7 @@ async function startInterview(request: ContactRequest, isNew: boolean): Promise<
   }
   try {
     const sender = request.requestedById ? await User.find(request.requestedById) : null
-    const { interview } = await invite(application, sender)
+    const { interview } = await invite(application, sender, { promised: true })
     return interview
   } catch (error) {
     if (!(error instanceof InterviewRefused)) {

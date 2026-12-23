@@ -5,7 +5,9 @@ import SkillTest from '#models/skill_test'
 import SkillTestAttempt from '#models/skill_test_attempt'
 import SkillTestQuestion from '#models/skill_test_question'
 import User from '#models/user'
+import { timeFor, type MoreTime } from '#domain/adjustments'
 import { monthOf } from '#domain/profile'
+import { beginBreak, endBreak, forgetBreaks, onBreak } from '#services/adjustments'
 import {
   SKILL_TEST_GRACE_SECONDS,
   drawQuestions,
@@ -81,7 +83,11 @@ export async function attemptsOf(userId: number, trx?: TransactionClientContract
 }
 
 /** Starts a test, or answers the one that runs already. */
-export async function startAttempt(userId: number, testId: number): Promise<SkillTestAttempt> {
+export async function startAttempt(
+  userId: number,
+  testId: number,
+  moreTime: MoreTime = 'none'
+): Promise<SkillTestAttempt> {
   return db.transaction(async (trx) => {
     // Two clicks at once make one attempt, and none for an account that is
     // being deleted.
@@ -113,7 +119,7 @@ export async function startAttempt(userId: number, testId: number): Promise<Skil
         skillTestId: testId,
         status: 'running',
         startedAt,
-        endsAt: startedAt.plus({ minutes: test.minutes }),
+        endsAt: startedAt.plus({ minutes: timeFor(test.minutes, moreTime) }),
         questionIds: drawn.map((question) => question.id),
         questions: drawn.map((question) => drawnQuestion(question)),
         answers: drawn.map(() => null),
@@ -136,11 +142,38 @@ export async function saveAnswers(
 ): Promise<boolean> {
   return changeAttempt(userId, attemptId, async (attempt, trx) => {
     if (attempt.status !== 'running') return false
+    if (onBreak(attempt)) throw new SkillTestRefused('You are on a break. Go on first.')
     const answers = withAnswers(attempt.questions!, attempt.answers!, sent)
     if (!answers) throw new SkillTestRefused('These answers do not fit the questions.')
     attempt.answers = answers
     if (options.handIn) await finish(attempt, true, trx)
     return true
+  })
+}
+
+/**
+ * A break: the page has no questions meanwhile, and the end moves by as much.
+ * It is over when they are back or when no break is left.
+ */
+export async function takeBreak(userId: number, attemptId: number) {
+  await changeAttempt(userId, attemptId, async (attempt, trx) => {
+    if (attempt.status !== 'running' || attempt.endsAt <= DateTime.now()) {
+      throw new SkillTestRefused('The time is up.')
+    }
+    // A second click.
+    if (onBreak(attempt)) return
+    const test = await SkillTest.findOrFail(attempt.skillTestId, { client: trx })
+    const pause = beginBreak(attempt, test.minutes)
+    if (!pause) throw new SkillTestRefused('You have used up your breaks.')
+    attempt.endsAt = attempt.endsAt.plus({ seconds: pause.seconds })
+  })
+}
+
+/** Back from a break. After its end this changes nothing: the clock runs already. */
+export async function comeBack(userId: number, attemptId: number) {
+  await changeAttempt(userId, attemptId, (attempt) => {
+    if (attempt.status !== 'running' || !onBreak(attempt)) return
+    attempt.endsAt = attempt.endsAt.minus({ seconds: endBreak(attempt) })
   })
 }
 
@@ -211,8 +244,8 @@ async function changeAttempt<T>(
 }
 
 /**
- * Counts, and forgets the questions and what was ticked: the number is all
- * that anybody needs from then on.
+ * Counts, and forgets the questions, what was ticked and how much time there
+ * was: the number is all that anybody needs from then on.
  */
 async function finish(
   attempt: SkillTestAttempt,
@@ -235,8 +268,10 @@ async function finish(
     status,
     correct,
     finishedAt,
+    endsAt: finishedAt,
     validUntil: status === 'passed' ? DateTime.fromJSDate(validUntil(finishedAt.toJSDate())) : null,
     questions: null,
     answers: null,
   })
+  forgetBreaks(attempt)
 }

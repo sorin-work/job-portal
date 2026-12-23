@@ -18,6 +18,18 @@ export type AnswerSignals = {
   timesAway: number | null
 }
 
+/**
+ * What a team gets of them. Not the times: somebody who has more time than
+ * others would stand out by them, and that is nobody's business.
+ */
+export type TeamSignals = Pick<AnswerSignals, 'pastedCharacters' | 'timesAway'>
+
+export function forTeam(signals: AnswerSignals | null | undefined): TeamSignals | null {
+  if (!signals) return null
+  const { pastedCharacters, timesAway } = signals
+  return { pastedCharacters, timesAway }
+}
+
 const MOST_TIMES_AWAY = 999
 /** The two clocks do not start in the same moment. */
 const CLOCKS_APART = 5
@@ -58,18 +70,24 @@ function duration(seconds: number): string {
 
 /**
  * The facts about one answer in words. What is missing is named as not
- * recorded, so that nobody takes it for a zero.
+ * recorded, so that nobody takes it for a zero. What a team is not told is
+ * not mentioned at all.
  */
-export function describeSignals(signals: AnswerSignals, characters: number): string[] {
+export function describeSignals(
+  signals: TeamSignals & Partial<AnswerSignals>,
+  characters: number
+): string[] {
   const { openSeconds, firstTextSeconds, pastedCharacters, timesAway } = signals
   const facts: string[] = []
   const missing: string[] = []
 
   if (openSeconds === null) missing.push('the time')
-  else facts.push(`The question was open for ${duration(openSeconds)}.`)
+  else if (openSeconds !== undefined)
+    facts.push(`The question was open for ${duration(openSeconds)}.`)
 
   if (firstTextSeconds === null) missing.push('the first text')
-  else facts.push(`The first text came after ${duration(firstTextSeconds)}.`)
+  else if (firstTextSeconds !== undefined)
+    facts.push(`The first text came after ${duration(firstTextSeconds)}.`)
 
   if (pastedCharacters === null) missing.push('pasted text')
   else facts.push(`${number(pastedCharacters)} of ${number(characters)} characters pasted.`)
@@ -90,14 +108,15 @@ export function describeSignals(signals: AnswerSignals, characters: number): str
  */
 export function signalsNotice(company: string | null): string {
   const readers = company
-    ? `The team of ${company} sees these numbers next to your answer, and so do you. `
-    : 'The teams of the companies you attach the interview to see these numbers next to your answer, and so do you. '
+    ? `The team of ${company} sees the last two numbers next to your answer, and so do you. `
+    : 'The teams of the companies you attach the interview to see the last two numbers next to your answer, and so do you. '
   return (
     'For each answer: how long the question was open, when the first text came, how many characters were pasted, ' +
     `and how often this page was in the background for more than ${AWAY_SECONDS} seconds. ` +
     'No camera, no pictures of your screen, and not which keys you press, what you do elsewhere or where a pasted text came from. ' +
     readers +
-    'They go to no AI model and are no part of a score. ' +
+    'The two times only you see. ' +
+    'All of this goes to no AI model and is no part of a score. ' +
     'You may dictate, use a screen reader or any other aid, take your time, or write in another program and paste: you do not have to explain it.'
   )
 }
@@ -105,9 +124,10 @@ export function signalsNotice(company: string | null): string {
 /** For the team, always next to the facts and the same for everybody. */
 export const HOW_TO_READ_SIGNALS =
   'The lines under the answers say how an answer was written, not how good it is or who wrote it. ' +
-  "This site measures how long a question was open. The rest comes from the candidate's browser, which can leave it out, get it wrong or be made to send anything. " +
+  "It comes from the candidate's browser, which can leave it out, get it wrong or be made to send anything. " +
+  'How long an answer took is not shown, because it depends on many things that have nothing to do with the job. ' +
   'All of this is ordinary: a draft written in another program and pasted, dictation that puts in whole paragraphs or pastes them, ' +
-  'a first text that comes late because a screen reader reads the question first, slow typing, a page left for a note, a dictionary or a phone call. ' +
+  'a program that helps with slow typing, a screen reader that opens another window, a page left for a note, a dictionary or a phone call. ' +
   'If you want to know more about an answer, ask the candidate.'
 
 /** For the team, when the candidate had not been told. */

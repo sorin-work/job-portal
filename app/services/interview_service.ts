@@ -10,9 +10,7 @@ import InterviewGuide from '#models/interview_guide'
 import InterviewMessage from '#models/interview_message'
 import type User from '#models/user'
 import InterviewInvitationNotification from '#mails/interview_invitation_notification'
-import InterviewUpdateNotification, {
-  type InterviewUpdate,
-} from '#mails/interview_update_notification'
+import type { InterviewUpdate } from '#mails/interview_update_notification'
 import {
   ABANDONED_AFTER_HOURS,
   GRACE_SECONDS,
@@ -28,19 +26,24 @@ import {
   type InterviewBlock,
   type InterviewEnd,
 } from '#domain/interview'
+import { timeFor, type MoreTime } from '#domain/adjustments'
 import type { Exchange } from '#domain/interview_prompt'
 import { monthOf, monthRange } from '#domain/llm_usage'
 import { isActive } from '#domain/pipeline'
 import { lockCandidateOf, noteStart, settleAttempt } from '#services/general_interview_attempts'
 import { currentGuide, isOnHold, subjectOf } from '#services/interview_subject'
-import { mailAddressesOf } from '#services/company_people'
+import { tellCompany } from '#services/company_news'
 import { nextTurn, type NextTurn } from '#services/interviewer'
 import { recordSignals, type AnswerFacts } from '#services/interview_signals'
 import { recordInterviewEnd } from '#services/webhook_service'
+import { allowance, tellOfHeldInterviews } from '#services/billing/allowance'
 import { LlmUnavailable, llmAvailable, llmBlock, type LlmContext } from '#services/llm/index'
 
 /** Something that cannot be done now; the message is for the person who tried. */
 export class InterviewRefused extends Error {}
+
+/** The company has sent out all interviews of the month that its plan has. */
+class InterviewLimitReached extends InterviewRefused {}
 
 /** A turn whose request has not been heard of for this long has died. */
 const TURN_STALE_SECONDS = 60
@@ -144,9 +147,14 @@ export function modelContext(interview: Interview): LlmContext {
   }
 }
 
+/** The limit of this interview, in seconds, with the more time somebody chose. */
+export function limitOf(interview: Interview) {
+  return (interview.minutesAllowed ?? interview.guide?.minutes ?? 0) * 60
+}
+
 function clockOf(interview: Interview) {
   return {
-    minutes: interview.guide?.minutes ?? 0,
+    minutes: limitOf(interview) / 60,
     secondsUsed: interview.secondsUsed,
     questionOpenedAt: interview.questionOpenedAt?.toJSDate() ?? null,
   }
@@ -180,6 +188,16 @@ export function isPaused(interview: Interview) {
   return openQuestion(interview) !== null && interview.questionOpenedAt === null
 }
 
+/** Somebody who may go on after an end has not chosen their time again yet. */
+export function hasNewClock(interview: Interview) {
+  return (
+    interview.status === 'active' &&
+    interview.minutesAllowed === null &&
+    interview.secondsUsed === 0 &&
+    interview.questionOpenedAt === null
+  )
+}
+
 /** Whether some request is asking the model for the next question right now. */
 export function isWaiting(interview: Interview) {
   return (
@@ -194,16 +212,15 @@ export function isWaiting(interview: Interview) {
 
 /**
  * Every change goes through here: the row is locked, an interview whose time
- * is up is finished first, and the team hears of an end exactly once, after
- * it is saved. Only database work belongs into `work`, never a model call.
+ * is up is finished first, and the team hears of an end exactly once, if it
+ * is saved. Only database work belongs into `work`, never a model call.
  * Undefined when the interview is gone, because the account was deleted.
  */
 export async function change<Result>(
   id: number,
   work: (interview: Interview, trx: TransactionClientContract) => Promise<Result> | Result
 ): Promise<Result | undefined> {
-  let ended: Interview | null = null
-  const result = await db.transaction(async (trx) => {
+  return db.transaction(async (trx) => {
     await lockCandidateOf(id, trx)
     const interview = await withEverything(trx).where('id', id).forUpdate().first()
     if (!interview) return undefined
@@ -214,18 +231,13 @@ export async function change<Result>(
     const value = await work(interview, trx)
     await interview.save()
     if (wasActive && interview.status === 'finished') {
-      ended = interview
       await settleAttempt(interview, trx)
       await recordInterviewEnd(interview, trx)
+      const early = interview.endReason === 'abandoned' || interview.endReason === 'technical'
+      await tellTeam(interview, early ? 'unfinished' : 'finished', trx)
     }
     return value
   })
-  if (ended) {
-    const { endReason } = ended as Interview
-    const early = endReason === 'abandoned' || endReason === 'technical'
-    await tellTeam(ended, early ? 'unfinished' : 'finished')
-  }
-  return result
 }
 
 function finish(interview: Interview, reason: InterviewEnd, at = new Date()) {
@@ -233,15 +245,22 @@ function finish(interview: Interview, reason: InterviewEnd, at = new Date()) {
   interview.endReason = reason
   interview.finishedAt = DateTime.fromJSDate(at)
   stopClock(interview)
+  forgetTime(interview)
   interview.turnToken = null
   interview.turnAliveAt = null
 }
 
 function stopClock(interview: Interview) {
   if (!interview.questionOpenedAt) return
-  const limit = (interview.guide?.minutes ?? 0) * 60
+  const limit = limitOf(interview)
   interview.secondsUsed = Math.min(limit, Math.round(limit - secondsLeftOf(interview)))
   interview.questionOpenedAt = null
+}
+
+/** Nothing of a clock that is done with says that it had more time. */
+function forgetTime(interview: Interview) {
+  interview.minutesAllowed = null
+  interview.secondsUsed = Math.min(limitOf(interview), interview.secondsUsed)
 }
 
 /* ------------------------------------------------------------- the guide */
@@ -275,9 +294,14 @@ export async function copyGuide(
 /**
  * Invites an applicant, or lets someone go on whose invitation ran out or
  * whose interview stopped early. Does not move the application: that stays
- * a click by a person.
+ * a click by a person. `promised` is for somebody who was told already that they
+ * get an interview; the month's limit was asked about then.
  */
-export async function invite(application: Application, invitedBy: User | null) {
+export async function invite(
+  application: Application,
+  invitedBy: User | null,
+  { promised = false } = {}
+) {
   await application.load('job', (q) => q.preload('company'))
   const guide = await InterviewGuide.findBy('jobId', application.jobId)
   if (!guide?.enabled) throw new InterviewRefused('Set up and switch on the interview first.')
@@ -317,11 +341,20 @@ export async function invite(application: Application, invitedBy: User | null) {
     interview = existing
   } else {
     try {
-      interview = await Interview.create({
-        applicationId: application.id,
-        invitedById: invitedBy?.id ?? null,
-        status: 'invited',
-        expiresAt,
+      interview = await db.transaction(async (trx) => {
+        if (!promised) {
+          const { why } = await allowance(application.job.companyId, 'interviews', { trx })
+          if (why) throw new InterviewLimitReached(why)
+        }
+        return Interview.create(
+          {
+            applicationId: application.id,
+            invitedById: invitedBy?.id ?? null,
+            status: 'invited',
+            expiresAt,
+          },
+          { client: trx }
+        )
       })
     } catch (error) {
       // Two people of the team clicked at the same time.
@@ -361,6 +394,10 @@ export async function inviteOnApplying(application: Application) {
     await invite(application, null)
     return true
   } catch (error) {
+    if (error instanceof InterviewLimitReached) {
+      await tellOfHeldInterviews(application.job.companyId)
+      return false
+    }
     logger.error({ err: error, application: application.id }, 'could not invite an applicant')
     return false
   }
@@ -376,7 +413,11 @@ function refuseIfBlocked(block: InterviewBlock | null) {
  * The consent, to the version of the explanation that was on the page. The
  * clock starts with the first question, not here.
  */
-export async function start(interview: Interview, termsVersion: number) {
+export async function start(
+  interview: Interview,
+  termsVersion: number,
+  moreTime: MoreTime = 'none'
+) {
   if (interview.status !== 'invited') return
   refuseIfBlocked(await blockOf(interview))
   const guide = await currentGuide(interview)
@@ -394,7 +435,8 @@ export async function start(interview: Interview, termsVersion: number) {
     row.consentedAt = now
     row.termsVersion = termsVersion
     row.startedAt = now
-    row.expiresAt = now.plus({ hours: ABANDONED_AFTER_HOURS, minutes: guide.copy.minutes })
+    row.minutesAllowed = timeFor(guide.copy.minutes, moreTime)
+    row.expiresAt = now.plus({ hours: ABANDONED_AFTER_HOURS, minutes: row.minutesAllowed })
     await noteStart(row, trx)
   })
 }
@@ -476,12 +518,18 @@ function planOf(interview: Interview) {
  *
  * `stillThere` says whether the candidate is waiting for this answer. The
  * clock of someone who closed the page meanwhile starts when they are back.
+ * `moreTime` counts only for a new clock, after the team let them continue.
  */
-export async function takeTurn(interview: Interview, stillThere: () => boolean = () => true) {
+export async function takeTurn(
+  interview: Interview,
+  stillThere: () => boolean = () => true,
+  moreTime: MoreTime = 'none'
+) {
   refuseIfBlocked(await blockOf(interview))
   const token = randomUUID()
   const claimed = await change(interview.id, (row) => {
     if (row.status !== 'active') return null
+    if (hasNewClock(row)) row.minutesAllowed = timeFor(row.guide!.minutes, moreTime)
     if (openQuestion(row)) {
       row.questionOpenedAt ??= DateTime.now()
       return null
@@ -569,31 +617,34 @@ export async function askForPerson(interview: Interview) {
   if (!isActive(interview.application.status)) {
     throw new InterviewRefused(INTERVIEW_BLOCKS.closed)
   }
-  const changed = await change(interview.id, (row) => {
+  const changed = await change(interview.id, async (row, trx) => {
     if (row.status !== 'invited' && row.status !== 'active') return false
     stopClock(row)
+    forgetTime(row)
     row.status = 'person'
     row.personRequestedAt = DateTime.now()
+    row.personAnswer = null
+    row.personAnsweredAt = null
+    row.personRemindedAt = null
     row.turnToken = null
     row.turnAliveAt = null
+    await tellTeam(row, 'person', trx)
     return true
   })
-  if (changed) await tellTeam(interview, 'person')
   return !!changed
 }
 
 /* ------------------------------------------------------------- afterwards */
 
-async function tellTeam(interview: Interview, event: InterviewUpdate) {
-  const { application } = interview
+async function tellTeam(
+  interview: Interview,
+  event: InterviewUpdate,
+  trx: TransactionClientContract
+) {
   // Nobody is told about a general interview: a company finds it on the
   // applications the candidate attached it to.
-  if (interview.field || !isActive(application.status)) return
-  const team = await mailAddressesOf(application.job.companyId, 'interviews')
-  if (team.length === 0) return
-  await mail.sendLater(
-    new InterviewUpdateNotification(team, application.job.title, application.id, event)
-  )
+  if (interview.field || !isActive(interview.application.status)) return
+  await tellCompany({ what: 'interview', event }, interview.applicationId!, trx)
 }
 
 /**
