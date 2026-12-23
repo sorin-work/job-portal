@@ -25,6 +25,7 @@ export type Scored = {
   /** Null when no topic had anything to ask a model about. */
   connectionName: string | null
   model: string | null
+  instructions: string | null
 }
 
 /**
@@ -45,7 +46,7 @@ export async function scoreInterview(
 ): Promise<Scored | null> {
   const redact = redactor(person)
   const topics: TopicScore[] = []
-  let by: { connectionName: string; model: string } | null = null
+  let by: { connectionName: string; model: string; instructions: string } | null = null
   let problem: LlmError | null = null
   let asked = false
 
@@ -62,7 +63,7 @@ export async function scoreInterview(
       answer: redact(answer ?? ''),
     }))
     try {
-      const { data, connectionName, model } = await completeJson(
+      const { data, connectionName, model, instructions } = await completeJson(
         {
           purpose: 'scoring',
           system: scoringSystemPrompt(),
@@ -75,7 +76,7 @@ export async function scoreInterview(
         { ...context, underway: context.underway || asked }
       )
       topics.push(judgeTopic(topic, data, said))
-      by = { connectionName, model }
+      by = { connectionName, model, instructions }
     } catch (error) {
       if (!isAboutThisTopic(error)) throw error
       problem = error
@@ -86,7 +87,7 @@ export async function scoreInterview(
 
   // Not one usable answer: that is the model, not the topics.
   if (problem && !by) throw problem
-  return { topics, connectionName: by?.connectionName ?? null, model: by?.model ?? null }
+  return { topics, ...(by ?? { connectionName: null, model: null, instructions: null }) }
 }
 
 /**

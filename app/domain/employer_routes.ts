@@ -175,6 +175,10 @@ export const EMPLOYER_ROUTES: Record<string, TeamRight> = {
   'POST /employer/billing/checkout': 'plan.manage',
   'POST /employer/billing/portal': 'plan.manage',
 
+  // What AI models do here, and the file about it
+  'GET /employer/ai': 'reports.view',
+  'GET /employer/ai/file': 'ai_record.export',
+
   // AI usage and the company's own model
   'GET /employer/usage': 'usage.manage',
   'PUT /employer/usage/connection': 'usage.manage',

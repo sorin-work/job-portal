@@ -44,6 +44,7 @@ const EXPECTED: Record<TeamRight, [owner: 1 | 0, recruiter: 1 | 0, manager: 1 | 
     'reports.view': [1, 1, 1, 0],
     'plan.manage': [1, 0, 0, 0],
     'usage.manage': [1, 0, 0, 0],
+    'ai_record.export': [1, 0, 0, 0],
     'integrations.manage': [1, 0, 0, 0],
   }
 

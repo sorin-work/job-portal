@@ -24,6 +24,17 @@ export default class InterviewMessage extends BaseModel {
   @column()
   declare body: string
 
+  /** Who wrote a question. Null for answers, and for questions from before this was kept. */
+  @column()
+  declare connectionName: string | null
+
+  @column()
+  declare model: string | null
+
+  /** Fingerprint of a text in llm_instructions. */
+  @column()
+  declare instructions: string | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 }

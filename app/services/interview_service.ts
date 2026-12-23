@@ -599,6 +599,9 @@ export async function takeTurn(
         topic: turn.topic,
         followUp: turn.followUp,
         body: turn.text,
+        connectionName: turn.connectionName,
+        model: turn.model,
+        instructions: turn.instructions,
       },
       { client: trx }
     )

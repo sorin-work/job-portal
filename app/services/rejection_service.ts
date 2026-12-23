@@ -25,8 +25,9 @@ export async function recordRejection(
     .select('anonymised_at')
     .first()
   if (application.anonymised_at) return null
+  const isDraft = message ? (explanation.isDraft ?? null) : null
   return ApplicationRejection.create(
-    { applicationId: change.applicationId, statusChangeId: change.id, reason, message },
+    { applicationId: change.applicationId, statusChangeId: change.id, reason, message, isDraft },
     { client: trx }
   )
 }

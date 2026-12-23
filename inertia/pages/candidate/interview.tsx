@@ -21,6 +21,7 @@ import {
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
 import PracticeLink from '~/components/practice_link'
 import SpokenAnswer, { speakingFact, type Voice } from '~/components/spoken_answer'
+import { AiBeforeInterview } from '~/components/what_ai_does'
 import { PostFailed, postJson } from '~/lib/post_json'
 import { companyWithClient } from '@domain/house'
 import {
@@ -44,7 +45,7 @@ type InterviewProps = {
   block: InterviewBlock | null
   expired: boolean
   expiresAt: string
-  job: { title: string; company: string; client: string | null; path: string }
+  job: { title: string; company: string; client: string | null; path: string; ai: string | null }
   introduction: string | null
   topics: string[]
   minutes: number
@@ -182,6 +183,7 @@ function Introduction({
             </dd>
           </div>
         </dl>
+        <AiBeforeInterview href={interview.job.ai} company={company} />
         {interview.block ? (
           <div className="mt-5">
             <Alert kind="info">{INTERVIEW_BLOCKS[interview.block]}</Alert>

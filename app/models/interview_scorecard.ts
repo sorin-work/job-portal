@@ -4,7 +4,7 @@ import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Interview from '#models/interview'
 import InterviewScoreCorrection from '#models/interview_score_correction'
 import User from '#models/user'
-import type { TopicScore } from '#domain/scorecard'
+import type { EarlierScores, TopicScore } from '#domain/scorecard'
 
 export default class InterviewScorecard extends BaseModel {
   @column({ isPrimary: true })
@@ -29,6 +29,14 @@ export default class InterviewScorecard extends BaseModel {
 
   @column()
   declare model: string | null
+
+  /** Fingerprint of a text in llm_instructions. Null on cards from before this was kept. */
+  @column()
+  declare instructions: string | null
+
+  /** What a later scoring replaced, the oldest first. For the auditor's file only. */
+  @column({ prepare: (value) => JSON.stringify(value ?? []) })
+  declare earlier: EarlierScores[]
 
   @column({ serializeAs: null })
   declare runToken: string | null

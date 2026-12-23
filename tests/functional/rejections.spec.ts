@@ -421,7 +421,18 @@ test.group('Drafting what to tell somebody', (group) => {
     assert.deepEqual(
       log.map(({ action, meta }) => [action, meta]),
       [
-        ['application.rejection_ai', { answered: true, notes: 1 }],
+        [
+          'application.rejection_ai',
+          {
+            answered: true,
+            notes: 1,
+            draft: true,
+            model: 'fake-model',
+            own: false,
+            // Of the instructions, not of the draft.
+            instructions: log[0].meta.instructions,
+          },
+        ],
         ['application.rejection_ai', { answered: false, notes: 1 }],
       ]
     )

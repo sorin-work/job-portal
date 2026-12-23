@@ -4,6 +4,7 @@ import logger from '@adonisjs/core/services/logger'
 import User from '#models/user'
 import Tag from '#models/tag'
 import CompanyMember from '#models/company_member'
+import { countBeforeDeletion } from '#services/auditor/forgotten'
 import { deleteCv } from '#services/cv_storage'
 import { inBackground } from '#services/identity/background'
 import { forgetJobsOf } from '#services/background/queue'
@@ -53,6 +54,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * Issued invoices stay as they are, and while money is on its way to somebody the
  * account stays as well; see moneyOnItsWay.
  * What people of the company wrote into forms about talks with them goes as well.
+ * How many questions and scores models made about them is kept as a number per
+ * company and month, see countBeforeDeletion.
  * Notes and ratings the company wrote are kept; they are the company's records
  * (see the roadmap).
  *
@@ -93,6 +96,7 @@ export async function deleteAccount(user: User) {
       )
 
       if (ids.length) {
+        await countBeforeDeletion(ids, trx)
         signings.push(...(await forgetOffersOf(ids, trx)))
         await forgetRejectionsOf(ids, trx)
         await trx.from('application_answers').whereIn('application_id', ids).delete()

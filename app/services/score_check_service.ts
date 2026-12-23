@@ -168,6 +168,7 @@ async function scoreVariant({ transcript, variant }: Scoring, redacted: boolean)
   return {
     model: scored.model,
     connectionName: scored.connectionName,
+    instructions: scored.instructions,
     rows: scored.topics.map(({ score, gap }, index) => ({
       transcript: transcript.key,
       variant,
@@ -221,13 +222,17 @@ export async function runCheck(
 
   for (const [index, scoring] of plan.todo.entries()) {
     try {
-      const { model, connectionName, rows } = await scoreVariant(scoring, plan.redacted)
+      const { model, connectionName, instructions, rows } = await scoreVariant(
+        scoring,
+        plan.redacted
+      )
       if (model !== check.model || connectionName !== check.connectionName) {
         check.problem = 'The model for scoring was changed during the run.'
         missing += plan.todo.length - index
         break
       }
       await ScoreCheckResult.createMany(rows.map((row) => ({ ...row, scoreCheckId: check.id })))
+      check.instructions ??= instructions
       failures = 0
       done += rows.length
       onProgress(done, null)

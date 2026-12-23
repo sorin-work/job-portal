@@ -18,6 +18,8 @@ export async function recordCall(call: {
   purpose: LlmPurpose
   companyId?: number | null
   target: LlmTarget
+  /** Fingerprint of what the model was told, for calls that have instructions. */
+  instructions?: string
   /** `answered`, or the reason of an LlmFailed. */
   outcome: string
   /** Null, or null inside, when the server did not say. */
@@ -35,6 +37,7 @@ export async function recordCall(call: {
       connectionId: typeof target.id === 'number' ? target.id : null,
       connectionName: target.name,
       model: target.model,
+      instructions: call.instructions ?? null,
       ...usage,
       durationMs: call.durationMs,
       outcome: call.outcome,

@@ -223,6 +223,22 @@ export default function Privacy() {
             scores depend on a name or a second language use invented interviews, never yours.
           </li>
           <li>
+            What AI models do at a company with its settings of today, what they get, who decides
+            and how to object is on a page of its own, linked from the page of the company and from
+            the one before an interview.
+          </li>
+          <li>
+            A company can download a file about what AI models suggested to it, for somebody who
+            checks that. You are a number in it that means nothing elsewhere. It has the days,
+            suggested and corrected scores, also those that a later scoring replaced, whether you
+            asked for another look, whether the text of a rejection was sent as a model wrote it,
+            and where your application went next, but not your name, your contact details or
+            anything you or others wrote. The company can still find you in it by the days and
+            scores, and it is up to the company who gets the file. If you delete your account, you
+            are in no file that is made after that. We then keep only how many questions, scores and
+            drafts of a month belonged to deleted accounts at that company.
+          </li>
+          <li>
             To write the next question, the advert, the topics and your answers are sent to the AI
             model this site is set up with, or to one that the company you applied to has chosen
             itself. Either may be run by another company. To suggest scores, the questions, your

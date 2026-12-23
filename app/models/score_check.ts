@@ -20,6 +20,10 @@ export default class ScoreCheck extends BaseModel {
   @column()
   declare model: string
 
+  /** Fingerprint of a text in llm_instructions, once the first answer was there. */
+  @column()
+  declare instructions: string | null
+
   /** Whether names were taken out first, as for real interviews. */
   @column()
   declare redacted: boolean

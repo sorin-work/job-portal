@@ -24,6 +24,10 @@ export default class LlmCall extends BaseModel {
   @column()
   declare model: string
 
+  /** Fingerprint of a text in llm_instructions. Null for sound, vectors and older calls. */
+  @column()
+  declare instructions: string | null
+
   @column()
   declare inputTokens: number | null
 
