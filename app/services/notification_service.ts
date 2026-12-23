@@ -175,17 +175,22 @@ export async function linesOf(
 ): Promise<Line[]> {
   const lines: Line[] = []
   const gone: number[] = []
-  for (const item of items) {
-    const message = await messageFor(item, email)
-    if (message === null) gone.push(item.id)
-    if (!message) continue
-    lines.push({
-      id: item.id,
-      text: message.subject!,
-      at: item.createdAt,
-      unread: item.readAt === null,
-      settled: message.settled,
-    })
+  // Each takes a few small queries. A few at once, and never all connections.
+  for (let start = 0; start < items.length; start += 5) {
+    const some = items.slice(start, start + 5)
+    const messages = await Promise.all(some.map((item) => messageFor(item, email)))
+    for (const [index, item] of some.entries()) {
+      const message = messages[index]
+      if (message === null) gone.push(item.id)
+      if (!message) continue
+      lines.push({
+        id: item.id,
+        text: message.subject!,
+        at: item.createdAt,
+        unread: item.readAt === null,
+        settled: message.settled,
+      })
+    }
   }
   if (gone.length) {
     await Notification.query(trx ? { client: trx } : undefined)
@@ -296,6 +301,33 @@ export async function lockSettings(userId: number, trx: TransactionClientContrac
 }
 
 /* --------------------------------------------------------------- going away */
+
+/**
+ * Part of deleting a candidate's account, before the records go. Their own
+ * items go with the account; these are the ones of the companies about them.
+ * They would show nothing any more, but count.
+ */
+export async function forgetItemsAbout(candidateId: number, trx: TransactionClientContract) {
+  await trx.rawQuery(
+    `WITH mine AS (SELECT id, job_id FROM applications WHERE candidate_id = :candidateId),
+          asked AS (SELECT id, company_id FROM contact_requests WHERE candidate_id = :candidateId)
+     DELETE FROM notifications
+     WHERE company_id IN (
+         SELECT jobs.company_id FROM mine JOIN jobs ON jobs.id = mine.job_id
+         UNION SELECT company_id FROM asked
+       ) AND (
+         (data->>'applicationId')::int IN (SELECT id FROM mine)
+         OR (data->>'offerId')::int IN
+           (SELECT offers.id FROM offers JOIN mine ON mine.id = offers.application_id)
+         OR (data->>'talkId')::int IN
+           (SELECT talks.id FROM talks JOIN mine ON mine.id = talks.application_id)
+         OR (data->>'referralId')::int IN
+           (SELECT referrals.id FROM referrals JOIN mine ON mine.id = referrals.application_id)
+         OR (mail = 'contact_accepted' AND (data->>'requestId')::int IN (SELECT id FROM asked))
+       )`,
+    { candidateId }
+  )
+}
 
 export async function deleteOldItems(now = DateTime.now()): Promise<number> {
   const [deleted] = await Notification.query()

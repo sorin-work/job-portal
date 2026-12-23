@@ -71,7 +71,10 @@ export default class NotificationSummary extends QueuedMail {
     const stopUrl = stopMailUrl(this.user.id, 'summary')
     const data = {
       name: this.user.fullName,
-      entries: this.entries.slice(0, MOST),
+      entries: this.entries.slice(0, MOST).map(({ text, url, times }) => ({
+        url,
+        text: times > 1 ? `${text} (${times} times)` : text,
+      })),
       more: this.entries.length > MOST,
       allUrl: absoluteUrl('/notifications'),
       settingsUrl: absoluteUrl('/notifications/settings'),

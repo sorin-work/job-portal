@@ -126,6 +126,8 @@ export abstract class QueuedMail extends BaseMail {
   settled = false
 
   #written = false
+  #inTransaction = false
+  #leadsTo: string | null = null
 
   /** Ids, not copies. A secret goes through `seal()`. */
   abstract toQueue(): object
@@ -140,6 +142,7 @@ export abstract class QueuedMail extends BaseMail {
    * it is composed. Only ids may be in it, because it is stored.
    */
   get path(): string | null {
+    if (this.#written) return this.#leadsTo
     const data = this.message.contentViews.html?.data
     const url: unknown = data?.url ?? data?.action?.url
     const site = appUrl()
@@ -154,7 +157,7 @@ export abstract class QueuedMail extends BaseMail {
       .map((entry) => (typeof entry === 'string' ? entry : entry.address))
   }
 
-  /** The first is in the address line and the others are not to be seen, as in every mail to a team. */
+  /** Only the first is in the address line, as in every email to a team. */
   set addressees(emails: string[]) {
     const { nodeMailerMessage } = this.message
     nodeMailerMessage.to = emails.slice(0, 1)
@@ -169,8 +172,9 @@ export abstract class QueuedMail extends BaseMail {
 
   async build() {
     if (this.#written) return
-    this.#written = true
     await this.compose()
+    this.#leadsTo = this.path
+    this.#written = true
     await this.message.computeContents()
     this.message.contentViews = {}
     await this.#addChoice()
@@ -188,7 +192,8 @@ export abstract class QueuedMail extends BaseMail {
     const kind = kindOf(this.queueName)
     if (!kind) return
     const [email, ...others] = this.addressees
-    const user = email && !others.length ? await User.findBy('email', email) : null
+    const isPersonal = email && !others.length && !this.#inTransaction
+    const user = isPersonal ? await User.findBy('email', email) : null
     const lines = [
       { text: 'Choose what you get by email', url: absoluteUrl('/notifications/settings') },
     ]
@@ -201,7 +206,12 @@ export abstract class QueuedMail extends BaseMail {
   }
 
   async sendLater<T extends MailTransportContract>(mailer: Mailer<T>, config?: any) {
-    if (mailer instanceof FakeMailer) return super.sendLater(mailer)
+    if (mailer instanceof FakeMailer) {
+      // Written here and now, perhaps while a transaction waits for it. Looking
+      // somebody up would take a second connection, and those can run out.
+      this.#inTransaction = true
+      return super.sendLater(mailer)
+    }
     const { client, ...unknown } = (config ?? {}) as { client?: TransactionClientContract }
     if (Object.keys(unknown).length) throw new Error('sendLater() only takes { client }')
     await mailJob.add(
@@ -233,11 +243,10 @@ function addFooter(
 
 /**
  * The email as it would be written now, or null when there is nothing to say
- * any more. The bell and the daily summary make their lines from it, too.
+ * any more. The bell and the daily summary make their lines from it, too. Throws
+ * for a name that only a newer version knows, so that nothing of it is lost.
  */
 export async function remake(name: MailName, data: object): Promise<QueuedMail | null> {
-  // A name of a version that was rolled back.
-  if (!Object.hasOwn(MAILS, name)) return null
   const { default: Mail } = await MAILS[name]()
   const message = await Mail.fromQueue(data)
   await message?.compose()

@@ -23,7 +23,7 @@ function Choice(props: { kind: NotificationKind; way: Way; onChange: (way: Way) 
   const { label, about } = NOTIFICATION_KINDS[kind]
   return (
     <fieldset className="py-4">
-      <legend className="float-left text-sm font-medium text-slate-900">{label}</legend>
+      <legend className="float-left text-sm font-semibold text-slate-900">{label}</legend>
       <p id={`${kind}-about`} className="clear-left text-sm text-slate-600">
         {about}
       </p>
@@ -47,6 +47,7 @@ function Choice(props: { kind: NotificationKind; way: Way; onChange: (way: Way) 
 }
 
 export default function NotificationSettings({ choices, email, company }: Props) {
+  const applies = choices.some(({ kind }) => NOTIFICATION_KINDS[kind].side === 'candidate')
   const form = useForm<{ choices: Partial<Record<NotificationKind, Way>> }>({
     choices: Object.fromEntries(choices.map(({ kind, way }) => [kind, way])),
   })
@@ -69,9 +70,9 @@ export default function NotificationSettings({ choices, email, company }: Props)
       <h1 className="mb-4 text-2xl font-semibold">What you get by email</h1>
       <Card>
         <p className="text-sm text-slate-700">
-          Emails go to {email}. Everything is at the bell on this site, whatever you choose. The
-          daily summary comes once a day, after {SUMMARY_TIME} in your time zone, with what you have
-          not read by then. If there is nothing, there is no email.
+          Emails go to {email}. What is on this page is at the bell on this site, whatever you
+          choose. The daily summary comes once a day, after {SUMMARY_TIME} in your time zone, with
+          what you have not read by then. If there is nothing, there is no email.
         </p>
         <form onSubmit={submit}>
           <div className="divide-y divide-slate-100">
@@ -87,9 +88,18 @@ export default function NotificationSettings({ choices, email, company }: Props)
           <Button disabled={form.processing}>Save</Button>
         </form>
         <p className="mt-6 text-sm text-slate-600">
-          Emails about your account, about money and about what stops working always come. So does
-          what you asked for, such as the receipt of an application
-          {company ? '' : '; job alerts are set on their own page'}.
+          {applies ? (
+            <>
+              Emails about your account and about money always come, and so does the receipt of an
+              application.{' '}
+              <Link href="/alerts" className="text-brand-700 underline">
+                Job alerts
+              </Link>{' '}
+              have a page of their own.
+            </>
+          ) : (
+            'Emails about your account, about money, about what stops working and about what a moderator decided always come.'
+          )}
         </p>
       </Card>
       {company?.isHouse ? (
