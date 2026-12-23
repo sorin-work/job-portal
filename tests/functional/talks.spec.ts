@@ -7,6 +7,7 @@ import type { BaseMail } from '@adonisjs/mail'
 import mail from '@adonisjs/mail/services/main'
 import type { ApiClient } from '@japa/api-client'
 import AuditLog from '#models/audit_log'
+import CandidatePreference from '#models/candidate_preference'
 import type Company from '#models/company'
 import Talk from '#models/talk'
 import type User from '#models/user'
@@ -469,6 +470,21 @@ test.group('Talks: picking, moving, cancelling', (group) => {
     const page = await candidatePage(client, talk.id, candidate)
     assert.equal(page.state, 'booked')
     assert.equal(page.place.text, LINK)
+    assert.equal(page.timeZone, 'America/New_York')
+  })
+
+  test('the times start in the zone of the profile, and the team sees only a shared one', async ({
+    client,
+    assert,
+  }) => {
+    const from = await team()
+    const { talk, candidate, application } = await offered(from)
+    assert.isNull((await candidatePage(client, talk.id, candidate)).timeZone)
+    await CandidatePreference.create({ userId: candidate.id, timeZone: 'Asia/Tokyo' })
+    assert.equal((await candidatePage(client, talk.id, candidate)).timeZone, 'Asia/Tokyo')
+    const page = await teamPage(client, application.id, from.owner)
+    assert.isNull(page.applicantZone)
+    assert.notInclude(JSON.stringify(page), 'Tokyo')
   })
 
   test('booking does not move the application', async ({ assert }) => {

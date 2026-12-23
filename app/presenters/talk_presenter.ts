@@ -59,7 +59,8 @@ export async function talkForCandidate(talk: Talk) {
     times: times.map(span),
     asked: talk.askedAt !== null,
     note: talk.candidateNote,
-    timeZone: preference?.timeZone ?? talk.candidateZone,
+    // The one chosen for this talk is also the one in the emails.
+    timeZone: talk.candidateZone ?? preference?.timeZone ?? null,
   }
 }
 
@@ -144,7 +145,7 @@ async function teamTalk(talk: Talk) {
     message: talk.message,
     people: talk.people.map(({ id, fullName }) => ({ id, name: fullName })),
     booked: talk.booked && span(talk.booked),
-    asked: talk.askedAt !== null,
+    asked: talk.status === 'open' && talk.askedAt !== null,
     note: talk.candidateNote,
     times: talk.slots.map((slot) => ({
       ...span(slot),

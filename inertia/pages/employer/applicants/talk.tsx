@@ -432,7 +432,7 @@ export default function ApplicantTalk(props: Props) {
               name={application.name}
               applicantZone={props.applicantZone}
             />
-            <ChangeDetails talk={talk!} people={props.people} />
+            <ChangeDetails key={`details-${talk!.id}`} talk={talk!} people={props.people} />
           </>
         ) : null}
         {!current && active ? <OfferForm {...props} /> : null}
