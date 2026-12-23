@@ -18,7 +18,9 @@ import InterviewScorecard from '#models/interview_scorecard'
 import InterviewGuide from '#models/interview_guide'
 import JobAlert from '#models/job_alert'
 import Project from '#models/project'
+import ProjectDocument from '#models/project_document'
 import ProjectPerson from '#models/project_person'
+import ProjectStep from '#models/project_step'
 import LookAgainRequest from '#models/look_again_request'
 import Offer from '#models/offer'
 import UserToken from '#models/user_token'
@@ -77,6 +79,9 @@ import ReferralConfirmNotification from '#mails/referral_confirm_notification'
 import ProjectNewsNotification from '#mails/project_news_notification'
 import ProjectOfferNotification from '#mails/project_offer_notification'
 import ProjectTeamNotification from '#mails/project_team_notification'
+import StartDocumentsNotification from '#mails/start_documents_notification'
+import StartNewsNotification from '#mails/start_news_notification'
+import StartReminderNotification from '#mails/start_reminder_notification'
 import VerifyEmailNotification from '#mails/verify_email_notification'
 import { CONTACT_LIMITS } from '#domain/contact_requests'
 import { isAtBell } from '#domain/mail_kinds'
@@ -511,6 +516,45 @@ test.group('Background jobs: emails', (group) => {
       unanswered: 0,
     })
     const offer = { person, user: candidate, project, company }
+    /** One with a list before the start: a text to read, and a document that waits. */
+    const listed = await Project.create({
+      companyId: company.id,
+      title: "Secret harbour & O'Neill",
+      description: 'Move the secret harbour.',
+      places: 2,
+      startsOn: '2099-03-01',
+      endsOn: null,
+      skills: [],
+      revision: 1,
+    })
+    const placed = await ProjectPerson.create({
+      projectId: listed.id,
+      candidateId: candidate.id,
+      status: 'placed',
+      offers: 1,
+      unanswered: 0,
+    })
+    const [, handedIn] = await ProjectStep.createMany(
+      (['read', 'document'] as const).map((kind, index) => ({
+        projectId: listed.id,
+        kind,
+        title: 'Secret step',
+        body: 'Secret text',
+        position: index + 1,
+        revision: 1,
+        validFrom: 1,
+        askedAt: DateTime.now(),
+      }))
+    )
+    await ProjectDocument.create({
+      stepId: handedIn.id,
+      personId: placed.id,
+      status: 'waiting',
+      name: 'secret.pdf',
+      type: 'pdf',
+      size: 1000,
+      fileKey: `project-documents/${randomUUID()}.pdf`,
+    })
     const offerData = {
       applicationId: application.id,
       role: job.title,
@@ -734,6 +778,9 @@ test.group('Background jobs: emails', (group) => {
       new ProjectNewsNotification({ ...offer, news: 'new_dates' }),
       new ProjectOfferNotification(offer),
       new ProjectTeamNotification(everyone, project, 'place_open'),
+      new StartDocumentsNotification(everyone, listed),
+      (await StartNewsNotification.about(placed.id, null))!,
+      (await StartReminderNotification.about(candidate.id))!,
       new VerifyEmailNotification(candidate),
       new WebhookOffNotification([owner.email], webhook),
     ]

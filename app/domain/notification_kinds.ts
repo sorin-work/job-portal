@@ -52,7 +52,8 @@ export const NOTIFICATION_KINDS = {
   },
   places: {
     label: 'Places in projects',
-    about: 'A place for you, new dates, and the end of a place.',
+    about:
+      'A place for you, new dates, what is left to do before you start, and the end of a place.',
     side: 'candidate',
     canWait: true,
   },

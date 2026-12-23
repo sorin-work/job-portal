@@ -6,6 +6,7 @@ import { formatAmount } from '#domain/offer'
 import { parsePage } from '#domain/paging'
 import { addDays } from '#domain/weeks'
 import { engagementForCompany, serializeSheet, weeksPage } from '#presenters/work_presenter'
+import { openBeforeStart } from '#presenters/project_start_presenter'
 import { audit } from '#services/audit'
 import {
   WorkRefused,
@@ -133,6 +134,7 @@ export default class EngagementsController {
       initial,
       from: before ? ('engagement' as const) : offer ? ('offer' as const) : null,
       offer: offer && { kind: offer.kind, byHour },
+      openBefore: membership.may('projects.manage') ? await openBeforeStart(application.id) : [],
     })
   }
 

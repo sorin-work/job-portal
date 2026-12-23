@@ -1,0 +1,18 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  <p>Before you start, there is still something for you to do:</p>
+  <ul>
+    @each(one in projects)
+      <li>
+        <a href="{{ one.url }}" style="color:#1f5fbf;">{{ one.project }}</a>
+        at
+        {{ one.company }}, first day
+        {{ one.startsOn }}:
+        {{ one.open }}
+      </li>
+    @end
+  </ul>
+  <p>
+    You get this once a week at most. If something on a list does not make sense for you, please talk to the company.
+  </p>
+@end

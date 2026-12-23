@@ -5,6 +5,7 @@ import type Company from '#models/company'
 import { parsePage } from '#domain/paging'
 import { projectProblems, projectSkills } from '#domain/projects'
 import { serializeProject, serializeProjects } from '#presenters/project_presenter'
+import { startSummary } from '#presenters/project_start_presenter'
 import { audit } from '#services/audit'
 import { ProjectRefused, closeProject } from '#services/project_places'
 import {
@@ -54,7 +55,10 @@ export default class ProjectsController {
 
   async show({ inertia, params, company }: HttpContext) {
     const project = await findProject(company.id, params.id)
-    return inertia.render('employer/projects/show', await serializeProject(project))
+    return inertia.render('employer/projects/show', {
+      ...(await serializeProject(project)),
+      start: await startSummary(project),
+    })
   }
 
   async edit({ inertia, params, company }: HttpContext) {

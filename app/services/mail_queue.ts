@@ -61,6 +61,9 @@ export type MailName =
   | 'project_offer'
   | 'project_team'
   | 'referral_confirm'
+  | 'start_documents'
+  | 'start_news'
+  | 'start_reminder'
   | 'talk_booked'
   | 'talk_cancelled'
   | 'talk_invitation'
@@ -105,6 +108,9 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   project_offer: () => import('#mails/project_offer_notification'),
   project_team: () => import('#mails/project_team_notification'),
   referral_confirm: () => import('#mails/referral_confirm_notification'),
+  start_documents: () => import('#mails/start_documents_notification'),
+  start_news: () => import('#mails/start_news_notification'),
+  start_reminder: () => import('#mails/start_reminder_notification'),
   talk_booked: () => import('#mails/talk_booked_notification'),
   talk_cancelled: () => import('#mails/talk_cancelled_notification'),
   talk_invitation: () => import('#mails/talk_invitation_notification'),

@@ -46,7 +46,9 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * them. Webhooks of the companies are told, so that copies fetched through the
  * API can be deleted there.
  * An offer they accepted stays with the company, with their name in it, because
- * it is an agreement between the two; all other offers are deleted.
+ * it is an agreement between the two; all other offers are deleted. Texts they
+ * signed for a project stay for the same reason, and what else they did or handed
+ * in for one goes, see forgetStartOf.
  * What becomes of referrals, on both sides, is at `forgetReferralsOf`.
  * Hours a company approved are kept without name or notes, all other weeks go;
  * see forgetContractor.

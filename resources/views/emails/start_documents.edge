@@ -1,0 +1,10 @@
+@component('components/email_layout')
+  <p>Hello,</p>
+  <p>
+    Somebody has handed in a document for the project
+    <strong>{{ project }}</strong>
+    and waits for you to look at it.
+  </p>
+  <p>You get this email once, and again when everything is checked and something new comes in.</p>
+  <p><a href="{{ url }}?show=waiting" style="color:#1f5fbf;">See who waits for you</a></p>
+@end
