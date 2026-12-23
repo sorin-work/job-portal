@@ -415,7 +415,11 @@ test.group('Mail about the house company', (group) => {
     await saveHouseMail(second, [])
     // No box ticked arrives as no field at all.
     await client.put('/admin/house/mail').withCsrfToken().loginAs(admin).redirects(0)
-    assert.lengthOf(await db.from('house_mail_mutes').where('user_id', admin.id), 4)
+    const muted = await db.from('house_mail_mutes').where('user_id', admin.id).select('topic')
+    assert.sameMembers(
+      muted.map((row) => row.topic),
+      ['applications', 'interviews', 'contacts', 'work', 'adverts']
+    )
     assert.sameMembers(await mailAddressesOf(house.id, 'applications'), [admin.email, second.email])
 
     // One colleague who reads it is enough. Moderators write to owners only.

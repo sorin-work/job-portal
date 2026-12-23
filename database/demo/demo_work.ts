@@ -28,7 +28,7 @@ const WEEKS: Array<Array<[number, string]>> = [
   ],
   [
     [480, 'Draft: reports'],
-    [435, 'Draft: reports, screenshots'],
+    [435, 'Draft: reports, pictures'],
   ],
   [
     [465, 'Review with Ravi, corrections'],

@@ -64,7 +64,7 @@ function DayFields(props: {
         return (
           <li key={row.day} className="py-3">
             <div className="flex flex-wrap items-center gap-3">
-              <span className={'w-40 text-sm ' + (isFuture ? 'text-slate-400' : 'text-slate-700')}>
+              <span className={'w-48 text-sm ' + (isFuture ? 'text-slate-400' : 'text-slate-700')}>
                 {label}
               </span>
               <TextInput
