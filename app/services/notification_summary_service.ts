@@ -11,7 +11,7 @@ import { lockSettings } from '#services/notification_service'
  * The daily summary: one email in the morning with what arrived since the last
  * one and is still unread. Called by the scheduler on every round.
  */
-export async function sendDueSummaries(now = DateTime.now()): Promise<number> {
+export async function sendDueSummaries(now: DateTime = DateTime.now()): Promise<number> {
   const { rows } = await db.rawQuery(
     `SELECT item.user_id, min(item.created_at) AS oldest,
             coalesce(settings.time_zone, preferences.time_zone, 'UTC') AS zone
