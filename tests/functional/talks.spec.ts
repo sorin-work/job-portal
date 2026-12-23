@@ -67,7 +67,14 @@ async function offered(from: Team, times = [hour(3), hour(4)], people: User[] = 
 const pick = (talk: Talk, slotId: number, insteadOf: number | null = null) =>
   pickTime(talk.id, { slotId, insteadOf, zone: 'America/New_York' })
 
-const latest = async (applicationId: number) => (await talksOf(applicationId))[0]
+const latest = async (applicationId: number) => {
+  const [talk] = await talksOf(applicationId)
+  return talk
+}
+const latestValue = async <Key extends keyof Talk>(applicationId: number, key: Key) => {
+  const talk = await latest(applicationId)
+  return talk[key]
+}
 
 /** What an email says, with its calendar file unfolded. */
 async function opened(message: BaseMail) {
@@ -91,13 +98,16 @@ async function opened(message: BaseMail) {
 function inbox() {
   mail.restore()
   const { mails } = mail.fake()
-  return {
-    async all() {
-      const messages = await Promise.all(mails.queued().map(opened))
-      mails.clear()
-      return messages
-    },
+  const all = async () => {
+    const messages = await Promise.all(mails.queued().map(opened))
+    mails.clear()
+    return messages
   }
+  const files = async () => {
+    const messages = await all()
+    return messages.filter(({ file }) => file)
+  }
+  return { all, files }
 }
 
 type CandidatePage = {
@@ -117,6 +127,14 @@ async function candidatePage(client: ApiClient, talkId: number, user: User) {
   const page = await client.get(`/talks/${talkId}`).withInertia().loginAs(user)
   page.assertStatus(200)
   return (page.inertiaProps as unknown as CandidatePage).talk
+}
+const timesFor = async (client: ApiClient, talkId: number, user: User) => {
+  const { times } = await candidatePage(client, talkId, user)
+  return times
+}
+const zoneFor = async (client: ApiClient, talkId: number, user: User) => {
+  const { timeZone } = await candidatePage(client, talkId, user)
+  return timeZone
 }
 
 type TeamPage = {
@@ -199,7 +217,8 @@ test.group('Talks: offering times', (group) => {
     const page = await candidatePage(client, talk.id, candidate)
     assert.lengthOf(page.times, 2)
     assert.isNull(page.place.text)
-    assert.lengthOf((await teamPage(client, application.id, colleague)).talk!.times, 2)
+    const seen = await teamPage(client, application.id, colleague)
+    assert.lengthOf(seen.talk!.times, 2)
     for (const [url, user] of [
       ['/applications', candidate],
       [`/applications/${application.id}`, candidate],
@@ -479,9 +498,9 @@ test.group('Talks: picking, moving, cancelling', (group) => {
   }) => {
     const from = await team()
     const { talk, candidate, application } = await offered(from)
-    assert.isNull((await candidatePage(client, talk.id, candidate)).timeZone)
+    assert.isNull(await zoneFor(client, talk.id, candidate))
     await CandidatePreference.create({ userId: candidate.id, timeZone: 'Asia/Tokyo' })
-    assert.equal((await candidatePage(client, talk.id, candidate)).timeZone, 'Asia/Tokyo')
+    assert.equal(await zoneFor(client, talk.id, candidate), 'Asia/Tokyo')
     const page = await teamPage(client, application.id, from.owner)
     assert.isNull(page.applicantZone)
     assert.notInclude(JSON.stringify(page), 'Tokyo')
@@ -531,7 +550,7 @@ test.group('Talks: picking, moving, cancelling', (group) => {
     assert.equal(await pick(other.talk, other.slots[0]), 'booked')
     // And back is not possible now.
     await assert.rejects(() => pick(talk, slots[0], slots[1]), /not available any more/)
-    assert.equal((await latest(application.id)).slotId, slots[1])
+    assert.equal(await latestValue(application.id, 'slotId'), slots[1])
   })
 
   test('a time that is taken disappears for others, without a word', async ({ client, assert }) => {
@@ -562,7 +581,7 @@ test.group('Talks: picking, moving, cancelling', (group) => {
     assert.notInclude(JSON.stringify(own), first.candidate.fullName)
 
     await cancelTalk(first.talk.id, 'candidate')
-    assert.lengthOf((await candidatePage(client, second.talk.id, second.candidate)).times, 3)
+    assert.lengthOf(await timesFor(client, second.talk.id, second.candidate), 3)
   })
 
   test('the team gives a time up and offers others', async ({ client, assert }) => {
@@ -578,7 +597,7 @@ test.group('Talks: picking, moving, cancelling', (group) => {
     await pick(talk, slots[0])
     // Their page still showed the talk as open.
     await more()
-    assert.equal((await latest(application.id)).slotId, slots[0])
+    assert.equal(await latestValue(application.id, 'slotId'), slots[0])
 
     const post = inbox()
     await more(slots[0])
@@ -674,7 +693,8 @@ test.group('Talks: picking, moving, cancelling', (group) => {
     const [more] = await post.all()
     assert.equal(more.to, candidate.email)
     assert.include(more.subject, 'More times')
-    assert.isFalse((await teamPage(client, application.id, from.owner)).talk!.asked)
+    const again = await teamPage(client, application.id, from.owner)
+    assert.isFalse(again.talk!.asked)
   })
 
   test('a withdrawn time cannot be picked, a picked one not withdrawn', async ({ assert }) => {
@@ -684,7 +704,7 @@ test.group('Talks: picking, moving, cancelling', (group) => {
     await assert.rejects(() => pick(talk, slots[0]), /not available any more/)
     await pick(talk, slots[1])
     await assert.rejects(() => withdrawTime(talk.id, slots[1]), /has picked this time/)
-    assert.lengthOf((await latest(application.id)).slots, 1)
+    assert.lengthOf(await latestValue(application.id, 'slots'), 1)
     // Not even past the service.
     await assert.rejects(
       () => db.transaction((trx) => trx.from('talk_slots').where('id', slots[1]).delete()),
@@ -706,7 +726,7 @@ test.group('Talks: picking, moving, cancelling', (group) => {
         .from('talk_slots')
         .where('id', slots[0])
         .update({ starts_at: at.toJSDate(), ends_at: at.plus({ hours: 1 }).toJSDate() })
-      assert.lengthOf((await candidatePage(client, talk.id, candidate)).times, 1)
+      assert.lengthOf(await timesFor(client, talk.id, candidate), 1)
       await assert.rejects(() => pick(talk, slots[0]), /not available any more/)
     }
   })
@@ -730,11 +750,8 @@ test.group('Talks: picking, moving, cancelling', (group) => {
     const page = await candidatePage(client, talk.id, candidate)
     assert.isFalse(page.canPick || page.canCancel)
     await moveApplication(application, 'rejected', from.owner, from.company)
-    assert.equal((await latest(application.id)).status, 'booked')
-    assert.lengthOf(
-      (await post.all()).filter(({ file }) => file),
-      0
-    )
+    assert.equal(await latestValue(application.id, 'status'), 'booked')
+    assert.lengthOf(await post.files(), 0)
   })
 
   test('another link or other people reach everybody it concerns', async ({ assert }) => {
@@ -788,7 +805,7 @@ test.group('Talks: when other things change', (group) => {
     for (const { application } of [booked, open]) {
       await moveApplication(application, 'rejected', from.owner, from.company)
     }
-    const files = (await post.all()).filter(({ file }) => file)
+    const files = await post.files()
     assert.sameMembers(
       files.map(({ to }) => to),
       [booked.candidate.email, from.owner.email]
@@ -829,7 +846,7 @@ test.group('Talks: when other things change', (group) => {
     const { talk, slots, candidate, application } = await offered(from)
     for (const stage of ['interview', 'offer'] as const) {
       await moveApplication(application, stage, from.owner, from.company)
-      assert.lengthOf((await candidatePage(client, talk.id, candidate)).times, 2)
+      assert.lengthOf(await timesFor(client, talk.id, candidate), 2)
     }
     await pick(talk, slots[0])
     await moveApplication(application, 'hired', from.owner, from.company)
@@ -839,7 +856,7 @@ test.group('Talks: when other things change', (group) => {
     assert.isTrue(page.canCancel)
     await assert.rejects(() => pick(talk, slots[1], slots[0]), /closed/)
     await db.transaction((trx) => closeTalk(application.id, 'hired', trx))
-    assert.equal((await latest(application.id)).status, 'booked')
+    assert.equal(await latestValue(application.id, 'status'), 'booked')
   })
 
   test('a hidden advert or a suspended company puts it on hold', async ({ client, assert }) => {
@@ -870,7 +887,7 @@ test.group('Talks: when other things change', (group) => {
       await from.company.merge({ suspendedAt: null }).save()
     }
     assert.lengthOf(await post.all(), 0)
-    assert.lengthOf((await candidatePage(client, open.talk.id, open.candidate)).times, 2)
+    assert.lengthOf(await timesFor(client, open.talk.id, open.candidate), 2)
     assert.equal(await remindOfTalks(), 1)
   })
 
@@ -878,7 +895,7 @@ test.group('Talks: when other things change', (group) => {
     const from = await team()
     const { talk, slots, candidate } = await offered(from)
     await from.job.merge({ status: 'closed', closedAt: DateTime.now() }).save()
-    assert.lengthOf((await candidatePage(client, talk.id, candidate)).times, 2)
+    assert.lengthOf(await timesFor(client, talk.id, candidate), 2)
     await pick(talk, slots[0])
   })
 
@@ -916,14 +933,14 @@ test.group('Talks: when other things change', (group) => {
     assert.equal(his.value('METHOD'), 'CANCEL')
 
     // Times nobody would keep are not shown, until somebody else takes over.
-    assert.lengthOf((await candidatePage(client, open.talk.id, open.candidate)).times, 0)
+    assert.lengthOf(await timesFor(client, open.talk.id, open.candidate), 0)
     await assert.rejects(() => pick(open.talk, open.slots[0]), /not available any more/)
     await assert.rejects(
       () => offerTimes(open.talk.id, { times: [hour(9)], zone: 'UTC', insteadOf: null }),
       /Choose first who takes part/
     )
     await updateTalk(open.talk.id, { ...DETAILS, people: [from.owner.id] })
-    assert.lengthOf((await candidatePage(client, open.talk.id, open.candidate)).times, 1)
+    assert.lengthOf(await timesFor(client, open.talk.id, open.candidate), 1)
     assert.equal(await releaseAbsentPeople(), 0)
   })
 
@@ -938,7 +955,7 @@ test.group('Talks: when other things change', (group) => {
       await pick(talk, slots[0])
       if (way === 'deletes') await deleteAccount(colleague)
       else await send(client, 'post', '/employer/company/leave', colleague)
-      assert.equal((await latest(application.id)).cancelledBy, 'left', way)
+      assert.equal(await latestValue(application.id, 'cancelledBy'), 'left', way)
     }
   })
 
