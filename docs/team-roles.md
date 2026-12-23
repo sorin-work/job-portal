@@ -2,12 +2,12 @@
 
 Everybody in a company has one of four roles. Owners give them under **Company**.
 
-| Role           | Sees                                                               | Does                                                                                          |
-| -------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Owner          | Everything                                                         | Everything: also the team, the company profile, sending offers, paying, AI models and the API |
-| Recruiter      | All adverts, applicants, projects, contractors and invoices        | What members could do before there were roles                                                 |
-| Hiring manager | The adverts given to them with everybody who applied, nothing else | Edits, publishes and closes them, decides about applicants, drafts offers, approves hours     |
-| Interviewer    | The applicants given to them, on a page of their own               | Notes and a rating of their own                                                               |
+| Role           | Sees                                                               | Does                                                                                                              |
+| -------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Owner          | Everything                                                         | Everything: also the team, the company profile, sending offers, paying, the plan, AI models, the API and channels |
+| Recruiter      | All adverts, applicants, projects, contractors and invoices        | What members could do before there were roles                                                                     |
+| Hiring manager | The adverts given to them with everybody who applied, nothing else | Edits, publishes and closes them, decides about applicants, drafts offers, approves hours                         |
+| Interviewer    | The applicants given to them, on a page of their own               | Notes, a rating and a [form](interview-kits.md) of their own                                                      |
 
 Members from before became recruiters, and nothing changed for them. An
 invitation carries the role. Admins are owners of the house company without a
@@ -75,16 +75,17 @@ It is a page of its own and not the big one with parts left out, so that a part
 added there does not appear here by itself.
 
 - **Shown:** name, headline, stage, cover letter, profile, CV, start date, hours,
-  time zone, their own talk with time, place and people, and their own notes and
-  rating.
+  time zone, their own talk with time, place and people, and their own notes,
+  rating and form about the talk.
 - **The CV is shown** because without it there is little to talk about.
 - **Email and phone are not**, because the talk is arranged here and everybody
   gets the place from here. They mostly stand in the CV too, so this is about
   what is needed and is no protection.
 - **Not shown:** minimum pay, answers to the questions of the advert (companies ask
   about pay there), offers, scores, interviews, recordings, exercises, the
-  referral, and the notes and ratings of others, so that everybody makes up their
-  own mind.
+  referral, requests to look again, reasons of a rejection, and the notes, ratings and
+  forms of others, so that everybody makes up their own mind. The page of their form does
+  not say either that the model has scores.
 
 ## Giving and taking
 
@@ -141,3 +142,8 @@ migration back makes recruiters members again and **removes hiring managers and
 interviewers from their companies**: the version before would show them everything.
 
 There are no settings in the environment.
+
+## Left out
+
+- A role with rights of a company's own choice.
+- Somebody besides owners who may send offers.

@@ -36,18 +36,19 @@ a payment provider, see [payments.md](payments.md).
 
 ## Public
 
-| Method | Path                         | What                                                                                               |
-| ------ | ---------------------------- | -------------------------------------------------------------------------------------------------- |
-| GET    | `/`                          | Landing page                                                                                       |
-| GET    | `/jobs`                      | Search; filters in the query string                                                                |
-| GET    | `/jobs/:id-:slug`            | Advert; a wrong slug redirects (301)                                                               |
-| GET    | `/companies/:slug`           | Company and its open adverts                                                                       |
-| GET    | `/invitations/:token`        | Accept an invitation to a company                                                                  |
-| GET    | `/alerts/unsubscribe/:token` | Confirm stopping an alert (POST stops)                                                             |
-| GET    | `/jobs/:ref/r/:code`         | A referral link, see [referrals.md](referrals.md#routes-tables-and-tests); redirects to the advert |
-| POST   | `/jobs/:ref/referral/forget` | Forget the opened referral link                                                                    |
-| GET    | `/embed/:id-:slug`           | A company's open adverts for a frame on its own site, `?theme=dark`; no session or cookie          |
-| GET    | `/jobs/:ref/apply/from-site` | "Apply now" after coming from the company's site; redirects to the form                            |
+| Method | Path                              | What                                                                                               |
+| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------- |
+| GET    | `/`                               | Landing page                                                                                       |
+| GET    | `/jobs`                           | Search; filters in the query string                                                                |
+| GET    | `/jobs/:id-:slug`                 | Advert; a wrong slug redirects (301)                                                               |
+| GET    | `/companies/:slug`                | Company and its open adverts                                                                       |
+| GET    | `/invitations/:token`             | Accept an invitation to a company                                                                  |
+| GET    | `/alerts/unsubscribe/:token`      | Confirm stopping an alert (POST stops)                                                             |
+| GET    | `/jobs/:ref/r/:code`              | A referral link, see [referrals.md](referrals.md#routes-tables-and-tests); redirects to the advert |
+| POST   | `/jobs/:ref/referral/forget`      | Forget the opened referral link                                                                    |
+| GET    | `/embed/:id-:slug`                | A company's open adverts for a frame on its own site, `?theme=dark`; no session or cookie          |
+| GET    | `/notifications/stop/:user/:kind` | From an email, signed: asks whether to stop a kind of news or the `summary` (POST stops)           |
+| GET    | `/jobs/:ref/apply/from-site`      | "Apply now" after coming from the company's site; redirects to the form                            |
 
 Search parameters: `q` (websearch syntax), `remote`, `type`, `seniority`
 (comma separated), `location`, `tag` (slug), `salary_min` with `currency`
@@ -83,6 +84,16 @@ For every account that is not an admin's, see [referrals.md](referrals.md):
 | GET    | `/referrals`          | Your referral links, how many applied, and the rewards     |
 | POST   | `/jobs/:ref/referral` | Make your link to an advert with a reward; confirmed email |
 
+For everybody who is signed in, see [notifications.md](notifications.md):
+
+| Method | Path                      | What                                                    |
+| ------ | ------------------------- | ------------------------------------------------------- |
+| GET    | `/notifications`          | What is new, `?before=` for older ones                  |
+| GET    | `/notifications/:id`      | Marks it as read and goes to what it is about           |
+| POST   | `/notifications/read`     | Marks everything up to `upTo` as read                   |
+| GET    | `/notifications/settings` | What one gets by email                                  |
+| PUT    | `/notifications/settings` | `choices` per kind (`now`, `daily`, `here`), `timeZone` |
+
 ## Candidates
 
 Need a candidate account. Applying also needs a confirmed email.
@@ -92,6 +103,7 @@ Need a candidate account. Applying also needs a confirmed email.
 | GET    | `/profile`                                     | Profile and CV                                                                                      |
 | PUT    | `/profile`                                     | Save the profile                                                                                    |
 | PUT    | `/profile/preferences`                         | Save availability and work preferences                                                              |
+| PUT    | `/profile/time`                                | `moreTime`: `none`, `half` or `double`, for every time, see [adjustments.md](adjustments.md)        |
 | PUT    | `/profile/meaning`                             | `agreed`: matched by meaning or not, see [semantic-matching.md](semantic-matching.md)               |
 | POST   | `/profile/cv`                                  | Upload a PDF (field `cv`, 5 MB)                                                                     |
 | DELETE | `/profile/cv`                                  | Remove the CV                                                                                       |
@@ -131,6 +143,7 @@ Need a candidate account. Applying also needs a confirmed email.
 | POST   | `/interviews/:id/answers`                      | Store an answer: `question` (its position), `body`, `signals`                                       |
 | POST   | `/interviews/:id/next`                         | JSON: get the next question, may take minutes                                                       |
 | POST   | `/interviews/:id/person`                       | "I would rather talk to a person"                                                                   |
+| POST   | `/interviews/:id/take-back`                    | The interview after all, until they started it or the team has answered                             |
 | GET    | `/interviews/:id/judgement`                    | How the interview was judged; 404 until it was shown or decided, see [look-again.md](look-again.md) |
 | POST   | `/interviews/:id/look-again`                   | Ask a person to look again: `reason`, once per interview                                            |
 | POST   | `/interviews/:id/recordings`                   | A spoken answer: form with `question`, `keep`, `audio`                                              |
@@ -143,7 +156,9 @@ Need a candidate account. Applying also needs a confirmed email.
 | POST   | `/practice-interview`                          | JSON: `field`, `topic`. Starts one; needs a confirmed address                                       |
 | POST   | `/practice-interview/answers`                  | JSON: `seal`, `answer`, `last`. Remarks and the next question; stores nothing of it                 |
 | GET    | `/skill-tests`                                 | Skill tests, see [skill-tests.md](skill-tests.md#routes)                                            |
+| POST   | `/skill-tests/attempts/:id/break`              | Starts a break; `/back` ends it                                                                     |
 | GET    | `/exercises/:id`                               | A coding exercise, see [coding-exercises.md](coding-exercises.md)                                   |
+| POST   | `/exercises/:id/break`                         | Starts a break, with the code so far; `/back` ends it                                               |
 | GET    | `/video-answers/:id`                           | Questions on video or in writing, and your answers                                                  |
 | POST   | `/video-answers/:id/agree`                     | `consent`, `terms`                                                                                  |
 | POST   | `/video-answers/:id/written`                   | An answer in writing: `question`, `body`                                                            |
@@ -179,8 +194,11 @@ The identity routes answer 404 while no provider is set; with
 
 ## Employers
 
-Need an employer account with a company. Every record is looked up through
-the member's company; another company's ids answer 404. Admins use the same
+Need an employer account with a company. Every route needs a right, listed in
+`app/domain/employer_routes.ts`: 403 when a role does not include it, 404 when the
+record is another company's or not given to them, see [team-roles.md](team-roles.md).
+"Owners" below are rights that only this role has. JSON requests get
+`{ "message": ... }`. Admins use the same
 pages for the board's own company and are sent to `/admin/house` without one;
 only that company's adverts take a `client`.
 
@@ -188,73 +206,79 @@ Applicants are listed newest first, or with `?sort=rating` or `?sort=match`.
 What an advert asks of its tags is sent as `requirements`, a list of `tag`,
 `required` and `minYears` (see [matching.md](matching.md)).
 
-| Method | Path                                                       | What                                                                        |
-| ------ | ---------------------------------------------------------- | --------------------------------------------------------------------------- |
-| GET    | `/employer`                                                | Dashboard                                                                   |
-| GET    | `/employer/jobs`                                           | Adverts, `?status=` to filter                                               |
-| GET    | `/employer/jobs/new`                                       | New advert form                                                             |
-| POST   | `/employer/jobs`                                           | Save a draft                                                                |
-| GET    | `/employer/jobs/:id/edit`                                  | Edit form                                                                   |
-| PUT    | `/employer/jobs/:id`                                       | Save changes                                                                |
-| POST   | `/employer/jobs/:id/publish`                               | Also `close` and `reopen`                                                   |
-| POST   | `/employer/jobs/:id/duplicate`                             | Copy as a draft                                                             |
-| DELETE | `/employer/jobs/:id`                                       | Delete a draft                                                              |
-| GET    | `/employer/jobs/:id/applicants`                            | `?stage=`, `?sort=`                                                         |
-| POST   | `/employer/jobs/draft`                                     | Draft from `notes` (JSON)                                                   |
-| POST   | `/employer/jobs/check`                                     | Remarks on `title`, `description`, `questions` (JSON)                       |
-| GET    | `/employer/jobs/:id/interview`                             | Its guide (PUT to save)                                                     |
-| GET    | `/employer/jobs/:id/interview/trial`                       | Trial run (POST: next step)                                                 |
-| GET    | `/employer/jobs/:id/exercise`                              | Its coding exercise (PUT to save), `/trial` to try it                       |
-| GET    | `/employer/jobs/:id/shortlist`                             | Applicants and talent pool, `?show=`                                        |
-| GET    | `/employer/jobs/:id/video-questions`                       | Two or three questions (PUT to save)                                        |
-| GET    | `/employer/applications/:id`                               | One application                                                             |
-| POST   | `/employer/applications/:id/status`                        | Move: `status`                                                              |
-| POST   | `/employer/applications/:id/notes`                         | Add a note: `body`                                                          |
-| DELETE | `/employer/applications/:id/notes/:note`                   | Delete your note                                                            |
-| POST   | `/employer/applications/:id/rating`                        | Your rating: `score` 1 to 5                                                 |
-| POST   | `/employer/applications/:id/interview`                     | Invite to the interview                                                     |
-| POST   | `/employer/applications/:id/scorecard`                     | Score it: `replaces`, below                                                 |
-| POST   | `/employer/applications/:id/exercise`                      | Send the coding exercise (GET: what was handed in)                          |
-| POST   | `/employer/applications/:id/video-questions`               | Ask them, or again when the time ran out                                    |
-| POST   | `/employer/applications/:id/general-interviews/:interview` | Score one that is attached                                                  |
-| GET    | `/employer/company`                                        | Profile and team                                                            |
-| PUT    | `/employer/company`                                        | Save the profile (owners)                                                   |
-| POST   | `/employer/company/invitations`                            | Invite: `email`, `role`                                                     |
-| DELETE | `/employer/company/invitations/:id`                        | Withdraw an invitation                                                      |
-| PUT    | `/employer/company/members/:id/role`                       | Change a role (owners)                                                      |
-| DELETE | `/employer/company/members/:id`                            | Remove a member (owners)                                                    |
-| POST   | `/employer/company/leave`                                  | Leave the company                                                           |
-| GET    | `/employer/activity`                                       | The company's audit log                                                     |
-| GET    | `/employer/usage`                                          | AI usage and budget (owners)                                                |
-| PUT    | `/employer/usage/connection`                               | The company's own model (DELETE, POST `/test`)                              |
-| GET    | `/employer/api`                                            | API tokens and webhooks (owners), see [public-api.md](public-api.md#routes) |
-| GET    | `/employer/hiring`                                         | Where hiring gets stuck, `?period=`, `?job=`                                |
-| GET    | `/employer/hiring.csv`                                     | The same numbers as CSV                                                     |
-| GET    | `/employer/embed`                                          | Code for the company's own site, a preview, and who came from there         |
-| POST   | `/employer/applications/:id/scorecard/release`             | Let the candidate read how the interview was judged                         |
-| POST   | `/employer/applications/:id/look-again`                    | Answer a request to look again: `answer`, `changed`, `read`                 |
-| GET    | `/employer/applications/:id/offer`                         | Write an offer (PUT to save the draft)                                      |
-| GET    | `/employer/offers/:id`                                     | Preview of a draft, or what was sent (DELETE: the draft)                    |
-| POST   | `/employer/offers/:id/send`                                | `hash` of the preview (owners)                                              |
-| POST   | `/employer/offers/:id/withdraw`                            | Take an open offer back (owners)                                            |
-| POST   | `/employer/offers/:id/call-off`                            | Note that an accepted one does not hold any more (owners)                   |
-| GET    | `/employer/offers/:id/print`                               | An accepted offer on paper, `/record` for the exact file                    |
-| GET    | `/employer/offer-templates`                                | Templates (POST, PUT and DELETE `/:id` for owners)                          |
-| GET    | `/employer/projects`                                       | Projects with several places (POST to create)                               |
-| GET    | `/employer/projects/:id`                                   | One project (PUT to save, DELETE while nobody was asked)                    |
-| POST   | `/employer/projects/:id/copy`                              | A copy without the people                                                   |
-| POST   | `/employer/projects/:id/close`                             | No more offers; `/reopen` takes it back                                     |
-| GET    | `/employer/projects/:id/people`                            | Whom to offer a place: `stage`, `show=everybody`                            |
-| GET    | `/employer/projects/:id/pool`                              | Nameless people from the talent pool                                        |
-| POST   | `/employer/projects/:id/offers`                            | JSON: `applications`, `contacts`, `answerBy`, `startsOn`, `moreThanOpen`    |
-| POST   | `/employer/projects/:id/next`                              | Offer to the next on the waiting list: `people`, `answerBy`, `startsOn`     |
-| POST   | `/employer/projects/:id/take-out`                          | `people`, `reason`                                                          |
-| POST   | `/employer/projects/:id/people/:personId/position`         | `position`, `reason`                                                        |
-| GET    | `/employer/jobs/:id/referral`                              | The referral reward of an advert                                            |
-| PUT    | `/employer/jobs/:id/referral`                              | Set it: `amount`, `currency`, `stayDays` (DELETE removes it)                |
-| GET    | `/employer/referrals`                                      | Rewards for people who were hired through a link                            |
-| POST   | `/employer/referrals/:id/answer`                           | `answer`: `stayed` or `left`                                                |
-| POST   | `/employer/referrals/:id/paid`                             | Mark a due reward as paid                                                   |
+| Method | Path                                                       | What                                                                                                       |
+| ------ | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| GET    | `/employer`                                                | Dashboard                                                                                                  |
+| GET    | `/employer/jobs`                                           | Adverts, `?status=` to filter                                                                              |
+| GET    | `/employer/jobs/new`                                       | New advert form                                                                                            |
+| POST   | `/employer/jobs`                                           | Save a draft                                                                                               |
+| GET    | `/employer/jobs/:id/edit`                                  | Edit form                                                                                                  |
+| PUT    | `/employer/jobs/:id`                                       | Save changes                                                                                               |
+| POST   | `/employer/jobs/:id/publish`                               | Also `close` and `reopen`                                                                                  |
+| POST   | `/employer/jobs/:id/duplicate`                             | Copy as a draft                                                                                            |
+| PUT    | `/employer/jobs/:id/hiring-managers`                       | `members` (ids of memberships): exactly these have the advert                                              |
+| DELETE | `/employer/jobs/:id`                                       | Delete a draft                                                                                             |
+| GET    | `/employer/jobs/:id/applicants`                            | `?stage=`, `?sort=`                                                                                        |
+| POST   | `/employer/jobs/draft`                                     | Draft from `notes` (JSON)                                                                                  |
+| POST   | `/employer/jobs/check`                                     | Remarks on `title`, `description`, `questions` (JSON)                                                      |
+| GET    | `/employer/jobs/:id/interview`                             | Its guide (PUT to save)                                                                                    |
+| GET    | `/employer/jobs/:id/interview/trial`                       | Trial run (POST: next step)                                                                                |
+| GET    | `/employer/jobs/:id/exercise`                              | Its coding exercise (PUT to save), `/trial` to try it                                                      |
+| GET    | `/employer/jobs/:id/shortlist`                             | Applicants and talent pool, `?show=`                                                                       |
+| GET    | `/employer/jobs/:id/video-questions`                       | Two or three questions (PUT to save)                                                                       |
+| GET    | `/employer/applications/:id`                               | One application                                                                                            |
+| POST   | `/employer/applications/:id/status`                        | Move: `status`; with `rejected` also `reason`, `message` and `confirmed`, all optional                     |
+| POST   | `/employer/applications/:id/rejection-draft`               | JSON: `notes` (1 to 10 ids), `reason`; a `text` or null, and `remarks`, see [rejections.md](rejections.md) |
+| POST   | `/employer/applications/:id/person`                        | Answer "I would rather talk to a person": `answer`, `contacted` or `interview`                             |
+| PUT    | `/employer/applications/:id/interviewers`                  | `members` (ids of memberships): exactly these have the applicant                                           |
+| POST   | `/employer/applications/:id/notes`                         | Add a note: `body`                                                                                         |
+| DELETE | `/employer/applications/:id/notes/:note`                   | Delete your note                                                                                           |
+| POST   | `/employer/applications/:id/rating`                        | Your rating: `score` 1 to 5                                                                                |
+| POST   | `/employer/applications/:id/interview`                     | Invite to the interview                                                                                    |
+| POST   | `/employer/applications/:id/scorecard`                     | Score it: `replaces`, below                                                                                |
+| POST   | `/employer/applications/:id/exercise`                      | Send the coding exercise (GET: what was handed in)                                                         |
+| POST   | `/employer/applications/:id/video-questions`               | Ask them, or again when the time ran out                                                                   |
+| POST   | `/employer/applications/:id/general-interviews/:interview` | Score one that is attached                                                                                 |
+| GET    | `/employer/company`                                        | Profile and team                                                                                           |
+| PUT    | `/employer/company`                                        | Save the profile (owners)                                                                                  |
+| POST   | `/employer/company/invitations`                            | Invite: `email`, `role`                                                                                    |
+| DELETE | `/employer/company/invitations/:id`                        | Withdraw an invitation                                                                                     |
+| GET    | `/employer/company/members/:id`                            | A colleague's role and adverts (owners)                                                                    |
+| PUT    | `/employer/company/members/:id/role`                       | `role`, and `adverts` for a hiring manager (owners)                                                        |
+| DELETE | `/employer/company/members/:id`                            | Remove a member (owners)                                                                                   |
+| POST   | `/employer/company/leave`                                  | Leave the company                                                                                          |
+| GET    | `/employer/activity`                                       | The company's audit log                                                                                    |
+| GET    | `/employer/usage`                                          | AI usage and budget (owners)                                                                               |
+| PUT    | `/employer/usage/connection`                               | The company's own model (DELETE, POST `/test`)                                                             |
+| GET    | `/employer/api`                                            | API tokens and webhooks (owners), see [public-api.md](public-api.md#routes)                                |
+| GET    | `/employer/chat`                                           | Channels in Slack and Teams (owners), see [slack-and-teams.md](slack-and-teams.md#routes)                  |
+| GET    | `/employer/hiring`                                         | Where hiring gets stuck, `?period=`, `?job=`                                                               |
+| GET    | `/employer/hiring.csv`                                     | The same numbers as CSV                                                                                    |
+| GET    | `/employer/embed`                                          | Code for the company's own site, a preview, and who came from there                                        |
+| POST   | `/employer/applications/:id/scorecard/release`             | Let the candidate read how the interview was judged                                                        |
+| POST   | `/employer/applications/:id/look-again`                    | Answer a request to look again: `answer`, `changed`, `read`                                                |
+| GET    | `/employer/applications/:id/offer`                         | Write an offer (PUT to save the draft)                                                                     |
+| GET    | `/employer/offers/:id`                                     | Preview of a draft, or what was sent (DELETE: the draft)                                                   |
+| POST   | `/employer/offers/:id/send`                                | `hash` of the preview (owners)                                                                             |
+| POST   | `/employer/offers/:id/withdraw`                            | Take an open offer back (owners)                                                                           |
+| POST   | `/employer/offers/:id/call-off`                            | Note that an accepted one does not hold any more (owners)                                                  |
+| GET    | `/employer/offers/:id/print`                               | An accepted offer on paper, `/record` for the exact file                                                   |
+| GET    | `/employer/offer-templates`                                | Templates (POST, PUT and DELETE `/:id` for owners)                                                         |
+| GET    | `/employer/projects`                                       | Projects with several places (POST to create)                                                              |
+| GET    | `/employer/projects/:id`                                   | One project (PUT to save, DELETE while nobody was asked)                                                   |
+| POST   | `/employer/projects/:id/copy`                              | A copy without the people                                                                                  |
+| POST   | `/employer/projects/:id/close`                             | No more offers; `/reopen` takes it back                                                                    |
+| GET    | `/employer/projects/:id/people`                            | Whom to offer a place: `stage`, `show=everybody`                                                           |
+| GET    | `/employer/projects/:id/pool`                              | Nameless people from the talent pool                                                                       |
+| POST   | `/employer/projects/:id/offers`                            | JSON: `applications`, `contacts`, `answerBy`, `startsOn`, `moreThanOpen`                                   |
+| POST   | `/employer/projects/:id/next`                              | Offer to the next on the waiting list: `people`, `answerBy`, `startsOn`                                    |
+| POST   | `/employer/projects/:id/take-out`                          | `people`, `reason`                                                                                         |
+| POST   | `/employer/projects/:id/people/:personId/position`         | `position`, `reason`                                                                                       |
+| GET    | `/employer/jobs/:id/referral`                              | The referral reward of an advert                                                                           |
+| PUT    | `/employer/jobs/:id/referral`                              | Set it: `amount`, `currency`, `stayDays` (DELETE removes it)                                               |
+| GET    | `/employer/referrals`                                      | Rewards for people who were hired through a link                                                           |
+| POST   | `/employer/referrals/:id/answer`                           | `answer`: `stayed` or `left`                                                                               |
+| POST   | `/employer/referrals/:id/paid`                             | Mark a due reward as paid                                                                                  |
 
 The applicant list also takes `?q=` (name), `?start_by=` (a date) and
 `?min_hours=`; see [work-preferences.md](work-preferences.md).
@@ -386,6 +410,17 @@ is accepted with the fields of the apply form: `answers`, `coverLetter` and
 
 The search takes `q`, `skills` (comma separated, all of them), `years` (with
 each skill), `country` (two letters) and `page`.
+
+## Plans
+
+Only there when `BILLING_PROVIDER` is set. See [plans.md](plans.md).
+
+| Route                              | What                                                               |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| `GET /employer/billing`            | Owners: the plan, what is used and the other plans                 |
+| `POST /employer/billing/checkout`  | Owners: `plan`; goes to the provider's page to pay on              |
+| `POST /employer/billing/portal`    | Owners: goes to the provider's page to change the plan or the card |
+| `POST /webhooks/billing/:provider` | Events of the provider, signed                                     |
 
 ## Admins
 

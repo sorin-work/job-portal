@@ -76,7 +76,13 @@ the runner; read "What the runner is trusted with" in
     before the answer is due and once after it.
 23. Unfinished forms about applicants are deleted when their writer no longer works for
     the company, and counts of practice interviews once their month is over.
-24. If work has been due for ten minutes and no worker does it, an error is
+24. Daily summaries of [notifications](notifications.md) leave at the first round after
+    08:00 in the reader's time zone, and items at the bell are deleted after 90 days.
+25. Teams are reminded once, after three days, of an applicant who waits for an answer to
+    "I would rather talk to a person". See [adjustments.md](adjustments.md).
+26. The payment provider is asked about the [subscriptions](plans.md) of companies, and
+    those of companies without people are ended.
+27. If work has been due for ten minutes and no worker does it, an error is
     logged.
 
 The three with a name can also be run by hand, for example from cron:
@@ -109,12 +115,30 @@ code for Stripe has never talked to Stripe.
 - Look at the page Money when admins get an email about it.
 - Never delete rows of `invoices` or `ledger_*` by hand; the database refuses it.
 
+## Plans
+
+Off unless `BILLING_PROVIDER` is set. Set the limits in `config/plans.ts` first: those in the
+code are examples. An error "a company pays a price that belongs to no plan" means that an
+id is missing in `STRIPE_BILLING_PRICE_...`. End all subscriptions at Stripe before unsetting
+it; the app does not. See [plans.md](plans.md).
+
+## Roles in a team
+
+Migration 1783171000000 turns every `member` into a `recruiter`. Rolling it back **removes
+hiring managers and interviewers from their companies**, because the version before would
+show them everything.
+
+## Outgoing connections
+
+Behind a firewall, channels need `hooks.slack.com` and `*.api.powerplatform.com`, port 443.
+
 ## The app key
 
 `APP_KEY` signs cookies and links and encrypts the keys of language models and the
 secrets of webhooks. After changing it people have to sign in again, admins and
 companies have to enter the keys of their models again, and owners have to make new
-secrets for their webhooks.
+secrets for their webhooks and enter the addresses of their channels in Slack and Teams
+again.
 
 ## A proxy in front
 
@@ -179,3 +203,7 @@ One closed advert of Harbour Analytics, "Customer Support Engineer", has thirty-
 applicants with histories of five months, for the page about where hiring gets stuck.
 
 Every fourth of them came from the company's own site.
+
+`demo@example.com` and `candidate@example.com` have something at the bell. Harbour
+Analytics has one person in each role: `demo@`, `recruiter@`, `manager@` and
+`interviewer@example.com`.

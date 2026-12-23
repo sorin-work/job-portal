@@ -113,6 +113,10 @@ nothing to read. It holds for one applicant.
 What this does not stop: colleagues who tell each other, a team note or rating on the
 application, which everybody sees as before, or a second account.
 
+Somebody with the role interviewer writes a form about an applicant given to them, and
+never reads those of others, before or after: they see no colleague's opinion anywhere
+else either. Their page of the applicant leads to their own form only.
+
 ## Side by side
 
 `/employer/applications/:id/forms` shows the recommendations, then every topic with the
@@ -125,8 +129,9 @@ left out: their topics are about a field and not about the advert.
 ### Does the model's score influence people?
 
 Yes. A number that was read before pulls one's own judgement towards it. When the scorecard
-may be seen is still decided by [scorecards.md](scorecards.md): it is on the application for the
-whole team, and is not hidden from interviewers, who often prepare with the transcript under it. Instead:
+may be seen is still decided by [scorecards.md](scorecards.md): it is on the application for
+everybody who sees the whole of it. Only people with the role
+[interviewer](team-roles.md#the-page-of-an-interviewer) never see it. For the others:
 
 - the page of the form does not show the scores. It says that there are some and asks to write first;
 - the side by side page says that some may have read them before they wrote. It does not know who did.

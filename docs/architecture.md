@@ -39,9 +39,15 @@ in `app/services/company_people.ts`) and puts it and the role on the context.
 For an admin that is the board's own company, see
 [house-adverts.md](house-adverts.md). Who the people of a company are, and where
 a mail to them goes, is answered by `peopleOf` and `mailAddressesOf` in the same
-file and nowhere else. Controllers below `/employer` look everything up
-through `ctx.company`, so a record of another company is not found (404)
-rather than refused.
+file and nowhere else.
+
+What somebody may do is asked for as a right and never as the name of a role:
+`app/domain/team_rights.ts` has the rights of each role, and
+`app/domain/employer_routes.ts` the right each route needs, which the middleware asks
+for. Controllers look records up with `findAdvert` and `findApplication` or narrow a
+query with `onlyAdverts` and `onlyApplicants` from `app/services/team_scope.ts`, so a
+record of another company, or one that was not given to them, is not found (404)
+rather than refused. See [team-roles.md](team-roles.md).
 
 ## SEO
 
@@ -78,6 +84,10 @@ Whatever hangs on an application follows its moves in the same transaction:
 moves, withdraws or deletes takes the locks in the same order: the user, the
 applications, the projects by id, the places in them.
 
+What a company says with a rejection is the optional last argument of
+`moveApplication`; `recordRejection` stores it next to the step in the history. See
+[rejections.md](rejections.md).
+
 Every change of an offer takes the lock of the application's row first. See
 [offers.md](offers.md).
 
@@ -110,6 +120,13 @@ Invoices, payments and payouts are entered twice in a ledger that is only added 
 the database refuses changes to what is issued. What a payment provider sends is a
 reason to ask it, not something to believe. See [payments.md](payments.md).
 
+## Plans
+
+`allowance(companyId, what)` in `app/services/billing/allowance.ts` is the one place that
+says whether a company may open another advert, send another interview or search the pool
+again. Nothing else looks at plans. Whoever stores something asks in its transaction, before
+anything else is locked. See [plans.md](plans.md).
+
 ## Where hiring gets stuck
 
 `app/services/hiring_service.ts` fetches histories in a few queries, and
@@ -135,47 +152,51 @@ so that a candidate can look at a recording before it is sent.
 `start/limiter.ts` and `start/limits` define the limits, backed by the `rate_limits` table
 (`LIMITER_STORE=database`; the tests use memory):
 
-| What                                       | Limit                       | Key          |
-| ------------------------------------------ | --------------------------- | ------------ |
-| Sign in                                    | 10 in 15 minutes, then 15 m | IP and email |
-| Reset and resend emails                    | 5 an hour                   | IP           |
-| Applying                                   | 20 a day                    | account      |
-| Reporting an advert                        | 10 an hour                  | account      |
-| Identity check, start                      | 5 a day                     | account      |
-| Identity check, result                     | 30 an hour                  | account      |
-| Drafts and checks by AI                    | 20 an hour                  | company      |
-| Interview questions                        | 60 requests in 10 minutes   | account      |
-| Trial runs                                 | 100 questions an hour       | account      |
-| Reading a CV                               | 10 a day                    | account      |
-| Opening talent profiles                    | 200 a day                   | company      |
-| Scoring an interview                       | 30 an hour                  | account      |
-| Recording an answer                        | 60 an hour                  | account      |
-| Writing it down                            | 90 an hour                  | account      |
-| Reading aloud                              | 60 an hour                  | account      |
-| Running code                               | 30 in 5 minutes             | account      |
-| Saving code                                | 120 in 10 minutes           | account      |
-| Starting a skill test                      | 30 a day                    | account      |
-| Answers of a skill test                    | 600 in 10 minutes           | account      |
-| Starting a practice interview              | 10 a day                    | account      |
-| Answers of a practice                      | 30 an hour                  | account      |
-| Testing an own AI model                    | 20 an hour                  | company      |
-| Sending a video                            | 40 an hour                  | account      |
-| Parts of videos                            | 1,500 an hour               | account      |
-| Connecting GitHub                          | 10 an hour                  | account      |
-| Uploading LinkedIn data                    | 20 an hour                  | account      |
-| Picking a time for a talk                  | 30 an hour                  | account      |
-| Offering times                             | 120 an hour                 | account      |
-| Saving a form about a talk                 | 600 in 10 minutes           | account      |
-| Sending, withdrawing, calling off an offer | 40 an hour                  | account      |
-| Going to a signing provider                | 30 an hour                  | account      |
-| Saving hours                               | 120 in 10 minutes           | account      |
-| Changing engagements                       | 60 an hour                  | account      |
-| Making, crediting, marking an invoice      | 60 an hour                  | account      |
-| Going to and from the payment provider     | 60 an hour                  | account      |
-| Offers of places                           | 30 an hour                  | company      |
-| Searching by meaning                       | 300 an hour                 | company      |
-| Public API                                 | 120 a minute                | token        |
-| Webhooks sent by hand                      | 60 an hour                  | company      |
+| What                                        | Limit                       | Key          |
+| ------------------------------------------- | --------------------------- | ------------ |
+| Sign in                                     | 10 in 15 minutes, then 15 m | IP and email |
+| Reset and resend emails                     | 5 an hour                   | IP           |
+| Applying                                    | 20 a day                    | account      |
+| Reporting an advert                         | 10 an hour                  | account      |
+| Identity check, start                       | 5 a day                     | account      |
+| Identity check, result                      | 30 an hour                  | account      |
+| Drafts and checks by AI                     | 20 an hour                  | company      |
+| Interview questions                         | 60 requests in 10 minutes   | account      |
+| Trial runs                                  | 100 questions an hour       | account      |
+| Reading a CV                                | 10 a day                    | account      |
+| Opening talent profiles                     | 200 a day                   | company      |
+| Scoring an interview                        | 30 an hour                  | account      |
+| Recording an answer                         | 60 an hour                  | account      |
+| Writing it down                             | 90 an hour                  | account      |
+| Reading aloud                               | 60 an hour                  | account      |
+| Running code                                | 30 in 5 minutes             | account      |
+| Saving code                                 | 120 in 10 minutes           | account      |
+| Starting a skill test                       | 30 a day                    | account      |
+| Answers of a skill test                     | 600 in 10 minutes           | account      |
+| Starting a practice interview               | 10 a day                    | account      |
+| Answers of a practice                       | 30 an hour                  | account      |
+| Testing an own AI model                     | 20 an hour                  | company      |
+| Sending a video                             | 40 an hour                  | account      |
+| Parts of videos                             | 1,500 an hour               | account      |
+| Connecting GitHub                           | 10 an hour                  | account      |
+| Uploading LinkedIn data                     | 20 an hour                  | account      |
+| Picking a time for a talk                   | 30 an hour                  | account      |
+| Offering times                              | 120 an hour                 | account      |
+| Saving a form about a talk                  | 600 in 10 minutes           | account      |
+| Sending, withdrawing, calling off an offer  | 40 an hour                  | account      |
+| Going to a signing provider                 | 30 an hour                  | account      |
+| Saving hours                                | 120 in 10 minutes           | account      |
+| Changing engagements                        | 60 an hour                  | account      |
+| Making, crediting, marking an invoice       | 60 an hour                  | account      |
+| Going to and from the payment provider      | 60 an hour                  | account      |
+| Offers of places                            | 30 an hour                  | company      |
+| Searching by meaning                        | 300 an hour                 | company      |
+| Public API                                  | 120 a minute                | token        |
+| Webhooks sent by hand                       | 60 an hour                  | company      |
+| Tests to Slack and Teams                    | 20 an hour                  | company      |
+| Drafts of what to tell a rejected applicant | 30 an hour                  | company      |
+| Choosing a plan, opening the portal         | 30 an hour                  | company      |
+| Links in emails that turn a kind off        | 60 an hour                  | IP           |
 
 When searching by meaning is used up the search goes by words. Inertia form posts
 that hit a limit go back to the form with the message;
@@ -186,7 +207,8 @@ other requests get a plain 429 with `Retry-After`.
 - **CSRF**: shield checks a token on every POST, PUT and DELETE. Inertia
   sends it from the `XSRF-TOKEN` cookie; the small `postJson` helper does
   the same. The exceptions are `/webhooks/identity/:provider`,
-  `/webhooks/signing/:provider` and `/webhooks/payments/:provider`, which check the
+  `/webhooks/signing/:provider`, `/webhooks/payments/:provider` and
+  `/webhooks/billing/:provider`, which check the
   provider's signature over the raw body instead. Routes below `/api` have no
   session, no cookie and no CSRF token (`app/middleware/not_on_api.ts`), and only
   read.
@@ -204,8 +226,10 @@ other requests get a plain 429 with `Retry-After`.
   where shield does not run, and a test asks every GET route. See
   [embedded-jobs.md](embedded-jobs.md).
 - **Authorisation**: candidates, employers and admins each have their own
-  middleware. Employer controllers find every record through
-  `ctx.company`, so ids of another company are a 404. Admin routes answer
+  middleware. Employer controllers find every record through the company and the role of
+  the person, so ids of another company, or of an advert or applicant that was not given
+  to them, are a 404. A route without a line in `app/domain/employer_routes.ts` is
+  refused to everybody. Admin routes answer
   404 to everyone else. Admins reach the employer area only for the board's own
   company.
 - **Markdown**: descriptions are rendered and sanitised on save; the page
@@ -225,6 +249,9 @@ other requests get a plain 429 with `Retry-After`.
   shows an allow-list of fields, and a test fails for a new column until
   somebody decides about it. Webhooks carry ids, are signed and go through
   `safeFetch`. See [public-api.md](public-api.md#how-it-works-inside).
+  Addresses of channels in Slack and Teams are secrets: encrypted, never shown
+  again, and only hosts of the two services are taken. Names go into fields that
+  the services do not parse. See [slack-and-teams.md](slack-and-teams.md).
 - **Addresses from strangers**: requests to an address a company typed in go
   through `safeFetch` in `app/services/safe_fetch.ts`: https, public addresses
   only, checked after the lookup and connected to as checked, no redirects,
@@ -257,6 +284,23 @@ Emails, reading CVs and GitHub accounts, scoring, vectors, messages to webhooks,
 and asking and paying through a payment provider are rows in `background_jobs`,
 added in the transaction they belong to and done by a worker. See
 [background-jobs.md](background-jobs.md).
+
+## Notifications
+
+What goes out by email is at the bell as well. `sortOut` in
+`app/services/notification_service.ts` decides for each receiver, when the worker sends an
+email, between at once, the daily summary and only the bell; `MAIL_KINDS` in
+`app/domain/mail_kinds.ts` says what can be chosen. An item has ids, and its line is the
+subject of the email as it would be written now. A new application and the end of an
+interview reach a company through `tellCompany` in `app/services/company_news.ts`, in the
+transaction of the event, and from there its channel in Slack or Teams. See
+[notifications.md](notifications.md) and [slack-and-teams.md](slack-and-teams.md).
+
+## How much time somebody has
+
+`timeFor()` in `app/domain/adjustments.ts` is the only place that knows it. Everything with
+a clock asks it at the start and keeps the answer. Pages for a company show days and no
+durations, see [adjustments.md](adjustments.md).
 
 ## Interviews
 
