@@ -13,7 +13,7 @@ import { mailAddressesOf } from '#services/company_people'
 import { isOnHold } from '#services/interview_subject'
 import { InterviewRefused, change, findForApplication } from '#services/interview_service'
 import { llmBlock } from '#services/llm/index'
-import { personStateOf, type PersonState } from '#services/person_state'
+import { personStateOf } from '#services/person_state'
 
 /**
  * What becomes of "I would rather talk to a person". The company answers with
@@ -22,10 +22,13 @@ import { personStateOf, type PersonState } from '#services/person_state'
  * rather do and nothing about why.
  */
 
-/** Whether they can still change their mind and take the interview after all. */
-export function canTakeBack(interview: Interview, { answer }: PersonState) {
+/**
+ * Whether they can still change their mind and take the interview after all.
+ * Also when a talk was offered: that one stays, and they may do both.
+ */
+export function canTakeBack({ status, startedAt, personAnswer }: Interview) {
   // Not in the middle of it: the clock stopped at a question they have read.
-  return interview.status === 'person' && interview.startedAt === null && answer === null
+  return status === 'person' && startedAt === null && personAnswer === null
 }
 
 /** The invitation did not run while the request was waiting. */
@@ -36,9 +39,8 @@ function endAfterWaiting({ expiresAt, personRequestedAt }: Interview) {
 
 /** The candidate takes the interview after all. False when it is too late for that. */
 export async function takeBack(interview: Interview): Promise<boolean> {
-  if (!canTakeBack(interview, await personStateOf(interview))) return false
   const changed = await change(interview.id, (row) => {
-    if (!canTakeBack(row, { answer: row.personAnswer, talkId: null })) return false
+    if (!canTakeBack(row)) return false
     row.status = 'invited'
     row.expiresAt = endAfterWaiting(row)
     row.personRequestedAt = null

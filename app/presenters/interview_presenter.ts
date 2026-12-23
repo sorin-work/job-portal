@@ -68,7 +68,7 @@ export async function interviewForCandidate(interview: Interview) {
       interview.status === 'invited' || hasNewClock(interview)
         ? await standingChoice(interview.candidateId ?? application!.candidateId!)
         : null,
-    person: person && { ...person, canTakeBack: canTakeBack(interview, person) },
+    person: person && { ...person, canTakeBack: canTakeBack(interview) },
     maxQuestions: guide?.maxQuestions ?? 0,
     question: question
       ? { position: question.position, number: exchanges.length, body: question.body }

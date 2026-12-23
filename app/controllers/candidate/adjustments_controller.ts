@@ -70,7 +70,7 @@ export default class AdjustmentsController {
   async takeBack({ params, auth, response, session }: HttpContext) {
     const interview = await findInterview(auth.getUserOrFail().id, params.id)
     if (!(await takeBack(interview))) {
-      session.flash('error', 'That is not possible any more. The company has answered.')
+      session.flash('error', 'That is not possible any more.')
     }
     return response.redirect().toPath(`/interviews/${interview.id}`)
   }

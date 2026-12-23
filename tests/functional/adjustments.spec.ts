@@ -748,7 +748,7 @@ test.group('Adjustments: a person instead', (group) => {
     )
     const own = browser(client, other.candidate)
     const refused = await own.post(`/interviews/${other.interview.id}/take-back`)
-    assert.include(refused.flashMessage('error'), 'has answered')
+    assert.include(refused.flashMessage('error'), 'not possible any more')
     const page = await own.props(`/interviews/${other.interview.id}`)
     assert.equal(page.interview.person.answer, 'contacted')
     const stranger = await me.post(`/interviews/${other.interview.id}/take-back`)
@@ -767,7 +767,7 @@ test.group('Adjustments: a person instead', (group) => {
     assert.deepEqual(page.interview.person, {
       answer: 'talk',
       talkId: talk.id,
-      canTakeBack: false,
+      canTakeBack: true,
     })
     const mineToo = await me.props(`/applications/${application.id}`)
     assert.isTrue(mineToo.interview.answered)

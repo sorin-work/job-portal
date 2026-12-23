@@ -34,9 +34,10 @@ and keeps the answer, so a later change does not move a running clock:
 | Video answers                          | `longestVideo`, double for everyone | Nowhere                           |
 
 - `minutes_allowed` is written for everybody, with the usual time as well.
-- When it is over, the time is forgotten: `minutes_allowed` is empty, what was
+- When it is over, the choice is forgotten: `minutes_allowed` is empty, what was
   used is cut to the usual limit, and the end of a test is when it was handed
-  in. A database copy says little about interviews that are over.
+  in. The start, the end and the time of each answer stay in the database, as
+  before, and only the candidate sees the last.
 - Skill tests and general interviews belong to no company. The site grants it.
 - "Let them continue" by the company is a new clock and a new choice.
 - A video answer has no clock, but the team sees how long a video is. A wish
@@ -79,8 +80,9 @@ applicant the team can
 The candidate sees on the page of the interview whether there is an answer and
 gets an email with it. After three days without one the team is reminded, once.
 The invitation does not run out meanwhile: the days of waiting are added when
-the candidate changes their mind, which is possible until there is an answer
-and as long as they had not started. General interviews have nobody to ask.
+the candidate changes their mind. That is possible as long as they had not
+started and the team has not answered with one of the last two; a talk that was
+offered stays, and they may do both. General interviews have nobody to ask.
 
 ## What a company sees
 
@@ -107,7 +109,8 @@ nothing about time, so the models do not know either, and
 
 What stays: the page of an applicant says that an interview is running, and the
 team gets an email when it is over. Somebody who looks at the page all the time
-could measure that.
+could measure that. The date of a suggested score gives away the end as well,
+but nothing gives away the start.
 
 `tests/functional/adjustments.spec.ts` lets two applicants take the same
 interview and exercise, one with double time and a break, and compares what the

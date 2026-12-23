@@ -116,7 +116,7 @@ export function signalsNotice(company: string | null): string {
     'No camera, no pictures of your screen, and not which keys you press, what you do elsewhere or where a pasted text came from. ' +
     readers +
     'The two times only you see. ' +
-    'They go to no AI model and are no part of a score. ' +
+    'All of this goes to no AI model and is no part of a score. ' +
     'You may dictate, use a screen reader or any other aid, take your time, or write in another program and paste: you do not have to explain it.'
   )
 }
