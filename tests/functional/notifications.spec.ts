@@ -441,7 +441,7 @@ test.group('Notifications: the daily summary', (group) => {
 
   const summary = (at: DateTime = tomorrow()) =>
     delivered(async () => {
-      await sendDueSummaries(at)
+      await sendDueSummaries(at as DateTime<true>)
       await drainJobs()
     })
 
