@@ -2,6 +2,7 @@ import app from '@adonisjs/core/services/app'
 import { HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
 import { errors as limiterErrors } from '@adonisjs/limiter'
+import { answerEmbedError, isEmbedRequest, refuseFraming } from '#services/framing'
 import { ApiError, answerApiError, isApiRequest } from '#services/public_api/errors'
 
 export default class HttpExceptionHandler extends ExceptionHandler {
@@ -35,6 +36,9 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    */
   async handle(error: unknown, ctx: HttpContext) {
     if (isApiRequest(ctx)) return answerApiError(error, ctx)
+    if (isEmbedRequest(ctx)) return answerEmbedError(error, ctx)
+    // Shield does not run for an address without a route.
+    refuseFraming(ctx)
     // Forms are posted by Inertia, which would show a bare 429 in a modal.
     // Back to the form with the message instead.
     if (error instanceof limiterErrors.E_TOO_MANY_REQUESTS && ctx.request.header('x-inertia')) {
