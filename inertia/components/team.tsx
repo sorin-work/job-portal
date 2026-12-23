@@ -87,7 +87,7 @@ export function Interviewers(props: { applicationId: number; interviewers: Givab
       people={props.interviewers}
       action={`/employer/applications/${props.applicationId}/interviewers`}
       title="Interviewers"
-      text="They see the CV, the profile and the cover letter, and can add a note and a rating. Choosing them for a talk does the same."
+      text="They see the CV, the profile and the cover letter, and can add a note, a rating and a form about the talk. Choosing them for a talk does the same."
       warning="Whoever loses the applicant is taken out of the talk with them as well. Go on?"
     />
   )

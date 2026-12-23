@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import db from '@adonisjs/lucid/services/db'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { DateTime } from 'luxon'
 import testUtils from '@adonisjs/core/services/test_utils'
@@ -971,7 +972,11 @@ test.group('Interviews: at the same time', (group) => {
   const users: User[] = []
   group.each.teardown(async () => {
     setLlmStandIn(null)
-    for (const company of companies.splice(0)) await company.delete()
+    for (const company of companies.splice(0)) {
+      // They outlive the company.
+      await db.from('llm_calls').where('company_id', company.id).delete()
+      await company.delete()
+    }
     for (const user of users.splice(0)) await user.delete()
   })
 
