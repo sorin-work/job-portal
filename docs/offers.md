@@ -53,8 +53,8 @@ We do not check whether an offer is lawful or complete. The form says so.
 | `expired`    | Nobody answered in time                                                               |
 | `called_off` | It was accepted, and the company noted that it does not hold any more                 |
 
-**Who does what.** Everybody in the team can write a draft and read offers.
-Only owners send, withdraw and call off: an offer binds the company, and owners
+**Who does what.** Everybody who decides about an applicant can write a
+draft and read offers, so interviewers cannot. Only owners send, withdraw and call off: an offer binds the company, and owners
 are the ones who already decide who may act for it. A company that wants more
 people to send makes them owners.
 
