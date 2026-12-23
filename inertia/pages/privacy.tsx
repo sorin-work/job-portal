@@ -21,10 +21,11 @@ export default function Privacy() {
             If you switch it on, companies with an open advert see your headline, your text about
             yourself, your skills, your job titles with years and descriptions, and your country if
             you chose one. They see the names of your employers only if you allow it. They do not
-            see your name, email, phone, CV, city or education. We take names, addresses, phone
-            numbers and links out of the text as far as we recognise them; the preview shows you the
-            result. A company you applied to may recognise you by it. If you allow it, they also see
-            that you have a valid general interview and in which field, and nothing more about it.
+            see your name, email, phone, CV, city, education or links. We take names, addresses,
+            phone numbers and links out of the text as far as we recognise them; the preview shows
+            you the result. A company you applied to may recognise you by it. If you allow it, they
+            also see that you have a valid general interview and in which field, and nothing more
+            about it.
           </li>
           <li>
             You are hidden from the companies in your experience unless you let them in, and from
@@ -59,10 +60,26 @@ export default function Privacy() {
             else sees it.
           </li>
           <li>
+            If this site is set up for it, you can connect GitHub to get suggestions. We ask GitHub
+            only for what is public: which account it is, the website on it, and the names, dates
+            and languages of repositories that belong to it. We read that once, end the access and
+            keep no key to your account. The suggestions wait like those from a CV. If you put the
+            account on your profile, we keep its address, its number and when you signed in to it,
+            and the companies you apply to see the address with "confirmed" and the month. That says
+            that you could sign in to it then, not who wrote what is there. If the account is
+            confirmed on another profile here, whoever connects it is told so, without a name.
+          </li>
+          <li>
+            You can also upload the file with your data that LinkedIn gives you. We open only the
+            parts with your profile (headline, summary and location), positions, education and
+            skills. Messages, connections and contacts that may be in it are never opened, and the
+            file is not stored. We ask LinkedIn for nothing. No AI model is used for this.
+          </li>
+          <li>
             When you apply, the company gets a copy of your name, email, phone, headline, skills,
-            experience, education, CV, cover letter and answers, and the availability and work
-            preferences you leave in the form. That copy stays the same if you edit your profile
-            later.
+            experience, education, links, CV, cover letter and answers, and the availability and
+            work preferences you leave in the form. That copy stays the same if you edit your
+            profile later.
           </li>
           <li>
             Some adverts may be from whoever runs this site. They carry the mark "{HOUSE_MARK}" next
@@ -244,9 +261,10 @@ export default function Privacy() {
         <p>
           Emails, reading a CV and scoring an interview wait in a list until the app gets to them,
           usually a second. The list says what to do and for which record, by number, and not your
-          name, address or texts. Links that open an account are kept in it encrypted. What an entry
-          says is deleted when it is done, and after two weeks if it keeps failing; that it was done
-          is kept for a day. Entries for your account are deleted with it.
+          name, address or texts. Links that open an account, and the code with which GitHub lets us
+          read once, are kept in it encrypted. What an entry says is deleted when it is done, and
+          after two weeks if it keeps failing; that it was done is kept for a day. Entries for your
+          account are deleted with it.
         </p>
         <h2 className="pt-2 text-lg font-semibold">Cookies</h2>
         <p>

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { MonthField, describedBy, optional, optionalNumber } from '~/components/profile_sections'
 import { Alert, Button, Card, Field, Select, TextArea, TextInput, cx } from '~/components/ui'
 import type { PageProps } from '~/types'
+import { EvidenceText, LinksToTake } from '~/components/profile_sources'
 import {
   BASIC_LIMITS,
   type BasicField,
@@ -13,6 +14,7 @@ import {
 import {
   PROFILE_LIMITS,
   SKILL_LEVELS,
+  type ImportSource,
   formatMonth,
   formatPeriod,
   formatSkillDetail,
@@ -29,10 +31,36 @@ const BASIC_LABELS: Record<BasicField, string> = {
 const NOTES: Record<CvNote, string> = {
   not_in_cv: 'This name is not in your CV like this. The AI model may have got it wrong.',
   incomplete: 'Something is missing here. Fill it in to add this.',
-  only_years: 'Your CV has only years here. Check the months.',
+  only_years: 'There are only years for this. Check the months.',
   no_start: 'No start date could be read. Fill it in to add this.',
   no_end:
-    'Your CV does not say when this ended. Without an end it means that you still work there.',
+    'It could not be read when this ended. Without an end it means that you still work there.',
+  small_part: 'Only a small part of your code, so it is not ticked.',
+}
+
+/** The page, which also takes the answer, and what differs in its words. */
+const SOURCES: Record<
+  ImportSource,
+  { url: string; intro: string; nothingNew: string; kept: string }
+> = {
+  cv: {
+    url: '/profile/cv-import',
+    intro: 'This is what the AI model found in your CV.',
+    nothingNew: 'Your profile already has everything that was found in your CV.',
+    kept: 'Unsaved suggestions are deleted after a week, and when you replace or remove your CV.',
+  },
+  github: {
+    url: '/profile/github',
+    intro: 'This is what your public repositories suggest.',
+    nothingNew: 'Your profile already has everything that was found at GitHub.',
+    kept: 'Unsaved suggestions are deleted after a week.',
+  },
+  linkedin: {
+    url: '/profile/linkedin',
+    intro: 'This is what was in your file from LinkedIn.',
+    nothingNew: 'Your profile already has everything that was found in your file from LinkedIn.',
+    kept: 'The file is gone already. Unsaved suggestions are deleted after a week.',
+  },
 }
 
 /** What is in the inputs. Only text, as inputs have it. */
@@ -139,8 +167,14 @@ function Differences<Values extends object>(props: {
   )
 }
 
-export default function CvReviewForm(props: { id: number; review: CvReview; cut: boolean }) {
+export default function CvReviewForm(props: {
+  id: number
+  review: CvReview
+  cut?: boolean
+  source?: ImportSource
+}) {
   const { review } = props
+  const source = SOURCES[props.source ?? 'cv']
   // Not there at all after a partial reload, which is how the waiting ends.
   const errors: Errors = usePage<PageProps>().props.errors ?? {}
   const [busy, setBusy] = useState(false)
@@ -152,6 +186,7 @@ export default function CvReviewForm(props: { id: number; review: CvReview; cut:
     experiences: review.experiences.map(toDraft),
     educations: review.educations.map(toDraft),
   }))
+  const [links, setLinks] = useState<string[]>([])
   const form = useRef<HTMLFormElement>(null)
   const failed = Object.keys(errors).length > 0
 
@@ -172,18 +207,20 @@ export default function CvReviewForm(props: { id: number; review: CvReview; cut:
 
   const chosen =
     basics.filter((item) => item.ticked).length +
-    Object.values(lists).flatMap((drafts) => drafts.filter((draft) => draft.ticked)).length
+    Object.values(lists).flatMap((drafts) => drafts.filter((draft) => draft.ticked)).length +
+    links.length
   const nothing =
     review.basics.length +
       review.skills.length +
       review.experiences.length +
-      review.educations.length ===
+      review.educations.length +
+      review.links.length ===
     0
 
   function submit(event: FormEvent) {
     event.preventDefault()
     router.put(
-      '/profile/cv-import',
+      source.url,
       {
         id: props.id,
         basics: Object.fromEntries(
@@ -194,6 +231,7 @@ export default function CvReviewForm(props: { id: number; review: CvReview; cut:
         skills: toPayload(lists.skills),
         experiences: toPayload(lists.experiences),
         educations: toPayload(lists.educations),
+        links,
       },
       {
         preserveState: true,
@@ -205,7 +243,7 @@ export default function CvReviewForm(props: { id: number; review: CvReview; cut:
   }
 
   const discard = () =>
-    router.delete('/profile/cv-import', {
+    router.delete(source.url, {
       onStart: () => setBusy(true),
       onFinish: () => setBusy(false),
     })
@@ -213,6 +251,11 @@ export default function CvReviewForm(props: { id: number; review: CvReview; cut:
   const remarks = (
     <>
       {props.cut ? <p>Your CV is very long. Only its first part was read.</p> : null}
+      {review.remarks.map((remark) => (
+        <p key={remark} className="break-words">
+          {remark}
+        </p>
+      ))}
       {review.known.length > 0 ? (
         <p className="break-words">On your profile already: {review.known.join(', ')}.</p>
       ) : null}
@@ -229,9 +272,7 @@ export default function CvReviewForm(props: { id: number; review: CvReview; cut:
   if (nothing) {
     return (
       <Card className="space-y-3 text-sm text-slate-700">
-        <p className="font-medium text-slate-900">
-          Your profile already has everything that was found in your CV.
-        </p>
+        <p className="font-medium text-slate-900">{source.nothingNew}</p>
         {remarks}
         <Button type="button" onClick={discard} disabled={busy}>
           Done
@@ -248,11 +289,15 @@ export default function CvReviewForm(props: { id: number; review: CvReview; cut:
         </Alert>
       ) : (
         <Alert kind="info">
-          This is what the AI model found in your CV. Nothing is saved until you say so. What would
-          replace something on your profile is not ticked.
+          {source.intro} Nothing is saved until you say so. What would replace something on your
+          profile is not ticked.
         </Alert>
       )}
       <div className="space-y-1 text-sm text-slate-700">{remarks}</div>
+
+      {review.links.length > 0 ? (
+        <LinksToTake links={review.links} ticked={links} error={errors.links} onChange={setLinks} />
+      ) : null}
 
       {review.basics.length > 0 ? (
         <Card className="space-y-5">
@@ -488,9 +533,7 @@ export default function CvReviewForm(props: { id: number; review: CvReview; cut:
           Throw them away
         </Button>
       </div>
-      <p className="text-xs text-slate-500">
-        Unsaved suggestions are deleted after a week, and when you replace or remove your CV.
-      </p>
+      <p className="text-xs text-slate-500">{source.kept}</p>
     </form>
   )
 }
@@ -598,6 +641,12 @@ function SkillRow(props: {
           {formatSkillDetail(current) ? `, ${formatSkillDetail(current)}` : ''}
         </p>
       ) : null}
+      {item.evidence ? <EvidenceText evidence={item.evidence} /> : null}
+      {item.notes.map((note) => (
+        <p key={note} className="pl-7 text-sm text-amber-800">
+          {NOTES[note]}
+        </p>
+      ))}
       {problem ? (
         <p id={`${key}-error`} className="pl-7 text-sm text-red-700">
           {problem}
