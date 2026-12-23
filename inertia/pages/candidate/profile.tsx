@@ -9,6 +9,7 @@ import { WorkPreferencesForm } from '~/components/work_preferences'
 import type { PreferenceAnswers } from '@domain/availability'
 import { GeneralInterviewsLink } from '~/components/general_attachments'
 import ProfileSourcesCard, { type Sources } from '~/components/profile_sources'
+import PracticeLink from '~/components/practice_link'
 import SkillTestsCard, { type SkillTestInfo } from '~/components/skill_tests_card'
 import IdentityCard, { type Identity } from '~/components/identity_card'
 
@@ -24,6 +25,7 @@ type Props = {
   generalInterviews: { valid: string[]; running: boolean } | null
   skillTests: SkillTestInfo[]
   sources: Sources
+  practice: boolean
 }
 
 function CvImportBox({ available, status }: Props['cvImport']) {
@@ -194,6 +196,7 @@ export default function ProfilePage(props: Props) {
       <SkillTestsCard tests={props.skillTests} />
       <WorkPreferencesForm preferences={props.preferences} />
       <GeneralInterviewsLink interviews={props.generalInterviews} />
+      <PracticeLink offered={props.practice} />
       <IdentityCard identity={props.identity} />
     </AppLayout>
   )

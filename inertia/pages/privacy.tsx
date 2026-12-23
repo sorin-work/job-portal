@@ -190,6 +190,15 @@ export default function Privacy() {
             the day you last started, because you can take it once a month.
           </li>
           <li>
+            If this site is set up for it, you can take a practice interview: an AI model asks three
+            questions about a topic you pick and says what was clear and what was missing in your
+            answers. The questions, your answers and these remarks are sent to that model, which may
+            be run by another company, but we do not store them. They are only in your browser, and
+            gone when you leave the page. We store that you practised and when, and how often the
+            model was asked, because there are only a few a month, and delete that soon after the
+            month is over. Companies never learn that you practised.
+          </li>
+          <li>
             If you take a skill test, we store when, which questions you got, how many answers were
             right and whether you passed. What you ticked is deleted once it is counted. You see the
             result; companies do not, and neither do the pages for the admins of this site. If you
