@@ -9,6 +9,9 @@ const labelName = vine.createRule((value: unknown, _: undefined, field: FieldCon
   else field.mutate(cleanLabel(value), field)
 })
 
+/** The largest id a table can have. */
+const id = () => vine.number().withoutDecimals().positive().max(2_147_483_647)
+
 const name = () => vine.string().maxLength(200).use(labelName())
 
 export const labelValidator = vine.compile(vine.object({ name: name() }))
@@ -17,17 +20,12 @@ export const labelValidator = vine.compile(vine.object({ name: name() }))
 export const labelManyValidator = vine.compile(
   vine.object({
     name: name(),
-    people: vine
-      .array(vine.number().withoutDecimals().positive())
-      .minLength(1)
-      .maxLength(LABEL_LIMITS.people),
+    people: vine.array(id()).minLength(1).maxLength(LABEL_LIMITS.people),
     off: vine.boolean().optional(),
   })
 )
 
-export const mergeValidator = vine.compile(
-  vine.object({ into: vine.number().withoutDecimals().positive() })
-)
+export const mergeValidator = vine.compile(vine.object({ into: id() }))
 
 const messagesProvider = new SimpleMessagesProvider({
   'name.required': 'Write a name for the label.',

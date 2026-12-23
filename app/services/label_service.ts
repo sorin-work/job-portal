@@ -318,7 +318,7 @@ export async function takeLabelOff(team: LabelTeam, labelId: number, people: Peo
   return db.transaction((trx) =>
     remove(
       reachedBy(team, trx)
-        .where('labelled_people.label_id', labelId)
+        .where('labelled_people.label_id', toId(labelId))
         .where((any) => {
           any
             .whereIn('labelled_people.application_id', people.applications)
