@@ -92,9 +92,12 @@ ended because of a withdrawal or the pool does not count.
   company learns about another one.
 - **Days** are calendar days and are over when they are over in every time
   zone, at noon UTC of the next day.
-- **A copy** has everything but the people.
+- **Before the start** everybody with a place can have a list of things to do,
+  see [project-start.md](project-start.md).
+- **A copy** has everything but the people, this list too.
 - **Closing** ends offers and the waiting list and tells these people. Whoever
-  has a place keeps it. A project can be deleted while nobody was ever asked.
+  has a place keeps it. A project can be deleted while nobody was ever asked,
+  and not while something is stored that somebody signed for it.
 
 ## What happens around it
 
@@ -155,9 +158,10 @@ There are no new environment variables. `scheduler:work` ends old offers.
 
 ## Not built
 
-- A place does not start an offer with terms or an engagement. These would
-  start from a `project_people` row with the status `placed`: it has the
-  person, the application, the first day (`starts_on`, or that of the project)
-  and the last.
+- A place does not start an offer with terms or an engagement by itself. The
+  page [before the start](project-start.md) links to the form of an engagement
+  for whoever was hired. Anything more would start from a `project_people` row
+  with the status `placed`: it has the person, the application, the first day
+  (`starts_on`, or that of the project) and the last.
 - The day somebody starts cannot be changed for one person after the offer.
 - The text of a project cannot be reported like an advert.
