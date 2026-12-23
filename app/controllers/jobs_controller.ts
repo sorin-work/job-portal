@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import Job from '#models/job'
+import { fromSitePath, isFromSite } from '#domain/embedded_jobs'
 import { parseJobRef } from '#domain/job_ref'
 import { serializeJobCard } from '#presenters/job_presenter'
 import { hasFilters, parseJobSearch } from '#domain/job_search'
@@ -42,7 +43,7 @@ export default class JobsController {
   }
 
   async show(ctx: HttpContext) {
-    const { inertia, params, response, auth } = ctx
+    const { inertia, params, request, response, auth } = ctx
     const ref = parseJobRef(params.ref)
     if (!ref) return response.notFound()
 
@@ -56,7 +57,8 @@ export default class JobsController {
     }
 
     if (ref.slug !== job.slug) {
-      return response.redirect().status(301).toPath(job.path)
+      const path = isFromSite(request.url(true)) ? fromSitePath(job.path) : job.path
+      return response.redirect().status(301).toPath(path)
     }
 
     const viewer = auth.user?.isCandidate ? auth.user : null

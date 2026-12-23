@@ -9,6 +9,7 @@ import ApplicationNote from '#models/application_note'
 import ApplicationRating from '#models/application_rating'
 import type { ProfileSnapshot } from '#domain/profile'
 import type { SharedPreferences } from '#domain/availability'
+import type { ApplicationSource } from '#domain/embedded_jobs'
 
 export type ApplicationStatus =
   'new' | 'reviewing' | 'interview' | 'offer' | 'hired' | 'rejected' | 'withdrawn'
@@ -64,6 +65,10 @@ export default class Application extends BaseModel {
    */
   @column()
   declare fetchable: boolean
+
+  /** Only what the candidate let the form say. Null when nothing is known. */
+  @column()
+  declare source: ApplicationSource | null
 
   @column()
   declare status: ApplicationStatus

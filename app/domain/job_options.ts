@@ -30,6 +30,21 @@ export const REMOTE_POLICIES = {
 } as const
 export type RemotePolicy = keyof typeof REMOTE_POLICIES
 
+/** "Berlin", "Hybrid", "Full time", "Senior": the line under the title of an advert. */
+export function jobFacts(job: {
+  location: string | null
+  remotePolicy: RemotePolicy
+  employmentType: EmploymentType
+  seniority: Seniority
+}) {
+  return [
+    job.location,
+    REMOTE_POLICIES[job.remotePolicy],
+    EMPLOYMENT_TYPES[job.employmentType],
+    SENIORITIES[job.seniority],
+  ].filter(Boolean)
+}
+
 export const CURRENCIES = ['EUR', 'GBP', 'USD', 'CHF', 'RON', 'PLN', 'SEK'] as const
 export type Currency = (typeof CURRENCIES)[number]
 

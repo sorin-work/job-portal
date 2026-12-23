@@ -1,9 +1,7 @@
 import { Link } from '@inertiajs/react'
 import type { ReactNode } from 'react'
 import {
-  EMPLOYMENT_TYPES,
-  REMOTE_POLICIES,
-  SENIORITIES,
+  jobFacts,
   type EmploymentType,
   type RemotePolicy,
   type Seniority,
@@ -24,17 +22,6 @@ export type JobCardData = {
   salary: string | null
   tags: string[]
   publishedAt: string | null
-}
-
-export function jobFacts(
-  job: Pick<JobCardData, 'location' | 'remotePolicy' | 'employmentType' | 'seniority'>
-) {
-  return [
-    job.location,
-    REMOTE_POLICIES[job.remotePolicy],
-    EMPLOYMENT_TYPES[job.employmentType],
-    SENIORITIES[job.seniority],
-  ].filter(Boolean)
 }
 
 export function postedAgo(iso: string | null) {
