@@ -22,6 +22,7 @@ import AdvertEndingNotification from '#mails/advert_ending_notification'
 import ApplicationReceivedNotification from '#mails/application_received_notification'
 import ApplicationStatusNotification from '#mails/application_status_notification'
 import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notification'
+import BillingNotification from '#mails/billing_notification'
 import CompanyInvitationNotification from '#mails/company_invitation_notification'
 import CodingAttempt from '#models/coding_attempt'
 import CodingExercise from '#models/coding_exercise'
@@ -610,6 +611,7 @@ test.group('Background jobs: emails', (group) => {
       }),
       new ApplicationStatusNotification(application, company, 'rejected'),
       new ApplicationWithdrawnNotification(everyone, job, application.id),
+      (await BillingNotification.about(company.id, 'ended'))!,
       new CompanyInvitationNotification(invitation, company, owner, token),
       new ContactAcceptedNotification(everyone, job.title, request.id, request.kind),
       new ContactRequestNotification(candidate.email, {

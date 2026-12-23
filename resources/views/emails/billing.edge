@@ -1,0 +1,29 @@
+@component('components/email_layout')
+  @if(news === 'payment_failed')
+    <p>
+      The payment for the plan of
+      {{ company }}
+      has failed. Until
+      {{ graceEndsOn }}
+      everything stays as it is. If the payment is still missing then, the limits of the free plan count for whatever is new.
+    </p>
+    <p><a href="{{ url }}" style="color:#1f5fbf;">Look at the card and the open bill</a></p>
+  @elseif(news === 'ended')
+    <p>
+      The plan{{ plan ? ` "${plan}"` : '' }}
+      of
+      {{ company }}
+      has ended, and nothing more is charged for it. From now on the limits of the free plan count.
+    </p>
+    <p>
+      Nothing that runs is cut off: open adverts stay open until they end, interviews go on, and you can read all applicants. Only something new can be refused.
+    </p>
+    <p><a href="{{ url }}" style="color:#1f5fbf;">See what your company uses</a></p>
+  @else
+    <p>An advert of {{ company }} invites everybody who applies to an interview. {{ why }}</p>
+    <p>
+      Until then new applicants are not invited by themselves. Their applications arrive as always, and you can invite them later from the applicant's page.
+    </p>
+    <p><a href="{{ url }}" style="color:#1f5fbf;">See what your company uses</a></p>
+  @end
+@end

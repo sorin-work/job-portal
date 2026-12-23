@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { audit } from '#services/audit'
 import CompanyMember from '#models/company_member'
 import { releaseAbsentPeople } from '#services/talk_service'
+import { endBilling } from '#services/billing/billing_service'
 import { forgetOwnConnection } from '#services/llm/company_connection'
 import vine from '@vinejs/vine'
 
@@ -98,7 +99,10 @@ export default class MembersController {
       return response.redirect().back()
     }
     await CompanyMember.query().where('id', membership.id).delete()
-    if (others.length === 0) await forgetOwnConnection(company.id)
+    if (others.length === 0) {
+      await forgetOwnConnection(company.id)
+      await endBilling(company.id)
+    }
     await releaseAbsentPeople(company.id)
     await audit(ctx, 'member.leave', {
       companyId: company.id,

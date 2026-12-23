@@ -25,6 +25,8 @@ const KINDS: Record<string, string> = {
   vectors: 'Vectors for matching by meaning',
   payment_event: 'News from the payment provider',
   payout: 'Payouts to contractors',
+  billing_event: 'News about plans of companies',
+  billing_close: 'Ending plans of companies without people',
   webhook: 'Messages to webhooks',
 }
 

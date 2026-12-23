@@ -3,6 +3,8 @@ import type { JobDefinition } from '#services/background/queue'
 /** Every kind of job there is. The name is stored, so it stays once it is used. */
 export type JobKind =
   | 'mail'
+  | 'billing_close'
+  | 'billing_event'
   | 'cv_import'
   | 'github_import'
   | 'payment_event'
@@ -26,6 +28,9 @@ const KINDS: Record<JobKind, () => Promise<JobDefinition>> = {
   scoring_own: () => import('#services/scorecard_service').then((file) => file.ownScoringJob),
   webhook: () => import('#services/webhook_service').then((file) => file.webhookJob),
   payment_event: () => import('#services/payments/events').then((file) => file.paymentEventJob),
+  billing_event: () => import('#services/billing/events').then((file) => file.billingEventJob),
+  billing_close: () =>
+    import('#services/billing/billing_service').then((file) => file.billingCloseJob),
   payout: () => import('#services/payments/payout_queue').then((file) => file.payoutJob),
 }
 

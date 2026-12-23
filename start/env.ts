@@ -138,4 +138,17 @@ export default await Env.create(new URL('../', import.meta.url), {
   STRIPE_ACCOUNTS_WEBHOOK_SECRET: Env.schema.string.optional(),
   PAYMENTS_CURRENCIES: Env.schema.string.optional(),
   PLATFORM_FEE_PERCENT: Env.schema.string.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Plans of employers: none and no limits without a provider. The
+  | plans are in config/plans.ts. See docs/plans.md
+  |----------------------------------------------------------
+  */
+  BILLING_PROVIDER: Env.schema.string.optional(),
+  BILLING_MOCK_IN_PRODUCTION: Env.schema.boolean.optional(),
+  STRIPE_BILLING_SECRET_KEY: Env.schema.string.optional(),
+  STRIPE_BILLING_WEBHOOK_SECRET: Env.schema.string.optional(),
+  STRIPE_BILLING_PRICE_STANDARD: Env.schema.string.optional(),
+  STRIPE_BILLING_PRICE_PLUS: Env.schema.string.optional(),
 })
