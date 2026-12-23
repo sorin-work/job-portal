@@ -340,32 +340,55 @@ export async function attachedFields(applicationId: number): Promise<GeneralFiel
 /* -------------------------------------------------------- what teams see */
 
 /**
- * The general interviews the team of an application may read. The only way to
- * one from the company's side; whoever calls it has checked the company.
+ * The general interviews the team of an application may read. This and
+ * shownOnEach are the only way to one from the company's side; whoever calls
+ * them has checked the company.
  */
 export async function shownOn(application: Application): Promise<Interview[]> {
-  if (!application.candidateId) return []
-  const fields = await attachedFields(application.id)
-  if (fields.length === 0) return []
+  const shown = await shownOnEach([application.id])
+  const rows = shown.get(application.id) ?? []
+  for (const row of rows) await row.load('messages')
+  return rows
+}
 
-  const { job, history } = await Application.query()
-    .where('id', application.id)
+/** The same for many applications at once, by application and without the messages. */
+export async function shownOnEach(applicationIds: number[], trx?: TransactionClientContract) {
+  const shown = new Map<number, Interview[]>()
+  const attached: Array<{ application_id: number; field: GeneralField }> = await (trx ?? db)
+    .from('application_general_interviews')
+    .whereIn('application_id', applicationIds)
+    .select('application_id', 'field')
+  if (attached.length === 0) return shown
+
+  const applications = await Application.query({ client: trx })
+    .whereIn(
+      'id',
+      attached.map((row) => row.application_id)
+    )
+    .whereNotNull('candidate_id')
     .preload('job', (q) => q.preload('company'))
     .preload('history')
-    .firstOrFail()
-  const last = history.at(-1)
-  const facts = {
-    status: application.status,
-    closedAt:
-      last && last.toStatus === application.status && !isActive(last.toStatus)
-        ? last.createdAt.toJSDate()
-        : null,
-    onHold: isOnHold(job),
-  }
-  const rows = await latestOf([application.candidateId]).preload('messages')
-  return rows.filter(
-    (row) =>
-      fields.includes(row.field!) &&
-      shownToTeam({ ...facts, finishedAt: row.finishedAt!.toJSDate() })
+  const latest = await latestOf(
+    applications.map((application) => application.candidateId!),
+    trx
   )
+  for (const { id, candidateId, status, job, history } of applications) {
+    const last = history.at(-1)
+    const facts = {
+      status,
+      closedAt:
+        last && last.toStatus === status && !isActive(last.toStatus)
+          ? last.createdAt.toJSDate()
+          : null,
+      onHold: isOnHold(job),
+    }
+    const rows = latest.filter(
+      (row) =>
+        row.candidateId === candidateId &&
+        attached.some((one) => one.application_id === id && one.field === row.field) &&
+        shownToTeam({ ...facts, finishedAt: row.finishedAt!.toJSDate() })
+    )
+    shown.set(id, rows)
+  }
+  return shown
 }

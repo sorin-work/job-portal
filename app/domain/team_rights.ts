@@ -101,6 +101,8 @@ const RIGHTS = {
   /** What the company pays for the site itself. */
   'plan.manage': OWNERS,
   'usage.manage': OWNERS,
+  /** The file about what AI models suggested, for an auditor. */
+  'ai_record.export': OWNERS,
   'integrations.manage': OWNERS,
 } as const satisfies Record<string, readonly TeamRole[]>
 
@@ -123,6 +125,7 @@ export const COMPANY_WIDE_RIGHTS: TeamRight[] = [
   'rewards.manage',
   'plan.manage',
   'usage.manage',
+  'ai_record.export',
   'integrations.manage',
 ]
 
