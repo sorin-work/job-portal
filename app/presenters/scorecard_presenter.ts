@@ -15,8 +15,8 @@ import {
 } from '#services/scorecard_service'
 
 /**
- * The scorecard on the team's page. The candidate's pages have none of it;
- * docs/scorecards.md says why.
+ * The scorecard on the team's page. What the candidate reads of it, and when,
+ * is in look_again_presenter.ts.
  */
 export async function scorecardForEmployer(application: Application) {
   return presentScorecard(await findScorecard(application.id))
@@ -52,7 +52,12 @@ async function presentScorecard(found: Awaited<ReturnType<typeof findScorecard>>
   const readable = card?.topics && status !== 'continued' && status !== 'unscored'
   return {
     status,
-    canScore: available && block === null && status !== 'running',
+    canScore:
+      available &&
+      block === null &&
+      status !== 'running' &&
+      // The candidate can read this one.
+      !(card?.releasedAt && isCurrent(card, interview)),
     // Said instead of when the next try is: there is none before that.
     paused:
       modelBlock === 'budget' && (status === 'waiting' || status === 'retrying')

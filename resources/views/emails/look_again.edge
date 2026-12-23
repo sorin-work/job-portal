@@ -1,0 +1,27 @@
+@component('components/email_layout')
+  @if(event === 'asked')
+    <p>
+      An applicant for
+      <strong>{{ job }}</strong>
+      has read how their interview was judged, and asks that a person looks at it again. Their reason is on the application, next to the scorecard.
+    </p>
+    <p>Please answer by {{ due }}. The answer has to come from a person.</p>
+  @elseif(event === 'soon')
+    <p>
+      An applicant for
+      <strong>{{ job }}</strong>
+      asked that a person looks at their interview again. Nobody has answered yet. The answer is due by
+      {{ due }}.
+    </p>
+  @else
+    <p>
+      An applicant for
+      <strong>{{ job }}</strong>
+      asked that a person looks at their interview again. The answer was due by
+      {{ due }}, and the applicant can see that there is none.
+    </p>
+    <p>You can still answer. This is the last reminder.</p>
+  @end
+
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Read the request and answer</a></p>
+@end

@@ -12,10 +12,12 @@ import AuditLog from '#models/audit_log'
 import CompanyInvitation from '#models/company_invitation'
 import ContactRequest from '#models/contact_request'
 import Interview from '#models/interview'
+import InterviewScorecard from '#models/interview_scorecard'
 import InterviewGuide from '#models/interview_guide'
 import JobAlert from '#models/job_alert'
 import Project from '#models/project'
 import ProjectPerson from '#models/project_person'
+import LookAgainRequest from '#models/look_again_request'
 import Offer from '#models/offer'
 import UserToken from '#models/user_token'
 import AdvertEndingNotification from '#mails/advert_ending_notification'
@@ -30,6 +32,7 @@ import ExerciseUpdateNotification from '#mails/exercise_update_notification'
 import ContactAcceptedNotification from '#mails/contact_accepted_notification'
 import ContactRequestNotification from '#mails/contact_request_notification'
 import InterviewInvitationNotification from '#mails/interview_invitation_notification'
+import InterviewJudgementNotification from '#mails/interview_judgement_notification'
 import InterviewUpdateNotification from '#mails/interview_update_notification'
 import JobAlertDigest from '#mails/job_alert_digest'
 import Talk from '#models/talk'
@@ -57,6 +60,7 @@ import Webhook from '#models/webhook'
 import WebhookOffNotification from '#mails/webhook_off_notification'
 import LlmBudgetNotification from '#mails/llm_budget_notification'
 import { budgetOf, setBudget } from '#services/llm/budget'
+import LookAgainNotification from '#mails/look_again_notification'
 import ModerationNotification from '#mails/moderation_notification'
 import NewApplicationNotification from '#mails/new_application_notification'
 import OfferAnswerNotification from '#mails/offer_answer_notification'
@@ -591,6 +595,32 @@ test.group('Background jobs: emails', (group) => {
       status: 'open',
     })
 
+    /** An interview that was judged, and a request to look at it again. */
+    const judgedJob = await createJob(company, { title: 'Secret Clerk' })
+    const judgedApplication = await createApplication(judgedJob, await createUser(), 'rejected')
+    await judgedApplication.load('job', (q) => q.preload('company'))
+    const judgedInterview = await Interview.create({
+      applicationId: judgedApplication.id,
+      status: 'finished',
+      expiresAt: DateTime.now(),
+      finishedAt: DateTime.now(),
+    })
+    await InterviewScorecard.create({
+      interviewId: judgedInterview.id,
+      topics: [],
+      scoredAt: DateTime.now(),
+      tries: 0,
+    })
+    const lookAgain = await LookAgainRequest.create({
+      interviewId: judgedInterview.id,
+      reason: 'Secret reason',
+      askedAt: DateTime.now(),
+      dueAt: DateTime.now().plus({ days: 14 }),
+      aboutScoredAt: DateTime.now(),
+      scoresBefore: [],
+      judgedBy: [],
+    })
+
     const originals: QueuedMail[] = [
       await EngagementUpdateNotification.about(engagement, 'started'),
       (await InvoiceUpdateNotification.about(invoice.id, 'issued'))!,
@@ -634,6 +664,8 @@ test.group('Background jobs: emails', (group) => {
         interviewId: interview.id,
       }),
       new InterviewUpdateNotification(everyone, job.title, application.id, 'finished'),
+      new InterviewJudgementNotification(judgedApplication, judgedInterview.id, 'released'),
+      new LookAgainNotification(everyone, judgedApplication, lookAgain, 'asked'),
       new JobAlertDigest(alert, candidate.email, [job], true),
       new TalkBookedNotification(talk, viewOf(talk, owner.id)!, 'booked'),
       cancelled!,

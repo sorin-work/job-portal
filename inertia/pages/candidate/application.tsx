@@ -12,6 +12,7 @@ import { PlaceNote, type PlaceLink } from '~/components/project_places'
 import { OfferNote, type OfferLine } from '~/components/offer'
 import { TalkNote, type TalkSummary } from '~/components/talk_card'
 import { EngagementNote, type EngagementNoteData } from '~/components/work'
+import { JudgementNote, type JudgementLink } from '~/components/look_again'
 import { PreferenceList } from '~/components/work_preferences'
 import { companyWithClient } from '@domain/house'
 import type { SharedPreferences } from '@domain/availability'
@@ -38,6 +39,7 @@ type Props = {
     expired: boolean
     expiresAt: string
   } | null
+  judgement: JudgementLink
   generalInterviews: AttachedInterview[]
   exercise: ExerciseLink
   videoRequest: VideoRequestSummary | null
@@ -142,6 +144,7 @@ export default function CandidateApplication(props: Props) {
           {interview ? (
             <InterviewNote interview={interview} closed={!application.canWithdraw} />
           ) : null}
+          <JudgementNote judgement={props.judgement} />
           <AttachedInterviews
             applicationId={application.id}
             company={application.job.company}

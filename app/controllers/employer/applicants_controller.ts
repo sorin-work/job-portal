@@ -34,6 +34,7 @@ import { talkForApplicant } from '#presenters/talk_presenter'
 import { videoAnswersForEmployer } from '#presenters/video_answer_presenter'
 import { projectsOfApplicant } from '#presenters/project_presenter'
 import { offersForEmployer } from '#presenters/offer_presenter'
+import { lookAgainForEmployer } from '#presenters/look_again_presenter'
 import { engagementNote } from '#presenters/work_presenter'
 
 /**
@@ -169,6 +170,7 @@ export default class ApplicantsController {
       projects: await projectsOfApplicant(application.id),
       talk: await talkForApplicant(application),
       scorecard: await scorecardForEmployer(application),
+      lookAgain: await lookAgainForEmployer(application, auth.user!.id),
       invitation: await invitationBehind(application.id),
       generalInterviews: await generalInterviewsForEmployer(application, company.id),
       exercise: await exerciseForEmployer(application),

@@ -1,0 +1,11 @@
+Hello {{{ name }}},
+
+@if(event === 'released')
+{{{ company }}} lets you read how your interview for {{{ job }}} was judged, topic by topic. This is no decision about your application.
+
+If you see it differently, you can ask there that a person looks at it again.
+@else
+You asked {{{ company }}} to look at your interview for {{{ job }}} again. A person has answered.
+@end
+
+Read it: {{{ url }}}
