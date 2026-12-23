@@ -21,6 +21,7 @@ import { ownTarget } from '#services/llm/company_connection'
 import { connectionFor } from '#services/llm/connections'
 import { LlmBadAnswer, LlmBudgetReached, LlmFailed, LlmUnavailable } from '#services/llm/errors'
 import { askFake } from '#services/llm/fake'
+import { rememberInstructions } from '#services/llm/instructions'
 import { askOpenAiCompatible } from '#services/llm/openai'
 import type { LlmAdapter, LlmAnswer, LlmContext, LlmRequest, LlmTarget } from '#services/llm/types'
 
@@ -59,6 +60,8 @@ export type LlmResult = {
   truncated: boolean
   model: string
   connectionName: string
+  /** Fingerprint of what it was told. Store it next to the model. */
+  instructions: string
   usage: LlmUsage
 }
 
@@ -293,12 +296,14 @@ async function ask(
     maxTokens: (call.maxTokens ?? DEFAULT_MAX_TOKENS) + target.thinkingTokens,
   }
 
-  const answer = await withRetry(target, call.purpose, { ...options, context }, async () => {
+  const instructions = await rememberInstructions(call.purpose, request.system)
+  const about = { ...options, context, instructions }
+  const answer = await withRetry(target, call.purpose, about, async () => {
     const said = await adapter(target, request)
     if (!said.text) throw emptyAnswer(said)
     return { result: said, usage: said.usage }
   })
-  return { ...answer, model: target.model, connectionName: target.name }
+  return { ...answer, model: target.model, connectionName: target.name, instructions }
 }
 
 /**
@@ -310,7 +315,16 @@ async function ask(
 export async function withRetry<Result>(
   target: LlmTarget,
   purpose: LlmPurpose,
-  { tries, context }: { tries: number; context: LlmContext },
+  {
+    tries,
+    context,
+    instructions,
+  }: {
+    tries: number
+    context: LlmContext
+    /** For calls that have some; sound and vectors have none. */
+    instructions?: string
+  },
   work: () => Promise<{
     result: Result
     /** Left out when the price does not go by tokens. */
@@ -331,6 +345,7 @@ export async function withRetry<Result>(
         purpose,
         companyId: context.companyId,
         target,
+        instructions,
         outcome: 'answered',
         usage: usage ?? null,
         durationMs,
@@ -347,6 +362,7 @@ export async function withRetry<Result>(
         purpose,
         companyId: context.companyId,
         target,
+        instructions,
         outcome: error.reason,
         usage: error.usage,
         durationMs,

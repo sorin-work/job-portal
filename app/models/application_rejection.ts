@@ -21,6 +21,13 @@ export default class ApplicationRejection extends BaseModel {
   @column()
   declare message: string | null
 
+  /**
+   * Whether the text is the draft of a model to the letter. Null without a
+   * text, and on rejections from before this was kept.
+   */
+  @column()
+  declare isDraft: boolean | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

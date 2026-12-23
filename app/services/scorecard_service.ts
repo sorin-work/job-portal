@@ -238,6 +238,25 @@ async function claim(interviewId: number, by: AskedBy): Promise<Run | null> {
   })
 }
 
+/** What is about to be replaced goes on the list: somebody may have acted on it. */
+function withEarlier(card: InterviewScorecard) {
+  const { topics, scoredAt, connectionName, model, instructions } = card
+  const earlier = card.earlier ?? []
+  // A card without a model is one on which nothing was suggested.
+  if (!topics || !scoredAt || !model) return earlier
+  return [
+    ...earlier,
+    {
+      scoredAt: scoredAt.toISO()!,
+      replacedAt: DateTime.now().toISO(),
+      connectionName,
+      model,
+      instructions: instructions ?? null,
+      topics: topics.map(({ score, gap }) => ({ score, gap })),
+    },
+  ]
+}
+
 /**
  * Asks the model and stores the card, if the claim still stands by then.
  * Never throws: what went wrong is written on the card for the team.
@@ -280,11 +299,13 @@ async function run(claimed: Run): Promise<'scored' | 'failed' | 'paused' | 'give
       const wanted = !!scored && stillWanted(interview)
       if (wanted) {
         card.merge({
+          earlier: withEarlier(card),
           topics: scored.topics,
           interviewFinishedAt: claimed.finishedAt,
           scoredAt: DateTime.now(),
           connectionName: scored.connectionName,
           model: scored.model,
+          instructions: scored.instructions,
           tries: 0,
           triesFor: null,
           nextTryAt: null,

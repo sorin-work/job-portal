@@ -29,7 +29,12 @@ export const REJECTION_LIMITS = {
 } as const
 
 /** What goes along with a rejection. Both null is a rejection without a word. */
-export type Explanation = { reason: RejectionReason | null; message: string | null }
+export type Explanation = {
+  reason: RejectionReason | null
+  message: string | null
+  /** The text is the draft of a model to the letter. */
+  isDraft?: boolean
+}
 
 /** The sentence for a stored key, or null for none and for one nobody knows any more. */
 export function reasonText(reason: string | null): string | null {

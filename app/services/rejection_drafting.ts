@@ -17,6 +17,7 @@ import {
   type RejectionReason,
 } from '#domain/rejection'
 import { peopleOf } from '#services/company_people'
+import { OWN_MODEL_NAME } from '#services/llm/company_connection'
 import { completeJson } from '#services/llm/index'
 import { explanationValidator } from '#validators/rejection'
 
@@ -46,6 +47,9 @@ export type RejectionDraft = {
   remarks: DraftRemark[]
 }
 
+/** Which model it was, for the activity log. The draft itself is kept nowhere. */
+export type DraftedBy = { model: string; own: boolean; instructions: string }
+
 /**
  * A draft for the text of a rejection, from the advert and the notes somebody
  * ticked. Nothing is saved and nothing is sent: the text goes to the browser
@@ -61,7 +65,7 @@ export async function draftRejection(
   notes: ApplicationNote[],
   reason: RejectionReason | null,
   company: Company
-): Promise<RejectionDraft> {
+): Promise<{ draft: RejectionDraft; by: DraftedBy }> {
   const { job } = application
   // Former colleagues too, as far as they wrote something here.
   await application.load('notes', (q) => q.preload('author'))
@@ -77,7 +81,7 @@ export async function draftRejection(
   const texts = notes.map((note) => inNotes(note.body).text)
   const description = inAdvert(job.description).text
 
-  const { data } = await completeJson(
+  const { data, model, connectionName, instructions } = await completeJson(
     {
       purpose: 'rejection',
       system: INSTRUCTIONS,
@@ -100,16 +104,15 @@ export async function draftRejection(
     },
     { companyId: company.id }
   )
+  const by = { model, own: connectionName === OWN_MODEL_NAME, instructions }
   const text = tidyRejectionDraft(data.text ?? '')
-  if (!text) return { text: null, remarks: [] }
-  return {
-    text,
-    remarks: remarksOnDraft(text, {
-      notes: texts,
-      advert: `${job.title}\n${description}`,
-      known: [company.name, reason ? REJECTION_REASONS[reason] : ''].join('\n'),
-    }),
-  }
+  if (!text) return { draft: { text: null, remarks: [] }, by }
+  const remarks = remarksOnDraft(text, {
+    notes: texts,
+    advert: `${job.title}\n${description}`,
+    known: [company.name, reason ? REJECTION_REASONS[reason] : ''].join('\n'),
+  })
+  return { draft: { text, remarks }, by }
 }
 
 const DRAFTS = 'rejection_drafts'
@@ -134,7 +137,8 @@ export function rememberDraft(session: HttpContext['session'], text: string) {
 export async function readExplanation({ request, session }: HttpContext): Promise<Explanation> {
   const { reason, message, confirmed } = await request.validateUsing(explanationValidator)
   const marks: string[] = session.get(DRAFTS, [])
-  if (message && !confirmed && marks.includes(markOf(message))) {
+  const isDraft = !!message && marks.includes(markOf(message))
+  if (isDraft && !confirmed) {
     throw new errors.E_VALIDATION_ERROR([
       {
         field: 'confirmed',
@@ -143,5 +147,5 @@ export async function readExplanation({ request, session }: HttpContext): Promis
       },
     ])
   }
-  return { reason: reason ?? null, message: message ?? null }
+  return { reason: reason ?? null, message: message ?? null, isDraft }
 }

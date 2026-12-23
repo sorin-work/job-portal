@@ -33,6 +33,7 @@ export type NextTurn = {
   badVerdict: boolean
   connectionName: string | null
   model: string | null
+  instructions: string | null
 } & (
   | { kind: 'end'; reason: 'complete' | 'time' }
   | { kind: 'question'; topic: number; followUp: boolean; text: string }
@@ -71,7 +72,7 @@ export async function nextTurn(
     secondsLeft: input.secondsLeft,
     followUps: input.followUps,
   })
-  const about = { badVerdict: false, connectionName: null, model: null }
+  const about = { badVerdict: false, connectionName: null, model: null, instructions: null }
   if (plan.kind === 'end') return { ...about, ...plan }
   if (plan.kind === 'ask') return { ...about, ...(await openTopic(material, plan.topic, context)) }
 
@@ -80,6 +81,7 @@ export async function nextTurn(
     badVerdict: judged === null,
     connectionName: judged?.connectionName ?? null,
     model: judged?.model ?? null,
+    instructions: judged?.instructions ?? null,
   }
   const step = resolveTurn(plan, judged?.verdict ?? null)
   if (step.kind === 'end') return { ...by, kind: 'end', reason: 'complete' }
@@ -105,7 +107,8 @@ async function judge(
       context
     )
     const verdict: TurnVerdict = result.data
-    return { verdict, connectionName: result.connectionName, model: result.model }
+    const { connectionName, model, instructions } = result
+    return { verdict, connectionName, model, instructions }
   } catch (error) {
     if (error instanceof LlmBadAnswer || declined(error)) return null
     throw error
@@ -137,6 +140,7 @@ async function openTopic(
       text,
       connectionName: result.connectionName,
       model: result.model,
+      instructions: result.instructions,
     }
   }
   if (withoutConversation || material.exchanges.length === 0) return ask(false)

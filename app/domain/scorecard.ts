@@ -44,6 +44,20 @@ export type TopicScore = {
   quotes: string[]
 }
 
+/**
+ * Scores that a later scoring replaced: what was suggested by which model, and
+ * no reason and no quote, because those are about the candidate and nobody
+ * reads them any more.
+ */
+export type EarlierScores = {
+  scoredAt: string
+  replacedAt: string
+  connectionName: string | null
+  model: string | null
+  instructions: string | null
+  topics: Array<Pick<TopicScore, 'score' | 'gap'>>
+}
+
 export const NOT_ENOUGH = 'Not enough to say'
 
 export function scoreText(score: number | null) {

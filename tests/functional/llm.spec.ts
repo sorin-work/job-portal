@@ -9,6 +9,7 @@ import LlmAssignment from '#models/llm_assignment'
 import LlmConnection from '#models/llm_connection'
 import { untrusted, UNTRUSTED_RULE, type LlmPageKind, type LlmPurpose } from '#domain/llm'
 import { encryptKey } from '#services/llm/connections'
+import { fingerprintOf } from '#services/llm/instructions'
 import {
   LlmBadAnswer,
   LlmFailed,
@@ -139,6 +140,7 @@ test.group('LLM, OpenAI-compatible', (group) => {
       truncated: false,
       model: 'some/model:7b',
       connectionName: 'Test model',
+      instructions: fingerprintOf('Be brief.'),
       usage: { inputTokens: 12, outputTokens: 3 },
     })
     assert.equal(server.seen[0].url, '/v1/chat/completions')
