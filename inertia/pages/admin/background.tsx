@@ -19,6 +19,7 @@ type Props = {
 const KINDS: Record<string, string> = {
   mail: 'Emails',
   cv_import: 'Reading CVs',
+  github_import: 'Reading from GitHub',
   scoring: 'Scoring interviews',
   scoring_own: "Scoring with a company's own model",
 }
