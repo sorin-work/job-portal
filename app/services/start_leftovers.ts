@@ -86,8 +86,9 @@ export async function tidyStart(now = DateTime.now()) {
   for (const { id, ends_on: endsOn } of ended) {
     if (!isDayOver(endsOn, now.toJSDate())) continue
     files += await db.transaction(async (trx) => {
-      const project = await trx.from('projects').where('id', id).forUpdate().first()
-      if (!project) return 0
+      // The last day may have been moved since the list was read.
+      const over = { id, ends_on: endsOn }
+      if (!(await trx.from('projects').where(over).forUpdate().first())) return 0
       const ofProject = () =>
         ProjectDocument.query({ client: trx }).whereHas('step', (step) =>
           step.where('project_id', id)
