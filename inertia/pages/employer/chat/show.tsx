@@ -139,15 +139,15 @@ export default function ChatPage({ chat, deliveries, canChange }: Props) {
         {chat.off === 'gone' ? (
           <Alert kind="error">
             {service} says that this address does not work any more: it was removed, or the channel
-            is gone or archived. Nothing is posted since {new Date(chat.offAt!).toLocaleString()}.
-            Enter a new address to go on.
+            is gone or archived. Nothing has been posted since{' '}
+            {new Date(chat.offAt!).toLocaleString()}. Enter a new address to go on.
           </Alert>
         ) : null}
         {chat.off === 'failing' ? (
           <Alert kind="error">
-            {service} accepted nothing for {WEBHOOK_OFF_AFTER_DAYS} days, so nothing is posted since{' '}
-            {new Date(chat.offAt!).toLocaleString()}. Enter a new address, or switch it on when the
-            old one works again.
+            {service} accepted nothing for {WEBHOOK_OFF_AFTER_DAYS} days, so nothing has been posted
+            since {new Date(chat.offAt!).toLocaleString()}. Enter a new address, or switch it on
+            when the old one works again.
           </Alert>
         ) : null}
         {chat.off && chat.job ? (

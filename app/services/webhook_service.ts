@@ -409,12 +409,16 @@ async function attempt(webhook: Webhook, { url, headers, body }: Parcel): Promis
 
 /* ------------------------------------------------------------- the address */
 
-/** Never shorter than what somebody else was told a moment ago. */
+/**
+ * Never shorter than what somebody else was told a moment ago, and not for an
+ * address that was entered while the old one answered.
+ */
 async function holdBack(webhook: Webhook, seconds: number) {
   const until = DateTime.now().plus({ seconds }).toJSDate()
   await db.rawQuery(
-    'UPDATE webhooks SET held_until = GREATEST(held_until, :until) WHERE id = :id',
-    { until, id: webhook.id } as any
+    `UPDATE webhooks SET held_until = GREATEST(held_until, :until)
+     WHERE id = :id AND secret = :secret`,
+    { until, id: webhook.id, secret: webhook.secret } as any
   )
 }
 
@@ -441,10 +445,12 @@ async function noteFailure(
       .from('webhooks')
       .where('id', webhook.id)
       .forUpdate()
-      .select('failing_since', 'off_at')
+      .select('failing_since', 'off_at', 'secret')
       .first()
     if (!row) return false
     if (row.off_at) return true
+    // A new address was entered meanwhile, and has done nothing wrong.
+    if (row.secret !== webhook.secret) return false
     const since: Date = row.failing_since ?? now.toJSDate()
     const off = gone || since <= now.minus({ days: WEBHOOK_OFF_AFTER_DAYS }).toJSDate()
     await trx

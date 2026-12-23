@@ -404,6 +404,30 @@ test.group('Chat: sending', (group) => {
     assert.lengthOf(posted, 1)
   })
 
+  test('what the old address answers does not count for a new one', async ({ assert }) => {
+    const { company } = await createCompany()
+    const job = await createJob(company)
+    const chat = await connect(company)
+    const urls: string[] = []
+    // An owner enters a new one while the old one is still answering.
+    setWebhookFetch(async (url: string) => {
+      urls.push(url)
+      if (urls.length > 1) return { status: 200, headers: new Headers(), text: 'ok' }
+      await chat.merge({ service: 'teams', ...sealAddress(TEAMS), groupedUntil: null }).save()
+      return { status: 429, headers: new Headers({ 'retry-after': '3600' }), text: 'no_service' }
+    })
+    getActiveTestOrFail().cleanup(() => setWebhookFetch(null))
+    await apply(job)
+    assert.deepEqual(await work(), ['retry'])
+    await chat.refresh()
+    assert.isNull(chat.offAt)
+    assert.isNull(chat.failingSince)
+    assert.isNull(chat.heldUntil)
+    await pass()
+    assert.deepEqual(await work(1), ['sent'])
+    assert.deepEqual(urls, [SLACK, TEAMS])
+  })
+
   test('one that accepts nothing for three days is switched off', async ({ assert }) => {
     const { company } = await createCompany()
     const job = await createJob(company)
