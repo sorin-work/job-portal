@@ -10,8 +10,7 @@ export default class ExpireJobs extends BaseCommand {
   }
 
   async run() {
-    const { expireJobs } = await import('#services/expiry_service')
-    const count = await expireJobs()
-    this.logger.info(`${count} adverts expired`)
+    const { runByHand } = await import('#services/scheduler/by_hand')
+    await runByHand(this, 'jobs:expire', (count) => `${count} adverts expired`)
   }
 }

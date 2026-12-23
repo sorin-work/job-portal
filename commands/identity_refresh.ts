@@ -11,9 +11,12 @@ export default class IdentityRefresh extends BaseCommand {
   }
 
   async run() {
-    const { refreshUnsettled } = await import('#services/identity/verification_service')
-    const { sendRedactions } = await import('#services/identity/redaction_service')
-    this.logger.info(`${await refreshUnsettled()} identity checks asked about`)
-    this.logger.info(`${await sendRedactions()} identity sessions deleted at the provider`)
+    const { runByHand } = await import('#services/scheduler/by_hand')
+    await runByHand(this, 'identity:refresh', (count) => `${count} identity checks asked about`)
+    await runByHand(
+      this,
+      'identity:redact',
+      (count) => `${count} identity sessions deleted at the provider`
+    )
   }
 }

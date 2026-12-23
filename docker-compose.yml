@@ -127,6 +127,8 @@ services:
     init: true
     restart: unless-stopped
     command: ['node', 'ace', 'scheduler:work']
+    # It lets the task finish that is running, and starts no other.
+    stop_grace_period: 2m
     environment: &background
       NODE_ENV: production
       HOST: 0.0.0.0

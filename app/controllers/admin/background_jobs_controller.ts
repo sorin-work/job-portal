@@ -1,11 +1,15 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { audit } from '#services/audit'
 import { queueOverview, retryFailed } from '#services/background/queue'
+import { schedulerOverview } from '#services/scheduler/rounds'
 
 /** Emails and other background work: what waits, and what was given up. */
 export default class AdminBackgroundJobsController {
   async index({ inertia }: HttpContext) {
-    return inertia.render('admin/background', await queueOverview())
+    return inertia.render('admin/background', {
+      ...(await queueOverview()),
+      scheduler: await schedulerOverview(),
+    })
   }
 
   /** One job, or all of them without an id. */
