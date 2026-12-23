@@ -1,6 +1,7 @@
 import { Link, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import { OpenBeforeStart, type OpenBefore } from '~/components/project_start'
 import { Alert, Button, Card, Field, Select, TextInput } from '~/components/ui'
 import { TITLE_MAX } from '@domain/engagements'
 import { CURRENCIES } from '@domain/job_options'
@@ -17,9 +18,10 @@ type Props = {
   }
   from: 'offer' | 'engagement' | null
   offer: { kind: 'employee' | 'contractor'; byHour: boolean } | null
+  openBefore: OpenBefore[]
 }
 
-export default function NewEngagement({ application, initial, from, offer }: Props) {
+export default function NewEngagement({ application, initial, from, offer, openBefore }: Props) {
   const form = useForm({ applicationId: application.id, ...initial })
 
   function submit(event: FormEvent) {
@@ -42,6 +44,7 @@ export default function NewEngagement({ application, initial, from, offer }: Pro
         {from === 'offer' ? ' The form is filled in from the offer that was accepted.' : ''}
         {from === 'engagement' ? ' The form is filled in from the engagement before.' : ''}
       </p>
+      <OpenBeforeStart name={application.name} projects={openBefore} />
       {offer?.kind === 'employee' ? (
         <div className="mb-6">
           <Alert kind="info">

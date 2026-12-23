@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { HouseMark } from '~/components/house'
 import { PlaceBadge } from '~/components/project_places'
+import { StartList, type MyStart } from '~/components/project_start'
 import { Alert, Button, Card } from '~/components/ui'
 import { formatCalendarDate } from '@domain/availability'
 import { clientLine } from '@domain/house'
@@ -161,7 +162,7 @@ function Ended({ place }: { place: Place }) {
   )
 }
 
-export default function ProjectPlace({ place }: { place: Place }) {
+export default function ProjectPlace({ place, start }: { place: Place; start: MyStart | null }) {
   const isInside = place.status === 'placed' || place.status === 'waiting'
   return (
     <AppLayout title={`${place.title}: ${place.company.name}`}>
@@ -188,6 +189,7 @@ export default function ProjectPlace({ place }: { place: Place }) {
             other companies.
           </Alert>
         ) : null}
+        {start ? <StartList start={start} /> : null}
         <Card>
           <dl className="mb-4 grid gap-3 text-sm sm:grid-cols-2">
             <div>

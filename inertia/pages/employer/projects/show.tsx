@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { ClientLine } from '~/components/house'
 import { PlaceBadge, PlacesBar, ProjectStateBadge, SameTime } from '~/components/project_places'
+import { StartCard, type StartSummary } from '~/components/project_start'
 import { Alert, Button, Card, Field, Select, TextInput } from '~/components/ui'
 import { calendarDate, formatCalendarDate } from '@domain/availability'
 import type { JobSkill } from '@domain/matching'
@@ -55,6 +56,7 @@ type Props = {
     at: string
   }>
   deletedAccounts: number
+  start: StartSummary
 }
 
 function PersonName({ person }: { person: Person }) {
@@ -345,6 +347,7 @@ export default function ProjectPage(props: Props) {
             )}
           </Card>
           <NextOnList key={`${counts.placed}-${counts.offered}-${waiting.length}`} {...props} />
+          <StartCard projectId={project.id} start={props.start} />
 
           <Section title="Has a place" count={placed.length} empty="Nobody has said yes yet.">
             {placed.map((person) => (
