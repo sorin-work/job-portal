@@ -41,6 +41,7 @@ import { seedHouseAdvert } from '#database/demo/house_advert'
 import { seedIdentityDemo } from '#database/demo/identity_demo'
 import { seedGeneralInterviews } from '#database/demo/general_interviews'
 import { seedSkillTests } from '#database/demo/skill_test_data'
+import { seedDemoQuestions } from '#database/demo/demo_questions'
 import { seedDemoReferrals } from '#database/demo/demo_referrals'
 import { seedDemoProject } from '#database/demo/demo_projects'
 import { seedPublicApi } from '#database/demo/public_api'
@@ -313,6 +314,7 @@ export default class DemoSeeder extends BaseSeeder {
       await seedHouseAdvert(admin, trx)
       const backend = jobsByTitle.get('Senior Backend Engineer (TypeScript)')!
       await seedDemoVideoAnswers(backend, demo, trx)
+      await seedDemoQuestions(backend, colleague, trx)
       await seedDemoReferrals(trx)
       await seedDemoHiring(demo, trx)
       await seedDemoSources(demo, trx)
