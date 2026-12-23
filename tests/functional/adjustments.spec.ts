@@ -140,6 +140,22 @@ async function skillTest(minutes = 10) {
   return bank
 }
 
+/** What somebody chose for every time. */
+async function standing(userId: number) {
+  const choice = await TimeChoice.findOrFail(userId)
+  return choice.moreTime
+}
+
+/** Changes a row that the app may have written to meanwhile. */
+async function change<Row extends Interview | CodingAttempt>(
+  row: Row,
+  changes: { questionOpenedAt?: DateTime; clockStartedAt?: DateTime; breakUntil?: DateTime }
+) {
+  await row.refresh()
+  row.merge(changes)
+  await row.save()
+}
+
 test.group('Adjustments: more time', (group) => {
   setup(group)
 
@@ -230,7 +246,7 @@ test.group('Adjustments: more time', (group) => {
       moreTime: 'half',
       always: true,
     })
-    assert.equal((await TimeChoice.findOrFail(candidate.id)).moreTime, 'half')
+    assert.equal(await standing(candidate.id), 'half')
     const { exercise } = await me.props(`/exercises/${attempt.id}`)
     assert.equal(exercise.timeChoice, 'half')
     const { timeChoice } = await me.props('/profile')
@@ -243,9 +259,9 @@ test.group('Adjustments: more time', (group) => {
 
     const refused = await me.put('/profile/time', { moreTime: 'for ever' })
     refused.assertStatus(302)
-    assert.equal((await TimeChoice.findOrFail(candidate.id)).moreTime, 'half')
+    assert.equal(await standing(candidate.id), 'half')
     await me.put('/profile/time', { moreTime: 'double' })
-    assert.equal((await TimeChoice.findOrFail(candidate.id)).moreTime, 'double')
+    assert.equal(await standing(candidate.id), 'double')
     // One that is running keeps its time.
     await attempt.refresh()
     assert.equal(attempt.minutesAllowed, 60)
@@ -310,8 +326,8 @@ test.group('Adjustments: more time', (group) => {
     await me.post(`/interviews/${interview.id}/next`)
     await me.post(`/exercises/${attempt.id}/start`, exerciseStart)
     const long = DateTime.now().minus({ hours: 5 })
-    await (await interview.refresh()).merge({ questionOpenedAt: long }).save()
-    await (await attempt.refresh()).merge({ clockStartedAt: long }).save()
+    await change(interview, { questionOpenedAt: long })
+    await change(attempt, { clockStartedAt: long })
     await invite(application, owner)
     await sendExercise(application, owner)
 
@@ -346,11 +362,7 @@ test.group('Adjustments: breaks', (group) => {
     const me = browser(client, candidate)
     const url = `/exercises/${attempt.id}`
     await me.post(`${url}/start`, exerciseStart)
-    await (
-      await attempt.refresh()
-    )
-      .merge({ clockStartedAt: DateTime.now().minus({ minutes: 10 }) })
-      .save()
+    await change(attempt, { clockStartedAt: DateTime.now().minus({ minutes: 10 }) })
 
     await me.post(`${url}/break`, mine)
     const resting = await me.props(url)
@@ -393,7 +405,7 @@ test.group('Adjustments: breaks', (group) => {
     await me.post(`${url}/break`, mine)
     // It ended ten minutes ago, with the page closed.
     const ended = DateTime.now().minus({ minutes: 10 })
-    await (await attempt.refresh()).merge({ breakUntil: ended, clockStartedAt: ended }).save()
+    await change(attempt, { breakUntil: ended, clockStartedAt: ended })
     const page = await me.props(url)
     assert.isFalse(page.exercise.onBreak)
     assert.closeTo(page.exercise.secondsLeft, 70 * 60, 5)
@@ -475,11 +487,7 @@ test.group('Adjustments: breaks', (group) => {
     const url = `/interviews/${interview.id}`
     await me.post(`${url}/start`, interviewStart)
     await me.post(`${url}/next`)
-    await (
-      await interview.refresh()
-    )
-      .merge({ questionOpenedAt: DateTime.now().minus({ minutes: 2 }) })
-      .save()
+    await change(interview, { questionOpenedAt: DateTime.now().minus({ minutes: 2 }) })
     const signals = { firstTextSeconds: 5, pastedCharacters: 0, timesAway: 0 }
     await me.post(`${url}/answers`, { question: 0, body: ANSWER, signals })
 
