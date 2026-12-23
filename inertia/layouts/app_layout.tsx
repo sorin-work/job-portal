@@ -68,6 +68,7 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
               </NavLink>
               <NavLink href="/employer/jobs">Adverts</NavLink>
               <NavLink href="/employer/talent">Talent</NavLink>
+              <NavLink href="/employer/projects">Projects</NavLink>
               <NavLink href="/employer/company">Company</NavLink>
               <NavLink href="/employer/activity">Activity</NavLink>
             </>

@@ -193,6 +193,17 @@ export default function Privacy() {
             withdrew.
           </li>
           <li>
+            A company that knows you, from an application or because you said yes to its request,
+            can offer you a place in a project. We store the offer, your answer, the days, whether
+            you wait for a place and at which position. The company's team sees that next to your
+            name. If you do not answer, withdraw the application the offer came from, switch the
+            search off or hide from the company, the offer shows as "no answer". A place you already
+            have stays until you give it up or the company ends it. A company is not told about your
+            projects at other companies; if two overlap, only you see it. When the company takes you
+            out it has to give a reason, which you can read. When it changes the order of a waiting
+            list it notes why, which only its team reads; ask them if you want to know.
+          </li>
+          <li>
             If this copy of the app offers identity checks, they are optional. An outside provider,
             named on your profile before you start, takes the photos of your document and your face
             and keeps them. We store that you were checked, when, how it ended and whether the name
@@ -202,21 +213,21 @@ export default function Privacy() {
           </li>
           <li>
             Deleting your account removes your profile, skill tests, work preferences, CV files,
-            saved jobs, alerts, general interviews and contact requests, with what you shared
-            through them, and removes your details, the copy of your profile, CV, cover letter,
-            answers, interviews with their recordings and scores, coding exercises with every run,
-            answers on video, and preferences from every application. The company keeps only that an
-            anonymous application existed and how far it went. If you had your identity checked, we
-            also ask the provider to delete what it collected, and keep the number of that check
-            until the provider confirms.
+            saved jobs, alerts, general interviews, places in projects and contact requests, with
+            what you shared through them, and removes your details, the copy of your profile, CV,
+            cover letter, answers, interviews with their recordings and scores, coding exercises
+            with every run, answers on video, and preferences from every application. The company
+            keeps only that an anonymous application existed and how far it went. If you had your
+            identity checked, we also ask the provider to delete what it collected, and keep the
+            number of that check until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>
         <ul className="list-disc space-y-1 pl-6">
           <li>
-            What your team does in the company (adverts, moves of applicants, invitations) is
-            recorded in the activity log, with the email of who did it. So is every profile opened
-            in the talent pool, with a random code instead of a name.
+            What your team does in the company (adverts, moves of applicants, invitations, offers of
+            places in projects) is recorded in the activity log, with the email of who did it. So is
+            every profile opened in the talent pool, with a random code instead of a name.
           </li>
           <li>
             CV links work for ten minutes and only for members of the company; for our own adverts
