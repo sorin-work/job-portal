@@ -147,15 +147,18 @@ test.group('Webhooks: what is told', (group) => {
       .redirects(0)
 
     await drain()
-    assert.deepEqual(
+    const recorded = await logged(webhook, 'eventType', 'data')
+    // The order of sending is not promised, and depends on the clock.
+    assert.sameDeepMembers(
       sent.map(({ body }) => [body.type, body.data]),
-      [
-        ['application.received', { application_id: applied, job_id: job.id }],
-        ['application.moved', { application_id: application.id, job_id: application.jobId }],
-        ['interview.finished', { application_id: applied, job_id: job.id }],
-        ['application.withdrawn', { application_id: applied, job_id: job.id }],
-      ]
+      recorded
     )
+    assert.deepEqual(recorded, [
+      ['application.received', { application_id: applied, job_id: job.id }],
+      ['application.moved', { application_id: application.id, job_id: application.jobId }],
+      ['interview.finished', { application_id: applied, job_id: job.id }],
+      ['application.withdrawn', { application_id: applied, job_id: job.id }],
+    ])
     // Numbers, and nothing about who it is or how it went.
     const said = JSON.stringify([sent, await deliveries(webhook), await db.from('background_jobs')])
     for (const told of ['Quinn', 'quinn@', 'reviewing', 'SECRET ANSWER']) {
@@ -394,7 +397,7 @@ test.group('Webhooks: sending', (group) => {
     await tell(job)
     await webhookResults()
     assert.lengthOf(sent, 1)
-    assert.deepEqual(await logged(webhook, 'error', 'attempts'), [
+    assert.sameDeepMembers(await logged(webhook, 'error', 'attempts'), [
       ['timeout', 1],
       ['held', 0],
     ])
@@ -516,7 +519,7 @@ test.group('Webhooks: sending', (group) => {
       [fine.id, 'waiting', null],
     ])
     // The job of the deleted one finds nothing and is done.
-    assert.deepEqual(await webhookResults(), ['gone', 'sent'])
+    assert.sameMembers(await webhookResults(), ['gone', 'sent'])
   })
 
   test('the request really goes through the guard', async ({ assert }) => {
