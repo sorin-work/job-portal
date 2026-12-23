@@ -1,7 +1,7 @@
 import { ZoneField } from '~/components/time_zone'
 import { Button, Select, TextInput } from '~/components/ui'
 import { formatTimeZone, isCalendarDate, isTimeZone } from '@domain/availability'
-import { dayIn, formatDay, formatOffset, formatSpan, formatZone } from '@domain/local_time'
+import { dayIn, formatDay, formatSpan, formatZone } from '@domain/local_time'
 import { TALK_LIMITS, readTime, type TypedTime } from '@domain/talk'
 
 export type TimesForm = { zone: string; times: TypedTime[] }
@@ -109,7 +109,7 @@ export default function TimesFields(props: {
                   <p className="mt-2 text-sm text-red-700">{error}</p>
                 ) : at && end ? (
                   <p className="mt-2 text-xs text-slate-500">
-                    {formatDay(at, zone)}, {formatSpan(at, end, zone)} {formatOffset(at, zone)}
+                    {formatDay(at, zone)}, {formatSpan(at, end, zone)}, {formatZone(at, zone)}
                     {applicantZone && isTimeZone(applicantZone) && applicantZone !== zone
                       ? `. For the applicant: ${formatDay(at, applicantZone)}, ${formatSpan(at, end, applicantZone)}, ${formatZone(at, applicantZone)}`
                       : ''}
