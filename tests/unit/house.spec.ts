@@ -71,6 +71,7 @@ test.group('What an admin did as what', () => {
       [
         'job',
         'application',
+        'label',
         'interview',
         'talent',
         'company',

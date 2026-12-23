@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
+import { ContactLabels, type LabelBoxData } from '~/components/labels'
 import Pagination from '~/components/pagination'
 import StatusBadge from '~/components/status_badge'
 import { Card } from '~/components/ui'
@@ -27,7 +28,12 @@ type Row = {
   } | null
 }
 
-type Props = { requests: Row[]; meta: { currentPage: number; lastPage: number } }
+type Props = {
+  requests: Row[]
+  /** By request, for contacts who can have labels. */
+  labels: Record<number, LabelBoxData>
+  meta: { currentPage: number; lastPage: number }
+}
 
 function Shared({ shared }: { shared: NonNullable<Row['shared']> }) {
   return (
@@ -49,7 +55,7 @@ function Shared({ shared }: { shared: NonNullable<Row['shared']> }) {
   )
 }
 
-export default function ContactRequests({ requests, meta }: Props) {
+export default function ContactRequests({ requests, labels, meta }: Props) {
   return (
     <AppLayout title="Contact requests">
       <Link href="/employer/talent" className="text-sm text-brand-700 hover:underline">
@@ -99,6 +105,7 @@ export default function ContactRequests({ requests, meta }: Props) {
                     Open the application
                   </Link>
                 ) : null}
+                <ContactLabels requestId={request.id} box={labels[request.id]} />
                 <details className="text-sm">
                   <summary className="cursor-pointer text-slate-600">Your message</summary>
                   <p className="mt-1 break-words whitespace-pre-line text-slate-800">

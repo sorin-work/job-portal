@@ -77,6 +77,9 @@ const RIGHTS = {
   /** Giving an applicant to interviewers and taking them away. */
   'applicants.assign': WHOLE_APPLICANTS,
 
+  /** Renaming, merging and deleting labels, which changes them on everybody's applicants. */
+  'labels.manage': WHOLE_COMPANY,
+
   /** Reading offers and writing drafts. */
   'offers.draft': WHOLE_APPLICANTS,
   /** Sending, withdrawing and calling off: these bind the company. */
@@ -115,6 +118,7 @@ export const COMPANY_WIDE_RIGHTS: TeamRight[] = [
   'adverts.create',
   'adverts.embed',
   'adverts.assign',
+  'labels.manage',
   'offers.templates',
   'projects.manage',
   'work.manage',
