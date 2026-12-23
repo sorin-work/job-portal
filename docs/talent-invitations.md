@@ -80,6 +80,9 @@ stays open, and its page changes to the question above. Two answers at the
 same moment, or an answer and the form, end in one application: the second
 runs into the unique index and takes the one that is there.
 
+An application that came through somebody's link keeps its referral when an
+invitation follows, and an invitation leads to none: [referrals.md](referrals.md#together-with-invitations).
+
 As before, a company may recognise somebody by their jobs and their text; the
 preview and the privacy page say it.
 

@@ -7,6 +7,7 @@ import { ApplicantMatch } from '~/components/match_summary'
 import StatusBadge from '~/components/status_badge'
 import { ApplicantPreferences } from '~/components/work_preferences'
 import InterviewCard, { InterviewTranscript, type Interviews } from '~/components/interview_card'
+import { ReferralNote, type TeamReferral } from '~/components/referrals'
 import InvitationNote, { type Invitation } from '~/components/invitation_note'
 import ExerciseCard, { type ExerciseState } from '~/components/exercise_card'
 import ScorecardCard, { type Scorecard } from '~/components/scorecard'
@@ -146,6 +147,7 @@ type Props = {
   exercise: ExerciseState
   generalInterviews: TeamGeneralInterview[]
   videoAnswers: VideoAnswersProps
+  referral: TeamReferral | null
 }
 
 export default function ApplicantShow(props: Props) {
@@ -290,6 +292,7 @@ export default function ApplicantShow(props: Props) {
             </Card>
           )}
           <InvitationNote invitation={invitation} />
+          <ReferralNote referral={props.referral} invited={invitation !== null} />
           <InterviewCard
             applicationId={application.id}
             jobId={job.id}

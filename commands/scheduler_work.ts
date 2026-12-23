@@ -9,7 +9,7 @@ import type { CommandOptions } from '@adonisjs/core/types/ace'
 export default class SchedulerWork extends BaseCommand {
   static commandName = 'scheduler:work'
   static description =
-    'Run the periodic tasks (expire adverts and contact requests, remind of ending adverts, close unfinished interviews, send job alerts, settle identity checks, forget old CV suggestions, score interviews) in a loop'
+    'Run the periodic tasks (expire adverts and contact requests, remind of ending adverts, close unfinished interviews, send job alerts, settle identity checks, forget old CV suggestions, score interviews, ask about referral rewards) in a loop'
 
   static options: CommandOptions = {
     startApp: true,
@@ -65,6 +65,9 @@ export default class SchedulerWork extends BaseCommand {
       if (unfinished) this.logger.info(`${unfinished} unfinished coding exercises closed`)
       const tested = await exercises.checkHandIns()
       if (tested) this.logger.info(`${tested} coding exercises tested`)
+      const { askAboutRewards } = await import('#services/referral_service')
+      const rewards = await askAboutRewards()
+      if (rewards) this.logger.info(`${rewards} companies asked about a referral reward`)
       const { deleteOldCalls } = await import('#services/llm/calls')
       await deleteOldCalls()
       const { closeOverdueAttempts } = await import('#services/skill_test_service')

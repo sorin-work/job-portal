@@ -79,7 +79,7 @@ people who were invited. Each admin can turn off a kind for themselves on
 
 | `topic`        | What                                                              |
 | -------------- | ----------------------------------------------------------------- |
-| `applications` | New applications and withdrawn ones                               |
+| `applications` | New applications, withdrawn ones, referral rewards to confirm     |
 | `interviews`   | A written interview is over, or somebody asks for a person        |
 | `contacts`     | Somebody from the talent pool said yes                            |
 | `adverts`      | An advert ends soon; a moderator hid or showed one again (owners) |

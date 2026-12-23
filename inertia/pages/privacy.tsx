@@ -189,6 +189,16 @@ export default function Privacy() {
             answers stay with the application like its other parts.
           </li>
           <li>
+            If you apply after you opened somebody's referral link, the form says so before you send
+            it, and you can leave the referral out. If you keep it, the company sees on your
+            application who sent the link. That person sees how many people applied through it, and
+            if you are hired, that a reward is waiting and later whether you were still there after
+            the time the advert names. They never see your name, your application or that you were
+            rejected, but if you are the only one who used the link they can tell that it is about
+            you. To see that a link is not the sender's own, we compare the email addresses and
+            phone numbers of the two accounts. A referral is no part of your match.
+          </li>
+          <li>
             You can withdraw an application at any time before a decision. The company sees that you
             withdrew.
           </li>
@@ -206,9 +216,27 @@ export default function Privacy() {
             through them, and removes your details, the copy of your profile, CV, cover letter,
             answers, interviews with their recordings and scores, coding exercises with every run,
             answers on video, and preferences from every application. The company keeps only that an
-            anonymous application existed and how far it went. If you had your identity checked, we
-            also ask the provider to delete what it collected, and keep the number of that check
-            until the provider confirms.
+            anonymous application existed and how far it went, and if it hired you through a
+            referral link, also who sent it and whether a reward was due. If you had your identity
+            checked, we also ask the provider to delete what it collected, and keep the number of
+            that check until the provider confirms.
+          </li>
+        </ul>
+        <h2 className="pt-2 text-lg font-semibold">If you refer somebody</h2>
+        <ul className="list-disc space-y-1 pl-6">
+          <li>
+            Your personal link to an advert has a random code and not your name. Who opens it is not
+            told whose it is. We send your link to nobody and store nothing about people who only
+            open it, so we cannot tell you about them either.
+          </li>
+          <li>
+            If somebody applies through it, the company sees your name on that application, and your
+            email address as well if it hires them, so that it can pay you.
+          </li>
+          <li>
+            If you delete your account, your links stop working, your name goes from the
+            applications and rewards that are not paid yet end. The company keeps that there was a
+            reward and whether it was paid, without your name.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>
@@ -251,10 +279,13 @@ export default function Privacy() {
         <h2 className="pt-2 text-lg font-semibold">Cookies</h2>
         <p>
           One session cookie keeps you signed in and one cookie protects forms against cross-site
-          requests. There are no tracking or advertising cookies. While you write an answer in an
-          interview or tick answers in a skill test, what is not sent yet is kept in your browser
-          until it is sent. The same goes for the code of a coding exercise, until the exercise is
-          over and you have seen its page.
+          requests. If you open a referral link, a third one remembers which link and when, for 30
+          days at most, so that whoever sent it gets credit if you apply. It says nothing about you,
+          is read by this site only, and goes when you send the form or press "Forget the link" on
+          the advert. There are no advertising cookies and none that follow you around. While you
+          write an answer in an interview or tick answers in a skill test, what is not sent yet is
+          kept in your browser until it is sent. The same goes for the code of a coding exercise,
+          until the exercise is over and you have seen its page.
         </p>
       </article>
     </AppLayout>

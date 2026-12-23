@@ -10,6 +10,7 @@ import { forgetJobsOf } from '#services/background/queue'
 import { forgetOwnConnection } from '#services/llm/company_connection'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
 import { deleteFiles, recordingFilesOf } from '#services/recording_service'
+import { forgetReferralsOf } from '#services/referral_service'
 import { removeVideoRequests } from '#services/video_answer_service'
 
 export class DeletionRefused extends Error {}
@@ -29,6 +30,7 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * request with the details a company got through one, and the identity checks,
  * which the provider is asked to delete as well. Emails and other work still
  * waiting for the account go too.
+ * What becomes of referrals, on both sides, is at `forgetReferralsOf`.
  * Notes and ratings the company wrote are kept; they are the company's records
  * (see the roadmap).
  *
@@ -48,6 +50,7 @@ export async function deleteAccount(user: User) {
   const recordings: string[] = []
 
   await db.transaction(async (trx) => {
+    await forgetReferralsOf(user, trx)
     if (user.isCandidate) {
       // Changes to the profile lock this row too, so no skill is added while
       // its tag is being cleaned up.

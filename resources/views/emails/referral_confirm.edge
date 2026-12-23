@@ -1,0 +1,12 @@
+@component('components/email_layout')
+  <p>
+    You hired somebody for
+    <strong>{{ job }}</strong>
+    who came through a referral link. You promised a reward if the person is still with you after
+    {{ time }}, and that time is over.
+  </p>
+  <p>
+    Please say whether they are still there. The person who referred them sees the answer, and it is the only email you get about this.
+    <a href="{{ url }}" style="color:#1f5fbf;">Open the referral rewards</a>
+  </p>
+@end
