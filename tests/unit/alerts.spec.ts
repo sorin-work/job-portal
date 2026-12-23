@@ -19,6 +19,14 @@ test.group('isDue', () => {
     assert.isFalse(isDue('weekly', now.minus({ days: 5 }), now))
     assert.isTrue(isDue('weekly', now.minus({ days: 7 }), now))
   })
+
+  test('a day is 24 hours, also when the clocks change', ({ assert }) => {
+    // Berlin loses the hour after 02:00 on 29 March 2026.
+    const last = DateTime.fromISO('2026-03-28T09:00:00', { zone: 'Europe/Berlin' })
+    assert.isFalse(isDue('daily', last, last.plus({ hours: 22, minutes: 59 })))
+    assert.isTrue(isDue('daily', last, last.plus({ hours: 23 })))
+    assert.isTrue(isDue('daily', last.toUTC(), last.plus({ hours: 23 })))
+  })
 })
 
 test.group('describeSearch', () => {
