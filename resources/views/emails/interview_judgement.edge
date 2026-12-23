@@ -1,0 +1,22 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  @if(event === 'released')
+    <p>
+      {{ company }}
+      lets you read how your interview for
+      <strong>{{ job }}</strong>
+      was judged, topic by topic. This is no decision about your application.
+    </p>
+    <p>If you see it differently, you can ask there that a person looks at it again.</p>
+  @else
+    <p>
+      You asked
+      {{ company }}
+      to look at your interview for
+      <strong>{{ job }}</strong>
+      again. A person has answered.
+    </p>
+  @end
+
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Read it</a></p>
+@end

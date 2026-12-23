@@ -68,6 +68,8 @@ export const AUDIT_ACTIONS = {
   'interview.score': 'asked the AI model to score an interview',
   'interview.score_correct': 'corrected a score of an interview',
   'interview.score_restore': 'took back a corrected score',
+  'interview.release': 'let a candidate read how their interview was judged',
+  'interview.look_again': 'answered a request to look at an interview again',
   'referral.offer': 'set the referral reward of an advert',
   'referral.offer_remove': 'removed the referral reward of an advert',
   'referral.stayed': 'confirmed that a referred person is still there',

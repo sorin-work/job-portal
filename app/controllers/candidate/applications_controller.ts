@@ -41,6 +41,7 @@ import { placeOnApplication, placesOfCandidate } from '#presenters/project_prese
 import { placesAfterWithdrawal } from '#services/project_places'
 import { offerLinkForCandidate } from '#presenters/offer_presenter'
 import { endOffersWithApplication } from '#services/offer_service'
+import { judgementLinkForCandidate } from '#presenters/look_again_presenter'
 import { engagementNote } from '#presenters/work_presenter'
 
 export default class ApplicationsController {
@@ -120,6 +121,7 @@ export default class ApplicationsController {
         },
       },
       interview: await interviewLinkForCandidate(application),
+      judgement: await judgementLinkForCandidate(application),
       generalInterviews: await attachmentsForCandidate(application),
       exercise: await exerciseLinkForCandidate(application),
       videoRequest: await videoLinkForCandidate(application),
