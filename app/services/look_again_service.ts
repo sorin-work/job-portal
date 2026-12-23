@@ -124,8 +124,8 @@ export async function askToLookAgain({ application: { id } }: Judgement, reason:
       { client: trx }
     )
     // What they asked about stays readable, also if the application is opened
-    // again, and no model scores it once more.
-    if (!card.releasedAt) await card.merge({ releasedAt: now }).save()
+    // again, and no model scores it once more. It was so since the decision.
+    if (!card.releasedAt) await card.merge({ releasedAt: decision?.createdAt ?? now }).save()
     await tellTeam(request, application, 'asked', trx)
     return true
   })

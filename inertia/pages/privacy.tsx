@@ -165,13 +165,14 @@ export default function Privacy() {
             this page still said that no program scores you are not scored.
           </li>
           <li>
-            For 30 days after that you can ask, once per interview, that a person looks at it again.
-            We store your reason and when you sent it. The team of the company reads it, no AI model
-            gets it, and it cannot be fetched into another system. The company is asked to answer
-            within 14 days and is reminded; you read its answer and whether anything changed, and
-            that the person had or had not judged the interview before, but not who it was. The
-            decision stays as it is unless the company changes it. Your request and the answer are
-            deleted with the interview when you delete your account.
+            For 30 days from the decision, or from the day the company lets you read it, you can ask
+            once per interview that a person looks at it again. We store your reason and when you
+            sent it. The team of the company reads it, no AI model gets it, and it cannot be fetched
+            into another system. The company is asked to answer within 14 days and is reminded; you
+            read its answer and whether anything changed, and that the person had or had not judged
+            the interview before, but not who it was. The decision stays as it is unless the company
+            changes it. Your request and the answer are deleted with the interview when you delete
+            your account.
           </li>
           <li>
             To see how good these suggestions are, the people who run this site see how often

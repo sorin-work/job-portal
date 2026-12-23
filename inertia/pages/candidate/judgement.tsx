@@ -84,7 +84,8 @@ function Ask({ interviewId, job, askUntil }: Props) {
   const form = useForm({ reason: '' })
   function submit(event: FormEvent) {
     event.preventDefault()
-    form.post(`/interviews/${interviewId}/look-again`, { preserveScroll: true })
+    // Up to the request, which is first on the page once it is sent.
+    form.post(`/interviews/${interviewId}/look-again`, { preserveScroll: 'errors' })
   }
   return (
     <Card>
