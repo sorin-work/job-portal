@@ -22,6 +22,7 @@ import { copyVideoQuestions } from '#services/video_answer_service'
 import { ADVERT_DAYS, JOB_STATUSES, type JobStatus } from '#domain/job_options'
 import { gapsInAdvert, gapsMessage, newGaps, type AdvertText } from '#domain/advert_gaps'
 import { llmAvailable } from '#services/llm/index'
+import { allowance } from '#services/billing/allowance'
 
 export default class JobsController {
   async index({ inertia, company, request }: HttpContext) {
@@ -201,18 +202,20 @@ export default class JobsController {
       job.closedAt = now
     }
 
-    const gaps = await db.transaction(async (trx) => {
+    const refusal = await db.transaction(async (trx) => {
       if (action !== 'close') {
+        const { why } = await allowance(company.id, 'open_adverts', { trx, exceptJob: job.id })
+        if (why) return why
         // Locked and read again: what is checked is what gets published.
         const found = gapsInAdvert(await this.lockedText(job.id, trx))
-        if (found.length > 0) return found
+        if (found.length > 0) return gapsMessage(found)
       }
       await job.useTransaction(trx).save()
       await advertChanged(job.id, trx)
-      return []
+      return null
     })
-    if (gaps.length > 0) {
-      session.flash('error', gapsMessage(gaps))
+    if (refusal) {
+      session.flash('error', refusal)
       return response.redirect().back()
     }
 

@@ -37,10 +37,14 @@ import { mailAddressesOf } from '#services/company_people'
 import { nextTurn, type NextTurn } from '#services/interviewer'
 import { recordSignals, type AnswerFacts } from '#services/interview_signals'
 import { recordInterviewEnd } from '#services/webhook_service'
+import { allowance, tellOfHeldInterviews } from '#services/billing/allowance'
 import { LlmUnavailable, llmAvailable, llmBlock, type LlmContext } from '#services/llm/index'
 
 /** Something that cannot be done now; the message is for the person who tried. */
 export class InterviewRefused extends Error {}
+
+/** The company has sent out all interviews of the month that its plan has. */
+class InterviewLimitReached extends InterviewRefused {}
 
 /** A turn whose request has not been heard of for this long has died. */
 const TURN_STALE_SECONDS = 60
@@ -275,9 +279,14 @@ export async function copyGuide(
 /**
  * Invites an applicant, or lets someone go on whose invitation ran out or
  * whose interview stopped early. Does not move the application: that stays
- * a click by a person.
+ * a click by a person. `promised` is for somebody who was told already that they
+ * get an interview; the month's limit was asked about then.
  */
-export async function invite(application: Application, invitedBy: User | null) {
+export async function invite(
+  application: Application,
+  invitedBy: User | null,
+  { promised = false } = {}
+) {
   await application.load('job', (q) => q.preload('company'))
   const guide = await InterviewGuide.findBy('jobId', application.jobId)
   if (!guide?.enabled) throw new InterviewRefused('Set up and switch on the interview first.')
@@ -317,11 +326,20 @@ export async function invite(application: Application, invitedBy: User | null) {
     interview = existing
   } else {
     try {
-      interview = await Interview.create({
-        applicationId: application.id,
-        invitedById: invitedBy?.id ?? null,
-        status: 'invited',
-        expiresAt,
+      interview = await db.transaction(async (trx) => {
+        if (!promised) {
+          const { why } = await allowance(application.job.companyId, 'interviews', { trx })
+          if (why) throw new InterviewLimitReached(why)
+        }
+        return Interview.create(
+          {
+            applicationId: application.id,
+            invitedById: invitedBy?.id ?? null,
+            status: 'invited',
+            expiresAt,
+          },
+          { client: trx }
+        )
       })
     } catch (error) {
       // Two people of the team clicked at the same time.
@@ -361,6 +379,10 @@ export async function inviteOnApplying(application: Application) {
     await invite(application, null)
     return true
   } catch (error) {
+    if (error instanceof InterviewLimitReached) {
+      await tellOfHeldInterviews(application.job.companyId)
+      return false
+    }
     logger.error({ err: error, application: application.id }, 'could not invite an applicant')
     return false
   }

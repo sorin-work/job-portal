@@ -5,7 +5,7 @@ import { ByMeaning } from '~/components/meaning'
 import Pagination from '~/components/pagination'
 import StatusBadge from '~/components/status_badge'
 import { TalentFacts, TalentJob, TalentSkills } from '~/components/talent_profile'
-import { Button, Card, Select, TextInput } from '~/components/ui'
+import { Alert, Button, Card, Select, TextInput } from '~/components/ui'
 import { COMPANY_CONTACT_LABELS, type ContactStatus } from '@domain/contact_requests'
 import { COUNTRY_CODES, countryName } from '@domain/countries'
 import { PROFILE_LIMITS } from '@domain/profile'
@@ -22,6 +22,8 @@ type Props =
   | { allowed: false; search: TalentSearch }
   | {
       allowed: true
+      /** Why this search is not made. */
+      refusal?: string
       search: TalentSearch
       candidates: Array<TalentCard & { asked: ContactStatus | null; byMeaning?: true }>
       meta: { total: number; currentPage: number; lastPage: number }
@@ -196,17 +198,19 @@ export default function TalentIndex(props: Props) {
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="text-2xl font-semibold">Talent pool</h1>
-              <p className="text-sm text-slate-600" aria-live="polite">
-                {meta.total === 1 ? '1 person' : `${meta.total} people`}
-                {hasTalentFilters(search)
-                  ? ` ${meta.total === 1 ? 'matches' : 'match'} your search`
-                  : ' open to being asked'}
-                {props.meaning === 'used' && meta.total > 0
-                  ? ', those who say it in other words last'
-                  : props.meaning === 'failed'
-                    ? ', by exact words only: the AI model cannot be asked right now'
-                    : ''}
-              </p>
+              {props.refusal ? null : (
+                <p className="text-sm text-slate-600" aria-live="polite">
+                  {meta.total === 1 ? '1 person' : `${meta.total} people`}
+                  {hasTalentFilters(search)
+                    ? ` ${meta.total === 1 ? 'matches' : 'match'} your search`
+                    : ' open to being asked'}
+                  {props.meaning === 'used' && meta.total > 0
+                    ? ', those who say it in other words last'
+                    : props.meaning === 'failed'
+                      ? ', by exact words only: the AI model cannot be asked right now'
+                      : ''}
+                </p>
+              )}
             </div>
             <Link
               href="/employer/contact-requests"
@@ -216,7 +220,9 @@ export default function TalentIndex(props: Props) {
             </Link>
           </div>
 
-          {candidates.length === 0 ? (
+          {props.refusal ? (
+            <Alert kind="info">{props.refusal}</Alert>
+          ) : candidates.length === 0 ? (
             <Card>
               <p className="text-sm text-slate-700">
                 {hasTalentFilters(search)
