@@ -2,7 +2,7 @@ import type Application from '#models/application'
 import VideoQuestionSet from '#models/video_question_set'
 import VideoRequest from '#models/video_request'
 import { isActive } from '#domain/pipeline'
-import { VIDEO_INVITATION_DAYS } from '#domain/video_answer'
+import { VIDEO_INVITATION_DAYS, longestVideo } from '#domain/video_answer'
 import { mediaUrl } from '#services/media_links'
 import {
   answerTo,
@@ -20,6 +20,7 @@ function questionsOf(request: VideoRequest) {
     return {
       prompt,
       limit: seconds,
+      longest: longestVideo(seconds),
       answer: answer && {
         id: answer.id,
         text: answer.body,

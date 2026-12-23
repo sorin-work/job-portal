@@ -38,6 +38,8 @@ type Props = {
     status: 'invited' | 'active' | 'finished' | 'person'
     expired: boolean
     expiresAt: string
+    /** Of a wish to talk to a person instead. */
+    answered: boolean
   } | null
   judgement: JudgementLink
   generalInterviews: AttachedInterview[]
@@ -52,7 +54,7 @@ type Props = {
 }
 
 function InterviewNote(props: { interview: NonNullable<Props['interview']>; closed: boolean }) {
-  const { id, status, expired, expiresAt } = props.interview
+  const { id, status, expired, expiresAt, answered } = props.interview
   const open = !props.closed && !expired && (status === 'invited' || status === 'active')
   const text = {
     invited: expired
@@ -60,7 +62,9 @@ function InterviewNote(props: { interview: NonNullable<Props['interview']>; clos
       : `You are invited to a written interview. You can take it at any hour until ${new Date(expiresAt).toLocaleDateString()}.`,
     active: 'You have started the interview. You can go on where you stopped.',
     finished: 'You have taken the written interview.',
-    person: 'You asked to talk to a person instead of the written interview.',
+    person: `You asked to talk to a person instead of the written interview. ${
+      answered ? 'The company has answered.' : 'The company has not answered yet.'
+    }`,
   }[status]
   return (
     <Card>

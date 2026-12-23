@@ -44,7 +44,8 @@ function QuestionsEditor(props: {
             />
           </Field>
           <Field
-            label="Longest video"
+            label="Planned length"
+            hint="Everybody may take up to double, so a longer video says nothing about an applicant."
             name={`questions.${index}.seconds`}
             error={errors[`questions.${index}.seconds`]}
           >

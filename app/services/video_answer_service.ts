@@ -13,6 +13,7 @@ import VideoInvitationNotification from '#mails/video_invitation_notification'
 import { isActive } from '#domain/pipeline'
 import {
   VIDEO_BYTES_MAX,
+  longestVideo,
   VIDEO_CONTENT_TYPES,
   VIDEO_INVITATION_DAYS,
   VIDEO_KEEP_DAYS,
@@ -347,7 +348,7 @@ export async function finishUpload(request: VideoRequest, uploadId: number) {
   // Without the lock, because this reads all of it. A complete file does not
   // change any more; at most it is gone.
   const facts = await inspectStored(upload.fileKey)
-  const limit = request.questions[upload.position].seconds
+  const limit = longestVideo(request.questions[upload.position].seconds)
   const problem = videoProblem(facts, limit)
   const done = await change(request.id, async (row, bin) => {
     const same = row.answers.find((item) => item.id === uploadId)

@@ -16,6 +16,7 @@ import {
   NO_SIGNALS_AGREED,
   describeSignals,
   type AnswerSignals,
+  type TeamSignals,
 } from '@domain/interview_signals'
 
 const PASTED = ['insertFromPaste', 'insertFromPasteAsQuotation', 'insertFromDrop', 'insertFromYank']
@@ -130,9 +131,9 @@ export function useAnswerSignals(
   return () => numbers.current()
 }
 
-/** The facts under one answer, for the candidate and the team alike. */
+/** The facts under one answer. The candidate sees the times as well. */
 export function AnswerSignalsLine(props: {
-  signals: AnswerSignals | undefined
+  signals: AnswerSignals | TeamSignals | undefined
   answer: string | null
 }) {
   if (!props.signals || props.answer === null) return null

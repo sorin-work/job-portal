@@ -2,8 +2,10 @@ import { Link, router } from '@inertiajs/react'
 import { useState } from 'react'
 import { Button, Card } from '~/components/ui'
 import { AnswerSignalsLine, SignalsForTeam } from '~/components/interview_signals'
+import { AnswerPerson, type TeamPerson } from '~/components/adjustments'
+import { formatCalendarDate } from '@domain/availability'
 import { INTERVIEW_ENDS, type InterviewEnd, type InterviewStatus } from '@domain/interview'
-import type { AnswerSignals } from '@domain/interview_signals'
+import type { TeamSignals } from '@domain/interview_signals'
 
 export type InterviewTopicAnswers = {
   title: string
@@ -12,7 +14,7 @@ export type InterviewTopicAnswers = {
     question: string
     answer: string | null
     followUp: boolean
-    signals?: AnswerSignals
+    signals?: TeamSignals
   }>
 }
 
@@ -22,12 +24,11 @@ type Interview = {
   expired: boolean
   invitedAt: string
   invitedByItself: boolean
-  expiresAt: string
-  startedAt: string | null
-  finishedAt: string | null
-  personRequestedAt: string | null
-  minutesUsed: number
-  minutes: number | null
+  expiresAt: string | null
+  /** Days without a time, and no time that was used: see docs/adjustments.md. */
+  startedOn: string | null
+  finishedOn: string | null
+  person: TeamPerson | null
   model: string | null
   answers: number
   topics: InterviewTopicAnswers[] | null
@@ -40,20 +41,19 @@ export type Interviews = {
 }
 
 const date = (value: string) => new Date(value).toLocaleDateString()
-const time = (value: string) => new Date(value).toLocaleString()
 
 function describe(interview: Interview): string {
   switch (interview.status) {
     case 'invited':
       return interview.expired
-        ? `The invitation ran out on ${date(interview.expiresAt)} without an answer.`
-        : `Invited${interview.invitedByItself ? ' when they applied' : ''} on ${date(interview.invitedAt)}. Can start until ${date(interview.expiresAt)}.`
+        ? `The invitation ran out on ${date(interview.expiresAt!)} without an answer.`
+        : `Invited${interview.invitedByItself ? ' when they applied' : ''} on ${date(interview.invitedAt)}. Can start until ${date(interview.expiresAt!)}.`
     case 'active':
-      return `Started on ${time(interview.startedAt!)}. You can read the answers when it is over.`
+      return `Started on ${formatCalendarDate(interview.startedOn!)}. You can read the answers when it is over.`
     case 'finished':
-      return `Finished on ${time(interview.finishedAt!)}. ${INTERVIEW_ENDS[interview.endReason ?? 'complete']}`
+      return `Finished on ${formatCalendarDate(interview.finishedOn!)}. ${INTERVIEW_ENDS[interview.endReason ?? 'complete']}`
     case 'person':
-      return `Would rather talk to a person (${date(interview.personRequestedAt!)}). Please get in touch with them.`
+      return `Would rather talk to a person than take this interview (${formatCalendarDate(interview.person!.requestedOn)}).`
   }
 }
 
@@ -75,14 +75,18 @@ export default function InterviewCard(props: {
       {interview ? (
         <>
           <p className="text-sm text-slate-700">{describe(interview)}</p>
-          {interview.startedAt ? (
+          {interview.startedOn ? (
             <p className="mt-1 text-xs text-slate-500">
               {interview.answers} answers
-              {interview.minutes
-                ? `, ${interview.minutesUsed} of ${interview.minutes} minutes`
-                : ''}
               {interview.model ? `, asked by ${interview.model}` : ''}
             </p>
+          ) : null}
+          {interview.person ? (
+            <AnswerPerson
+              applicationId={props.applicationId}
+              name={props.name}
+              person={interview.person}
+            />
           ) : null}
         </>
       ) : offer.enabled ? (
@@ -142,14 +146,14 @@ export default function InterviewCard(props: {
 export function InterviewTranscript(props: {
   interview: {
     topics: InterviewTopicAnswers[] | null
-    startedAt?: string | null
+    startedOn?: string | null
     records: boolean
   } | null
   title?: string
   shared?: boolean
 }) {
   const { interview, title = 'Interview', shared = false } = props
-  if (!interview?.topics || (!shared && !interview.startedAt)) return null
+  if (!interview?.topics || (!shared && !interview.startedOn)) return null
   return (
     <Card>
       <h2 className="mb-1 font-semibold">{title}</h2>

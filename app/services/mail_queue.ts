@@ -56,6 +56,7 @@ export type MailName =
   | 'offer'
   | 'offer_answer'
   | 'password_reset'
+  | 'person_answer'
   | 'project_news'
   | 'project_offer'
   | 'project_team'
@@ -99,6 +100,7 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   offer: () => import('#mails/offer_notification'),
   offer_answer: () => import('#mails/offer_answer_notification'),
   password_reset: () => import('#mails/password_reset_notification'),
+  person_answer: () => import('#mails/person_answer_notification'),
   project_news: () => import('#mails/project_news_notification'),
   project_offer: () => import('#mails/project_offer_notification'),
   project_team: () => import('#mails/project_team_notification'),

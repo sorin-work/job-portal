@@ -43,6 +43,8 @@ export const MAIL_KINDS: Record<MailName, NotificationKind | 'always_and_bell' |
   offer: 'moves',
   offer_answer: 'applications',
   password_reset: 'always',
+  // An answer somebody waits for; what they may do next hangs on it.
+  person_answer: 'moves',
   project_news: 'places',
   project_offer: 'places',
   project_team: 'applications',

@@ -61,6 +61,9 @@ titles of the topics beforehand. The scoring model does get it.
 
 ## The clock
 
+The candidate can choose [more time](adjustments.md) before the start and take a
+break between two questions. The company is not told.
+
 The server keeps it. It runs only while a question waits for its answer, so a
 slow model costs the candidate nothing. When the time is up, the page sends
 what is in the box; the server takes answers up to 60 seconds late. An
@@ -86,18 +89,18 @@ copes with that: it looks every two seconds whether the question is there.
 
 ## When things change around it
 
-| What happens                                   | Interview                                                                   |
-| ---------------------------------------------- | --------------------------------------------------------------------------- |
-| Application withdrawn, rejected or hired       | Closed. Open again if the rejection is taken back                           |
-| Advert closed or expired                       | Goes on: that stops new applications only                                   |
-| Company suspended, advert hidden by moderators | On hold, no new invitations. The time of an open question goes on           |
-| Guide edited                                   | One that has started keeps its topics; an invitation follows the change     |
-| Guide switched off                             | No invitations and no starts; one that has started goes on                  |
-| The company's AI budget is used up             | No starts until next month; invitations stay open, a started one goes on    |
-| Invitation not taken up in 14 days             | Runs out; the team can invite again                                         |
-| Ended before it was complete                   | The team can let the candidate continue where it stopped, with a new clock  |
-| Candidate asks for a person                    | Over. The team gets an email and sees it as a fact, answers so far are kept |
-| Account deleted                                | Deleted with every question, answer and recording                           |
+| What happens                                   | Interview                                                                  |
+| ---------------------------------------------- | -------------------------------------------------------------------------- |
+| Application withdrawn, rejected or hired       | Closed. Open again if the rejection is taken back                          |
+| Advert closed or expired                       | Goes on: that stops new applications only                                  |
+| Company suspended, advert hidden by moderators | On hold, no new invitations. The time of an open question goes on          |
+| Guide edited                                   | One that has started keeps its topics; an invitation follows the change    |
+| Guide switched off                             | No invitations and no starts; one that has started goes on                 |
+| The company's AI budget is used up             | No starts until next month; invitations stay open, a started one goes on   |
+| Invitation not taken up in 14 days             | Runs out; the team can invite again                                        |
+| Ended before it was complete                   | The team can let the candidate continue where it stopped, with a new clock |
+| Candidate asks for a person                    | Waits for an [answer of the team](adjustments.md#a-person-instead)         |
+| Account deleted                                | Deleted with every question, answer and recording                          |
 
 ## What the model gets
 

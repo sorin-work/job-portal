@@ -1,3 +1,4 @@
+import { timeFor } from './adjustments.js'
 import type { MediaFacts } from './media_file.js'
 
 /**
@@ -9,16 +10,22 @@ import type { MediaFacts } from './media_file.js'
 
 export const VIDEO_QUESTIONS = { min: 2, max: 3 }
 export const VIDEO_QUESTION_MAX = 300
-/** Seconds for one answer; the choices of the form. */
+/** Seconds planned for one answer; the choices of the form. */
 export const VIDEO_SECONDS = [30, 60, 90, 120, 180] as const
 export const VIDEO_SECONDS_DEFAULT = 120
+/**
+ * What is taken: double of what is planned, from everybody. The team sees how
+ * long a video is, so asking for more time first would show who asked. This
+ * way a longer one says nothing about anybody.
+ */
+export const longestVideo = (planned: number) => timeFor(planned, 'double')
 /** A browser stops a moment late, and the server must not refuse that. */
 export const VIDEO_SECONDS_SLACK = 5
 /**
- * Three minutes are about 25 MB at what the page asks the browser for. Some
+ * Six minutes are about 50 MB at what the page asks the browser for. Some
  * browsers write more than they are asked for.
  */
-export const VIDEO_BYTES_MAX = 60 * 1024 * 1024
+export const VIDEO_BYTES_MAX = 120 * 1024 * 1024
 /**
  * A recording is sent in parts of this size, and only the last one is
  * shorter. nginx and others let 1 MB through without being told to.

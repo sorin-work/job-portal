@@ -4,8 +4,10 @@ import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card, Select } from '~/components/ui'
 import CodeEditor, { CodeBlock } from '~/components/code_editor'
 import TestResults, { joinResults } from '~/components/test_results'
+import { OnBreak, TimeChoice, minutesText, useTimeChoice } from '~/components/adjustments'
 import { drafts, useSecondsLeft } from '~/components/interview_question'
 import { PostFailed, postJson } from '~/lib/post_json'
+import { breakSeconds, type MoreTime } from '@domain/adjustments'
 import { clockText } from '@domain/interview'
 import {
   CODE_LANGUAGES,
@@ -39,6 +41,10 @@ type ExerciseProps = {
   expiresAt: string
   job: { title: string; company: string }
   minutes: number
+  /** What is chosen at first, where a start and so a choice is possible. */
+  timeChoice: MoreTime | null
+  onBreak: boolean
+  breakSecondsLeft: number
   languages: CodeLanguage[]
   hasHiddenTests: boolean
   paused: boolean
@@ -58,8 +64,8 @@ function AnotherWay({ exercise }: { exercise: ExerciseProps }) {
     <Card>
       <h2 className="mb-1 font-semibold">Would you rather show your work in another way?</h2>
       <p className="mb-3 text-sm text-slate-600">
-        That is fine and does not count against you, and neither does asking for more time. The team
-        of {exercise.job.company} is told, and your application stays as it is.
+        That is fine and does not count against you. The team of {exercise.job.company} is told, and
+        your application stays as it is.
       </p>
       <Button
         type="button"
@@ -80,6 +86,7 @@ function AnotherWay({ exercise }: { exercise: ExerciseProps }) {
 function Introduction({ exercise }: { exercise: ExerciseProps }) {
   const [consent, setConsent] = useState(false)
   const [starting, setStarting] = useState(false)
+  const [time, setTime] = useTimeChoice(exercise.timeChoice)
   const { company } = exercise.job
   const languages = exercise.languages.map((language) => CODE_LANGUAGES[language])
   // Whoever changes what happens to the code raises EXERCISE_TERMS.
@@ -90,7 +97,7 @@ function Introduction({ exercise }: { exercise: ExerciseProps }) {
     ],
     [
       'How long it takes',
-      `Up to ${exercise.minutes} minutes from the start, in one go. Closing the page does not stop the clock. It stands still while your code is running, and when running code does not work here. When the time is up, what you have written is handed in.`,
+      `Up to ${exercise.minutes} minutes from the start; you can choose more below. You can take breaks, ${minutesText(breakSeconds(exercise.minutes))} in all, during which the task is hidden and the clock is stopped. Closing the page alone does not stop it. It stands still while your code is running, and when running code does not work here. When the time is up, what you have written is handed in.`,
     ],
     [
       'How it is tested',
@@ -114,7 +121,7 @@ function Introduction({ exercise }: { exercise: ExerciseProps }) {
     event.preventDefault()
     router.post(
       `/exercises/${exercise.id}/start`,
-      { consent, terms: EXERCISE_TERMS },
+      { consent, terms: EXERCISE_TERMS, ...time },
       { onStart: () => setStarting(true), onFinish: () => setStarting(false) }
     )
   }
@@ -137,6 +144,7 @@ function Introduction({ exercise }: { exercise: ExerciseProps }) {
           </div>
         ) : (
           <form onSubmit={submit} className="mt-5 space-y-4 border-t border-slate-200 pt-5">
+            <TimeChoice minutes={exercise.minutes} value={time} onChange={setTime} />
             <label className="flex items-start gap-2 text-sm">
               <input
                 type="checkbox"
@@ -287,10 +295,14 @@ function Working({ exercise, task }: { exercise: ExerciseProps; task: Task }) {
     router.reload({ only: ['exercise'], onFinish: () => setAsking(false) })
   }
 
-  function handIn() {
+  const handIn = () => sendCode('hand-in', 'Your code could not be handed in.')
+  const takeBreak = () => sendCode('break', 'The break did not start, and your clock goes on.')
+
+  /** Both take the code along, because it cannot be saved afterwards. */
+  function sendCode(path: 'hand-in' | 'break', failed: string) {
     let arrived = false
     router.post(
-      `/exercises/${id}/hand-in`,
+      `/exercises/${id}/${path}`,
       { language, code },
       {
         onStart: () => {
@@ -301,7 +313,7 @@ function Working({ exercise, task }: { exercise: ExerciseProps; task: Task }) {
         onFinish: () => {
           setSending(false)
           if (!arrived) {
-            setProblem('Your code could not be handed in. It is still here, please try again.')
+            setProblem(`${failed} Your code is still here, please try again.`)
           }
         },
       }
@@ -387,6 +399,16 @@ function Working({ exercise, task }: { exercise: ExerciseProps; task: Task }) {
             >
               {sending ? 'Handing in…' : 'Hand in'}
             </Button>
+            {exercise.breakSecondsLeft > 0 ? (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={running || sending}
+                onClick={takeBreak}
+              >
+                Take a break
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="link"
@@ -402,6 +424,9 @@ function Working({ exercise, task }: { exercise: ExerciseProps; task: Task }) {
           </div>
           <p className="mt-2 text-xs text-slate-500">
             {savedAt ? `Saved at ${savedAt.toLocaleTimeString()}. ` : ''}
+            {exercise.breakSecondsLeft > 0
+              ? `Breaks left: ${minutesText(exercise.breakSecondsLeft)}. `
+              : ''}
             {exercise.runsLeft <= 20 ? `${exercise.runsLeft} runs left.` : ''}
           </p>
         </Card>
@@ -424,21 +449,32 @@ function Working({ exercise, task }: { exercise: ExerciseProps; task: Task }) {
 /** The clock stands still: the runner was down, or the team gave more time. */
 function Paused({ exercise }: { exercise: ExerciseProps }) {
   const [busy, setBusy] = useState(false)
+  const [time, setTime] = useTimeChoice(exercise.timeChoice)
   const go = (path: string, data: Record<string, boolean>) =>
-    router.post(`/exercises/${exercise.id}/${path}`, data, {
-      onStart: () => setBusy(true),
-      onFinish: () => setBusy(false),
-    })
+    router.post(
+      `/exercises/${exercise.id}/${path}`,
+      exercise.timeChoice ? { ...data, ...time } : data,
+      {
+        onStart: () => setBusy(true),
+        onFinish: () => setBusy(false),
+      }
+    )
   return (
     <div className="space-y-6">
       <Card>
         <h2 className="mb-1 font-semibold">Your clock is stopped</h2>
         <p className="mb-4 text-sm text-slate-600">
-          Your code is saved, and you have {clockText(exercise.secondsLeft)} left. The clock goes on
-          when you do. If running code does not work at the moment, you can come back later, until{' '}
-          {new Date(exercise.expiresAt).toLocaleString()}, or go on without running it. The team can
-          see that it was not your doing.
+          Your code is saved
+          {exercise.timeChoice ? '' : `, and you have ${clockText(exercise.secondsLeft)} left`}. The
+          clock goes on when you do. If running code does not work at the moment, you can come back
+          later, until {new Date(exercise.expiresAt).toLocaleString()}, or go on without running it.
+          The team can see that it was not your doing.
         </p>
+        {exercise.timeChoice ? (
+          <div className="mb-4">
+            <TimeChoice minutes={exercise.minutes} value={time} onChange={setTime} />
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" disabled={busy} onClick={() => go('resume', {})}>
             Go on
@@ -525,6 +561,13 @@ export default function CandidateExercise({ exercise }: { exercise: ExerciseProp
         <Alert kind="info">{EXERCISE_BLOCKS[exercise.block]}</Alert>
       ) : exercise.task ? (
         <Working exercise={exercise} task={exercise.task} />
+      ) : exercise.onBreak ? (
+        <OnBreak
+          what="The task"
+          breakSecondsLeft={exercise.breakSecondsLeft}
+          secondsLeft={exercise.secondsLeft}
+          onBack={(done) => router.post(`/exercises/${exercise.id}/back`, {}, { onFinish: done })}
+        />
       ) : exercise.paused ? (
         <Paused exercise={exercise} />
       ) : (

@@ -11,6 +11,13 @@ import {
   generalFacts,
   type GeneralInterview,
 } from '~/components/general_interview'
+import {
+  PersonWish,
+  TimeChoice,
+  useTimeChoice,
+  type ChosenTime,
+  type OwnPerson,
+} from '~/components/adjustments'
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
 import PracticeLink from '~/components/practice_link'
 import SpokenAnswer, { speakingFact, type Voice } from '~/components/spoken_answer'
@@ -23,6 +30,7 @@ import {
   type InterviewEnd,
   type InterviewStatus,
 } from '@domain/interview'
+import type { MoreTime } from '@domain/adjustments'
 import type { BrowserSignals } from '@domain/answer_recording'
 import { signalsNotice, type AnswerSignals } from '@domain/interview_signals'
 
@@ -40,6 +48,9 @@ type InterviewProps = {
   introduction: string | null
   topics: string[]
   minutes: number
+  /** What is chosen at first, where a start and so a choice is possible. */
+  timeChoice: MoreTime | null
+  person: OwnPerson | null
   maxQuestions: number
   question: { position: number; number: number; body: string } | null
   voice: Voice | null
@@ -59,8 +70,8 @@ function PersonInstead({ interview }: { interview: InterviewProps }) {
     <Card>
       <h2 className="mb-1 font-semibold">Would you rather talk to a person?</h2>
       <p className="mb-3 text-sm text-slate-600">
-        That is fine and does not count against you. The team of {interview.job.company} is told,
-        and your application stays as it is.
+        That is fine and does not count against you. The team of {interview.job.company} is told and
+        answers you, and your application stays as it is.
       </p>
       <Button
         type="button"
@@ -68,7 +79,7 @@ function PersonInstead({ interview }: { interview: InterviewProps }) {
         onClick={() => {
           const question = started
             ? 'Stop the interview and ask to talk to a person? The answers you sent stay with the team. You cannot go back to the interview.'
-            : 'Ask to talk to a person instead? You cannot take this interview afterwards.'
+            : 'Ask to talk to a person instead? The team is told.'
           if (confirm(question)) router.post(`/interviews/${interview.id}/person`)
         }}
       >
@@ -87,6 +98,7 @@ function Introduction({
 }) {
   const [consent, setConsent] = useState(false)
   const [starting, setStarting] = useState(false)
+  const [time, setTime] = useTimeChoice(interview.timeChoice)
   const { company } = interview.job
   const { general } = interview
   const readers = general ? GENERAL_READERS : `the team of ${company} reads them`
@@ -99,7 +111,7 @@ function Introduction({
     ],
     [
       'How long it takes',
-      `Up to ${interview.minutes} minutes and ${interview.maxQuestions} questions. The clock only runs while a question is waiting for your answer. When the time is up, what you have typed is sent.`,
+      `Up to ${interview.minutes} minutes and ${interview.maxQuestions} questions. The clock only runs while a question is waiting for your answer, so you can take a break between two questions. You can choose more time below. When the time is up, what you have typed is sent.`,
     ],
     [
       'What is stored',
@@ -129,7 +141,7 @@ function Introduction({
     event.preventDefault()
     router.post(
       `/interviews/${interview.id}/start`,
-      { consent, terms: INTERVIEW_TERMS },
+      { consent, terms: INTERVIEW_TERMS, ...time },
       {
         onStart: () => {
           setStarting(true)
@@ -176,6 +188,7 @@ function Introduction({
           </div>
         ) : (
           <form onSubmit={submit} className="mt-5 space-y-4 border-t border-slate-200 pt-5">
+            <TimeChoice minutes={interview.minutes} value={time} onChange={setTime} />
             <label className="flex items-start gap-2 text-sm">
               <input
                 type="checkbox"
@@ -220,6 +233,7 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
   const [asking, setAsking] = useState(false)
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [time, setTime] = useTimeChoice(interview.timeChoice)
   const abort = useRef<AbortController | null>(null)
   const poll = usePoll(2000, { only: ['interview'] }, { autoStart: false })
 
@@ -233,7 +247,8 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
     const request = new AbortController()
     abort.current = request
     try {
-      await postJson(`/interviews/${id}/next`, {}, request.signal)
+      const chosen: ChosenTime | object = interview.timeChoice ? time : {}
+      await postJson(`/interviews/${id}/next`, chosen, request.signal)
     } catch (error) {
       if (request.signal.aborted) return
       setProblem(
@@ -270,7 +285,12 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
     return () => quiet.forEach((off) => off())
   }, [])
 
-  function send(position: number, body: string, signals: BrowserSignals | null) {
+  function send(
+    position: number,
+    body: string,
+    signals: BrowserSignals | null,
+    thenBreak: boolean
+  ) {
     let arrived = false
     router.post(
       `/interviews/${id}/answers`,
@@ -287,7 +307,9 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
           if (now.question?.position === position || now.block) return
           drafts.write(`interview-${id}-${position}`, '')
           forgetRecording(`interview-${id}-${position}`)
-          setReady(true)
+          // The next question is not even written before they are back.
+          if (thenBreak) present.current = false
+          else setReady(true)
         },
         onFinish: () => {
           setSending(false)
@@ -314,7 +336,8 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
           draftKey={`interview-${id}-${question.position}`}
           sending={sending}
           records={interview.records}
-          onSend={(body, signals) => send(question.position, body, signals)}
+          onSend={(body, signals, thenBreak) => send(question.position, body, signals, !!thenBreak)}
+          canPause
           tools={(box) =>
             interview.voice ? (
               <SpokenAnswer
@@ -342,8 +365,14 @@ function Running({ interview, justStarted }: { interview: InterviewProps; justSt
             {answered.length ? 'Your answers so far are saved' : 'Ready when you are'}
           </h2>
           <p className="mb-4 text-sm text-slate-600">
-            The clock is stopped. It goes on with the next question.
+            The clock is stopped. It goes on with the next question, which is not chosen before you
+            continue. You can come back until {new Date(interview.expiresAt).toLocaleString()}.
           </p>
+          {interview.timeChoice ? (
+            <div className="mb-4">
+              <TimeChoice minutes={interview.minutes} value={time} onChange={setTime} />
+            </div>
+          ) : null}
           <Button type="button" onClick={() => void askForQuestion()}>
             {problem ? 'Try again' : 'Continue the interview'}
           </Button>
@@ -370,39 +399,35 @@ function Over({ interview }: { interview: InterviewProps }) {
   const { company } = interview.job
   const [title, text] = interview.general
     ? generalEnd(interview.general, interview.endReason)
-    : interview.status === 'person'
+    : interview.endReason === 'time'
       ? [
-          'You asked to talk to a person',
-          `The team of ${company} knows. Nothing else about your application has changed.`,
+          'The time is up',
+          `The team of ${company} can read what you wrote, and knows that the time ran out.`,
         ]
-      : interview.endReason === 'time'
+      : interview.endReason === 'abandoned'
         ? [
-            'The time is up',
-            `The team of ${company} can read what you wrote, and knows that the time ran out.`,
+            'This interview is closed',
+            `It was open for a long time without an answer. The team of ${company} can let you continue.`,
           ]
-        : interview.endReason === 'abandoned'
+        : interview.endReason === 'technical'
           ? [
-              'This interview is closed',
-              `It was open for a long time without an answer. The team of ${company} can let you continue.`,
+              'The interview had to stop',
+              `The AI model failed too often. That is not your fault, and the team of ${company} knows. They can let you continue later.`,
             ]
-          : interview.endReason === 'technical'
-            ? [
-                'The interview had to stop',
-                `The AI model failed too often. That is not your fault, and the team of ${company} knows. They can let you continue later.`,
-              ]
-            : [
-                'Thank you, that was everything',
-                `The team of ${company} can read your answers now.`,
-              ]
+          : ['Thank you, that was everything', `The team of ${company} can read your answers now.`]
 
   useEffect(() => drafts.clear(`interview-${interview.id}-`), [interview.id])
 
   return (
     <div className="space-y-6">
-      <Card>
-        <h2 className="mb-1 font-semibold">{title}</h2>
-        <p className="text-sm text-slate-700">{text}</p>
-      </Card>
+      {interview.status === 'person' && interview.person ? (
+        <PersonWish interviewId={interview.id} company={company} person={interview.person} />
+      ) : (
+        <Card>
+          <h2 className="mb-1 font-semibold">{title}</h2>
+          <p className="text-sm text-slate-700">{text}</p>
+        </Card>
+      )}
       {interview.answered.length ? (
         <Card>
           <h2 className="mb-3 font-semibold">What you wrote</h2>
@@ -437,6 +462,16 @@ export default function CandidateInterview(props: {
           : companyWithClient(job.company, job.client)}
       </p>
 
+      {(interview.status === 'invited' || interview.status === 'active') &&
+      interview.person?.answer === 'interview' &&
+      !interview.expired ? (
+        <div className="mb-6">
+          <Alert kind="info">
+            The team of {job.company} answered your wish to talk to a person: it asks you to take
+            the interview after all.
+          </Alert>
+        </div>
+      ) : null}
       {interview.status === 'invited' && interview.expired ? (
         <Card>
           <h2 className="mb-1 font-semibold">This invitation has run out</h2>

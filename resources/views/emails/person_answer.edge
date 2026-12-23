@@ -1,0 +1,22 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  @if(answer === 'contacted')
+    <p>
+      You asked to talk to a person instead of taking the written interview for
+      <strong>{{ job }}</strong>. The team of
+      {{ company }}
+      says that it is in touch with you directly.
+    </p>
+  @else
+    <p>
+      You asked to talk to a person instead of taking the written interview for
+      <strong>{{ job }}</strong>. The team of
+      {{ company }}
+      asks you to take the interview after all. You can do it until
+      {{ until }}. You can take a break between two questions and choose more time on its page.
+    </p>
+  @end
+
+  <p>Your application stays as it is.</p>
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Open the page of the interview</a></p>
+@end

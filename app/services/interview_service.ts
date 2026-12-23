@@ -26,6 +26,7 @@ import {
   type InterviewBlock,
   type InterviewEnd,
 } from '#domain/interview'
+import { timeFor, type MoreTime } from '#domain/adjustments'
 import type { Exchange } from '#domain/interview_prompt'
 import { monthOf, monthRange } from '#domain/llm_usage'
 import { isActive } from '#domain/pipeline'
@@ -146,9 +147,14 @@ export function modelContext(interview: Interview): LlmContext {
   }
 }
 
+/** The limit of this interview, in seconds, with the more time somebody chose. */
+export function limitOf(interview: Interview) {
+  return (interview.minutesAllowed ?? interview.guide?.minutes ?? 0) * 60
+}
+
 function clockOf(interview: Interview) {
   return {
-    minutes: interview.guide?.minutes ?? 0,
+    minutes: limitOf(interview) / 60,
     secondsUsed: interview.secondsUsed,
     questionOpenedAt: interview.questionOpenedAt?.toJSDate() ?? null,
   }
@@ -180,6 +186,16 @@ export function openQuestion(interview: Interview): InterviewMessage | null {
  */
 export function isPaused(interview: Interview) {
   return openQuestion(interview) !== null && interview.questionOpenedAt === null
+}
+
+/** Somebody who may go on after an end has not chosen their time again yet. */
+export function hasNewClock(interview: Interview) {
+  return (
+    interview.status === 'active' &&
+    interview.minutesAllowed === null &&
+    interview.secondsUsed === 0 &&
+    interview.questionOpenedAt === null
+  )
 }
 
 /** Whether some request is asking the model for the next question right now. */
@@ -229,15 +245,22 @@ function finish(interview: Interview, reason: InterviewEnd, at = new Date()) {
   interview.endReason = reason
   interview.finishedAt = DateTime.fromJSDate(at)
   stopClock(interview)
+  forgetTime(interview)
   interview.turnToken = null
   interview.turnAliveAt = null
 }
 
 function stopClock(interview: Interview) {
   if (!interview.questionOpenedAt) return
-  const limit = (interview.guide?.minutes ?? 0) * 60
+  const limit = limitOf(interview)
   interview.secondsUsed = Math.min(limit, Math.round(limit - secondsLeftOf(interview)))
   interview.questionOpenedAt = null
+}
+
+/** Nothing of a clock that is done with says that it had more time. */
+function forgetTime(interview: Interview) {
+  interview.minutesAllowed = null
+  interview.secondsUsed = Math.min(limitOf(interview), interview.secondsUsed)
 }
 
 /* ------------------------------------------------------------- the guide */
@@ -390,7 +413,11 @@ function refuseIfBlocked(block: InterviewBlock | null) {
  * The consent, to the version of the explanation that was on the page. The
  * clock starts with the first question, not here.
  */
-export async function start(interview: Interview, termsVersion: number) {
+export async function start(
+  interview: Interview,
+  termsVersion: number,
+  moreTime: MoreTime = 'none'
+) {
   if (interview.status !== 'invited') return
   refuseIfBlocked(await blockOf(interview))
   const guide = await currentGuide(interview)
@@ -408,7 +435,8 @@ export async function start(interview: Interview, termsVersion: number) {
     row.consentedAt = now
     row.termsVersion = termsVersion
     row.startedAt = now
-    row.expiresAt = now.plus({ hours: ABANDONED_AFTER_HOURS, minutes: guide.copy.minutes })
+    row.minutesAllowed = timeFor(guide.copy.minutes, moreTime)
+    row.expiresAt = now.plus({ hours: ABANDONED_AFTER_HOURS, minutes: row.minutesAllowed })
     await noteStart(row, trx)
   })
 }
@@ -490,12 +518,18 @@ function planOf(interview: Interview) {
  *
  * `stillThere` says whether the candidate is waiting for this answer. The
  * clock of someone who closed the page meanwhile starts when they are back.
+ * `moreTime` counts only for a new clock, after the team let them continue.
  */
-export async function takeTurn(interview: Interview, stillThere: () => boolean = () => true) {
+export async function takeTurn(
+  interview: Interview,
+  stillThere: () => boolean = () => true,
+  moreTime: MoreTime = 'none'
+) {
   refuseIfBlocked(await blockOf(interview))
   const token = randomUUID()
   const claimed = await change(interview.id, (row) => {
     if (row.status !== 'active') return null
+    if (hasNewClock(row)) row.minutesAllowed = timeFor(row.guide!.minutes, moreTime)
     if (openQuestion(row)) {
       row.questionOpenedAt ??= DateTime.now()
       return null
@@ -586,8 +620,12 @@ export async function askForPerson(interview: Interview) {
   const changed = await change(interview.id, async (row, trx) => {
     if (row.status !== 'invited' && row.status !== 'active') return false
     stopClock(row)
+    forgetTime(row)
     row.status = 'person'
     row.personRequestedAt = DateTime.now()
+    row.personAnswer = null
+    row.personAnsweredAt = null
+    row.personRemindedAt = null
     row.turnToken = null
     row.turnAliveAt = null
     await tellTeam(row, 'person', trx)

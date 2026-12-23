@@ -65,6 +65,7 @@ export const AUDIT_ACTIONS = {
   'work.invoice_outside': 'marked an invoice as paid outside this site',
   'work.invoice_outside_undo': 'marked an invoice as not paid after all',
   'work.billing_details': "changed the company's details on invoices",
+  'interview.person_answer': 'answered an applicant who would rather talk to a person',
   'interview.score': 'asked the AI model to score an interview',
   'interview.score_correct': 'corrected a score of an interview',
   'interview.score_restore': 'took back a corrected score',

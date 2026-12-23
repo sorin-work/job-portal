@@ -6,7 +6,9 @@ import { clockText } from '@domain/interview'
 
 export type AnsweredQuestion = {
   prompt: string
+  /** Planned, and taken from everybody. */
   limit: number
+  longest: number
   answer: {
     id: number
     text: string | null

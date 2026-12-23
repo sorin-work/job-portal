@@ -1,12 +1,15 @@
 import { Link, router } from '@inertiajs/react'
 import { useState } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import { OnBreak, TimeChoice, minutesText, useTimeChoice } from '~/components/adjustments'
 import { Button, Card } from '~/components/ui'
 import RunningSkillTest, { type RunningAttempt } from '~/components/running_skill_test'
 import { formatDay, type SkillTestInfo } from '~/components/skill_tests_card'
+import { breakSeconds, type MoreTime } from '@domain/adjustments'
 import { SKILL_TEST_WAIT_DAYS } from '@domain/skill_tests'
 
-function Explanation({ test }: { test: SkillTestInfo }) {
+function Explanation({ test, timeChoice }: { test: SkillTestInfo; timeChoice: MoreTime }) {
+  const [time, setTime] = useTimeChoice(timeChoice)
   const [starting, setStarting] = useState(false)
   const facts: Array<[string, string]> = [
     [
@@ -15,7 +18,7 @@ function Explanation({ test }: { test: SkillTestInfo }) {
     ],
     [
       'The clock',
-      `${test.minutes} minutes for all questions together. It starts with the button below and does not stop when you leave the page.`,
+      `${test.minutes} minutes for all questions together; you can choose more below. It starts with the button and does not stop when you leave the page. You can take breaks, ${minutesText(breakSeconds(test.minutes))} in all, during which the questions are hidden and the clock is stopped.`,
     ],
     [
       'If the connection fails',
@@ -49,19 +52,21 @@ function Explanation({ test }: { test: SkillTestInfo }) {
             You can take this test again from {formatDay(test.startFrom)}.
           </p>
         ) : (
-          <Button
-            type="button"
-            disabled={starting}
-            onClick={() =>
-              router.post(
-                `/skill-tests/${test.id}/start`,
-                {},
-                { onStart: () => setStarting(true), onFinish: () => setStarting(false) }
-              )
-            }
-          >
-            Start the test
-          </Button>
+          <div className="space-y-4">
+            <TimeChoice minutes={test.minutes} value={time} onChange={setTime} />
+            <Button
+              type="button"
+              disabled={starting}
+              onClick={() =>
+                router.post(`/skill-tests/${test.id}/start`, time, {
+                  onStart: () => setStarting(true),
+                  onFinish: () => setStarting(false),
+                })
+              }
+            >
+              Start the test
+            </Button>
+          </div>
         )}
       </div>
     </Card>
@@ -143,6 +148,7 @@ function Sharing({ test }: { test: SkillTestInfo }) {
 export default function SkillTestPage(props: {
   test: SkillTestInfo
   attempt: RunningAttempt | null
+  timeChoice: MoreTime
 }) {
   const { test, attempt } = props
   return (
@@ -151,13 +157,22 @@ export default function SkillTestPage(props: {
         All skill tests
       </Link>
       <h1 className="mb-6 text-2xl font-semibold">Skill test: {test.name}</h1>
-      {attempt ? (
+      {attempt?.onBreak ? (
+        <OnBreak
+          what="The test"
+          breakSecondsLeft={attempt.breakSecondsLeft}
+          secondsLeft={attempt.secondsLeft}
+          onBack={(done) =>
+            router.post(`/skill-tests/attempts/${attempt.id}/back`, {}, { onFinish: done })
+          }
+        />
+      ) : attempt ? (
         <RunningSkillTest key={attempt.id} attempt={attempt} />
       ) : (
         <div className="space-y-6">
           <LastResult test={test} />
           <Sharing test={test} />
-          <Explanation test={test} />
+          <Explanation test={test} timeChoice={props.timeChoice} />
         </div>
       )}
     </AppLayout>

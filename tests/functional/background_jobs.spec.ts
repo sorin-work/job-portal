@@ -71,6 +71,7 @@ import Notification from '#models/notification'
 import OfferAnswerNotification from '#mails/offer_answer_notification'
 import OfferNotification from '#mails/offer_notification'
 import PasswordResetNotification from '#mails/password_reset_notification'
+import PersonAnswerNotification from '#mails/person_answer_notification'
 import Referral from '#models/referral'
 import ReferralConfirmNotification from '#mails/referral_confirm_notification'
 import ProjectNewsNotification from '#mails/project_news_notification'
@@ -418,6 +419,8 @@ test.group('Background jobs: emails', (group) => {
     const interview = await Interview.create({
       applicationId: application.id,
       status: 'invited',
+      personAnswer: 'interview',
+      personAnsweredAt: DateTime.now(),
       expiresAt: DateTime.now().plus({ days: 7 }),
     })
     const request = await ContactRequest.create({
@@ -693,6 +696,13 @@ test.group('Background jobs: emails', (group) => {
       new InterviewJudgementNotification(judgedApplication, judgedInterview.id, 'released'),
       new LookAgainNotification(everyone, judgedApplication, lookAgain, 'asked'),
       new JobAlertDigest(alert, candidate.email, [job], true),
+      new PersonAnswerNotification(candidate.email, {
+        ...names,
+        userId: candidate.id,
+        answer: 'interview',
+        until: interview.expiresAt,
+        interviewId: interview.id,
+      }),
       new TalkBookedNotification(talk, viewOf(talk, owner.id)!, 'booked'),
       cancelled!,
       new TalkInvitationNotification(viewOf(openTalk, 'candidate')!, {
