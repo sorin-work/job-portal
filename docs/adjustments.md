@@ -18,7 +18,7 @@ is too little to help with limits of 10 to 90 minutes, and more than two would
 ask people to estimate themselves. It is granted at once. There is no field for
 a reason, and nobody to ask.
 
-"Use this every time" keeps the choice for all interviews, tests and exercises.
+"Use this every time" keeps the choice for all interviews, tests, exercises and cases.
 It can be changed at every start and on the profile. Without it nothing is
 stored beyond the clock that runs.
 
@@ -30,6 +30,7 @@ and keeps the answer, so a later change does not move a running clock:
 | -------------------------------------- | ----------------------------------- | --------------------------------- |
 | Interviews, written, spoken or general | `start`, `takeTurn` in the service  | `interviews.minutes_allowed`      |
 | Coding exercises                       | `start`, `resume`                   | `coding_attempts.minutes_allowed` |
+| Cases                                  | `start`, `resume`                   | `case_attempts.minutes_allowed`   |
 | Skill tests                            | `startAttempt`                      | `skill_test_attempts.ends_at`     |
 | Video answers                          | `longestVideo`, double for everyone | Nowhere                           |
 
@@ -53,7 +54,7 @@ Breaks are for everybody and have to be asked of nobody.
   clock only runs while a question is open, and the next question is not
   written before they are back, so there is nothing to look up. They can come
   back within the time in which an interview is open (24 hours and the limit).
-- **Exercises and skill tests**: everything is on the page from the start, so a
+- **Exercises, cases and skill tests**: everything is on the page from the start, so a
   break is also time to look things up. It hides the page, stops the clock and
   takes no code and no ticks. All breaks together last half of the usual limit
   and at most 30 minutes, in as many pieces as they like. When none is left the

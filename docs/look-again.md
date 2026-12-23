@@ -77,8 +77,9 @@ The page says itself what is not on it:
 
 The written interview for one advert. **General interviews are not covered**:
 the same scorecard is read by several companies, each with corrections of its
-own, and none of them is the one to ask. **Coding exercises** have no scorecard.
-The page says both.
+own, and none of them is the one to ask. **Coding exercises** have no scorecard. **Cases**
+are not covered yet, see [written-cases.md](written-cases.md#not-done). The page
+says all three.
 
 ## The request
 
