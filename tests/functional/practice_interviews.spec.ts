@@ -63,7 +63,11 @@ function practiceModel() {
 function setting(name: 'PRACTICE_PER_MONTH' | 'PRACTICE_BUDGET', value: number) {
   const before = env.get(name)
   env.set(name, value)
-  getActiveTestOrFail().cleanup(() => env.set(name, before as number))
+  getActiveTestOrFail().cleanup(() => {
+    env.set(name, before as number)
+    // set() writes to process.env as well, where nothing would be the text "undefined".
+    if (before === undefined) delete process.env[name]
+  })
 }
 
 const post = (client: ApiClient, user: User, path: string, body: object) =>
