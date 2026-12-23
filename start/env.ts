@@ -89,6 +89,15 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   /*
   |----------------------------------------------------------
+  | Practice interviews, which the site pays for: how many per
+  | candidate and month, and dollars a month for all of them
+  |----------------------------------------------------------
+  */
+  PRACTICE_PER_MONTH: Env.schema.number.optional(),
+  PRACTICE_BUDGET: Env.schema.number.optional(),
+
+  /*
+  |----------------------------------------------------------
   | Identity checks: off without a provider. The names are in
   | app/services/identity/registry.ts
   |----------------------------------------------------------
