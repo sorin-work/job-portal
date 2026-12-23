@@ -18,7 +18,7 @@ of a company are. Nothing else should read `company_members` to find out.
 - `peopleOf(companyId)`: everybody with id, email, name, role and `isAdmin`.
   For the house company that is every admin, as an owner, and the people who
   were invited.
-- `mailAddressesOf(companyId, topic, { ownersOnly })`: where a mail to the
+- `mailAddressesOf(companyId, topic, { ownersOnly, trx })`: where a mail to the
   company goes.
 - `seatOf(user)`: the company somebody works for in the employer area, and as
   what. `EmployerMiddleware` puts it on the context.
@@ -79,7 +79,7 @@ people who were invited. Each admin can turn off a kind for themselves on
 
 | `topic`        | What                                                              |
 | -------------- | ----------------------------------------------------------------- |
-| `applications` | New applications and withdrawn ones                               |
+| `applications` | New applications and withdrawn ones, places in projects           |
 | `interviews`   | A written interview is over, or somebody asks for a person        |
 | `contacts`     | Somebody from the talent pool said yes                            |
 | `adverts`      | An advert ends soon; a moderator hid or showed one again (owners) |
