@@ -6,8 +6,9 @@ import {
   type LlmContext,
   type LlmError,
 } from '#services/llm/index'
-import { gapBeforeAsking, judgeTopic, noScore, type TopicScore } from '#domain/scorecard'
+import { gapBeforeAsking, judgeTopic, noScore, type Said, type TopicScore } from '#domain/scorecard'
 import { scoringPrompt, scoringSystemPrompt } from '#domain/scorecard_prompt'
+import type { LlmMessage } from '#domain/llm'
 import { redactor, type Person } from '#domain/redaction'
 import type { InterviewTopic } from '#domain/interview'
 import type { Exchange } from '#domain/interview_prompt'
@@ -27,6 +28,17 @@ export type Scored = {
   model: string | null
 }
 
+/** What the model is told. A case has its own, see case_prompt.ts. */
+export type ScoringPrompts = {
+  system: string
+  messages: (topic: InterviewTopic, said: Said[]) => LlmMessage[]
+}
+
+const INTERVIEW_PROMPTS: ScoringPrompts = {
+  system: scoringSystemPrompt(),
+  messages: scoringPrompt,
+}
+
 /**
  * Suggests a score for each topic of an interview. Knows nothing of the
  * database. Asks the model once per topic that was answered, so at most as
@@ -41,7 +53,8 @@ export async function scoreInterview(
   interview: { topics: InterviewTopic[]; exchanges: Exchange[] },
   person: Person,
   goOn: () => Promise<boolean> = async () => true,
-  context: LlmContext = {}
+  context: LlmContext = {},
+  prompts: ScoringPrompts = INTERVIEW_PROMPTS
 ): Promise<Scored | null> {
   const redact = redactor(person)
   const topics: TopicScore[] = []
@@ -65,8 +78,8 @@ export async function scoreInterview(
       const { data, connectionName, model } = await completeJson(
         {
           purpose: 'scoring',
-          system: scoringSystemPrompt(),
-          messages: scoringPrompt(topic, said),
+          system: prompts.system,
+          messages: prompts.messages(topic, said),
           validator: verdictValidator,
           maxTokens: 1000,
         },

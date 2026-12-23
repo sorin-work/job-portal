@@ -6,15 +6,16 @@ import { inspectMediaParts, type MediaContainer } from '#domain/media_file'
 import { storageRoot } from '#services/cv_storage'
 
 /**
- * Recordings on disk, next to the CVs: under STORAGE_PATH, outside public/,
- * with names the app makes up. Nothing a user sends ends up in a path, and
- * files are only ever served through the signed route in media_links.ts.
- * Another kind of recording is one more folder here.
+ * Recordings and the files of cases on disk, next to the CVs: under
+ * STORAGE_PATH, outside public/, with names the app makes up. Nothing a user
+ * sends ends up in a path, and files are only ever served through signed
+ * routes, see media_links.ts and case_files.ts. Another kind of recording is
+ * one more folder here.
  */
-export const MEDIA_FOLDERS = ['recordings', 'videos'] as const
+export const MEDIA_FOLDERS = ['recordings', 'videos', 'cases'] as const
 export type MediaFolder = (typeof MEDIA_FOLDERS)[number]
 
-const KEY = new RegExp(`^(${MEDIA_FOLDERS.join('|')})/[0-9a-f-]{36}\\.(webm|ogg|mp4)$`)
+const KEY = new RegExp(`^(${MEDIA_FOLDERS.join('|')})/[0-9a-f-]{36}\\.(webm|ogg|mp4|pdf)$`)
 
 function absolute(key: string) {
   if (!KEY.test(key)) throw new Error(`Refusing an unexpected storage key: ${key}`)
@@ -22,7 +23,11 @@ function absolute(key: string) {
 }
 
 /** Copies a checked upload into storage and returns its key. */
-export async function storeMedia(folder: MediaFolder, container: MediaContainer, from: string) {
+export async function storeMedia(
+  folder: MediaFolder,
+  container: MediaContainer | 'pdf',
+  from: string
+) {
   const key = `${folder}/${randomUUID()}.${container}`
   await mkdir(join(storageRoot(), folder), { recursive: true })
   await copyFile(from, absolute(key))
@@ -77,6 +82,9 @@ export async function inspectStored(key: string) {
 export async function deleteMedia(key: string) {
   await rm(absolute(key), { force: true })
 }
+
+/** Where a stored file is, for copying it with `storeMedia`. */
+export const mediaPath = (key: string) => absolute(key)
 
 /** The size in bytes, or null when there is no such file. */
 export async function mediaSize(key: string): Promise<number | null> {

@@ -45,7 +45,7 @@ const RUN_HEARTBEAT_MS = 15_000
 /** What is left waits for the next round of the scheduler. */
 const ROUND_MAX = 20
 /** Interviews scored at once by models that companies brought, all companies together. */
-const OWN_MODELS_AT_ONCE = 3
+export const OWN_MODELS_AT_ONCE = 3
 
 /* ---------------------------------------------------------------- reading */
 
