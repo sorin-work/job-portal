@@ -1,0 +1,19 @@
+Hello {{ name }},
+
+@if(news === 'sent')
+{{ company }} makes you an offer for {{ job }}.
+@if(isNewVersion)
+This is a new version. Earlier ones do not count any more.
+@end
+You can read it, and accept or decline it, until the end of {{ until }}.
+@elseif(news === 'reminder')
+The offer from {{ company }} for {{ job }} is waiting for your answer. You can accept or decline it until the end of {{ until }}. After that it runs out, and we will not remind you again.
+@elseif(news === 'withdrawn')
+{{ company }} has withdrawn its offer for {{ job }}, so it cannot be accepted any more. If you have questions, please ask the company.
+@elseif(news === 'called_off')
+{{ company }} says that the offer for {{ job }} which you accepted does not hold any more. If this surprises you, please talk to the company: this note alone does not end an agreement. What you accepted stays on its page.
+@else
+You accepted the offer from {{ company }} for {{ job }}. On its page you can print it with the day and the name you signed with.
+@end
+
+See the offer: {{ url }}

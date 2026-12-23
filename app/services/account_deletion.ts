@@ -13,6 +13,8 @@ import { forgetContractor } from '#services/engagement_service'
 import { moneyOnItsWay } from '#services/payments/payee_deletion'
 import { deleteFiles, recordingFilesOf } from '#services/recording_service'
 import { removeVideoRequests } from '#services/video_answer_service'
+import { forgetOffersOf } from '#services/offer_service'
+import { cancelSessions, type SigningSessions } from '#services/signing/signing_service'
 
 export class DeletionRefused extends Error {}
 
@@ -31,6 +33,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * request with the details a company got through one, and the identity checks,
  * which the provider is asked to delete as well. Emails and other work still
  * waiting for the account go too.
+ * An offer they accepted stays with the company, with their name in it, because
+ * it is an agreement between the two; all other offers are deleted.
  * Hours a company approved are kept without name or notes, all other weeks go;
  * see forgetContractor.
  * Issued invoices stay as they are, and while money is on its way to somebody the
@@ -52,6 +56,7 @@ export async function deleteAccount(user: User) {
   const files: string[] = []
   const skillTags: number[] = []
   const recordings: string[] = []
+  const signings: SigningSessions = []
 
   await db.transaction(async (trx) => {
     if (user.isCandidate) {
@@ -68,6 +73,7 @@ export async function deleteAccount(user: User) {
       )
 
       if (ids.length) {
+        signings.push(...(await forgetOffersOf(ids, trx)))
         await trx.from('application_answers').whereIn('application_id', ids).delete()
         recordings.push(...(await removeVideoRequests(ids, trx)))
         recordings.push(...(await recordingFilesOf(ids, trx)))
@@ -149,6 +155,8 @@ export async function deleteAccount(user: User) {
 
   // Not awaited: a provider that is down must not hold up the deletion.
   if (user.isCandidate) inBackground('delete sessions at the provider', sendRedactions)
+
+  if (signings.length) inBackground('cancel signings', () => cancelSessions(signings))
 
   await deleteFiles(recordings)
   for (const key of files) {

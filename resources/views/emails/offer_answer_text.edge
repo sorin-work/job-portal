@@ -1,0 +1,9 @@
+An applicant for {{ job }} {{ what }}.
+
+@if(answer === 'accepted')
+The application stays at "Offer" until you move it to "Hired".
+@elseif(answer === 'expired')
+You can send another one, or move the application on.
+@end
+
+See the offer: {{ url }}

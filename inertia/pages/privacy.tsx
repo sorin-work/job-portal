@@ -189,6 +189,18 @@ export default function Privacy() {
             answers stay with the application like its other parts.
           </li>
           <li>
+            A company can send you an offer with pay, dates and a text. We store what it sent,
+            exactly as you saw it, and your answer: when you accepted and the name you typed, or
+            that you declined and the reason if you give one. The team of that company reads all of
+            it, and nobody else on this site. An offer you accepted is an agreement between you and
+            the company, so it stays with the company when you delete your account, with your name,
+            the terms, the text and the time, for ten years at most after that. You cannot read it
+            here any more then, so print it first. All other offers are deleted with your account.
+            If this copy of the app uses an outside service for signing, the page of the offer names
+            it, and the offer, your name and your email address go there only when you press the
+            button.
+          </li>
+          <li>
             You can withdraw an application at any time before a decision. The company sees that you
             withdrew.
           </li>
@@ -208,8 +220,9 @@ export default function Privacy() {
             drafts or your time zone. Approved weeks are locked. If you delete your account, weeks
             that are not approved are deleted, and so are all your notes and reasons. The approved
             ones stay with the company, because its accounts are made of them: the days, hours,
-            rates and sums with the title and the dates of the engagement, without your name and
-            contact details. The company may still know from its own papers whose they were.
+            rates and sums with the title and the dates of the engagement. Your name and contact
+            details are not in them, but an offer you accepted and the invoices here have your name,
+            and so may the company's own papers, so it can still tell whose hours they were.
           </li>
           <li>
             An invoice for approved weeks shows your name, the details you entered for invoices, and
@@ -235,9 +248,10 @@ export default function Privacy() {
             through them, and removes your details, the copy of your profile, CV, cover letter,
             answers, interviews with their recordings and scores, coding exercises with every run,
             answers on video, and preferences from every application. The company keeps only that an
-            anonymous application existed and how far it went, the hours it approved and the
-            invoices for them. If you had your identity checked, we also ask the provider to delete
-            what it collected, and keep the number of that check until the provider confirms.
+            anonymous application existed and how far it went, an offer that you accepted, the hours
+            it approved and the invoices for them. If you had your identity checked, we also ask the
+            provider to delete what it collected, and keep the number of that check until the
+            provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>
@@ -247,6 +261,10 @@ export default function Privacy() {
             approvals and invoices of contractors) is recorded in the activity log, with the email
             of who did it. So is every profile opened in the talent pool, with a random code instead
             of a name.
+          </li>
+          <li>
+            An offer you send carries your name, and the candidate can read it. It keeps your name
+            when you delete your account, because it is part of what was sent.
           </li>
           <li>
             CV links work for ten minutes and only for members of the company; for our own adverts

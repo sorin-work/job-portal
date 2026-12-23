@@ -79,7 +79,7 @@ people who were invited. Each admin can turn off a kind for themselves on
 
 | `topic`        | What                                                              |
 | -------------- | ----------------------------------------------------------------- |
-| `applications` | New applications and withdrawn ones                               |
+| `applications` | New applications, withdrawn ones, and answers to offers           |
 | `interviews`   | A written interview is over, or somebody asks for a person        |
 | `contacts`     | Somebody from the talent pool said yes                            |
 | `work`         | Weeks of contractors that wait for approval                       |

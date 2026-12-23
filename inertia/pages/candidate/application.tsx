@@ -6,6 +6,7 @@ import StatusBadge from '~/components/status_badge'
 import { AttachedInterviews, type AttachedInterview } from '~/components/general_attachments'
 import { ExerciseNote, type ExerciseLink } from '~/components/exercise_card'
 import VideoRequestNote, { type VideoRequestSummary } from '~/components/video_request_note'
+import { OfferNote, type OfferLine } from '~/components/offer'
 import { EngagementNote, type EngagementNoteData } from '~/components/work'
 import { PreferenceList } from '~/components/work_preferences'
 import { companyWithClient } from '@domain/house'
@@ -35,6 +36,7 @@ type Props = {
   generalInterviews: AttachedInterview[]
   exercise: ExerciseLink
   videoRequest: VideoRequestSummary | null
+  offer: OfferLine | null
   work: EngagementNoteData
 }
 
@@ -125,6 +127,7 @@ export default function CandidateApplication(props: Props) {
           ) : null}
         </div>
         <aside className="space-y-6">
+          <OfferNote offer={props.offer} />
           <EngagementNote side="contractor" applicationId={application.id} work={props.work} />
           {interview ? (
             <InterviewNote interview={interview} closed={!application.canWithdraw} />

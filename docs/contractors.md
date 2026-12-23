@@ -162,6 +162,10 @@ they are its records and not the contractor's.
   account. The name was never copied: it comes from the application, which is
   anonymous from then on. An engagement without an approved week goes as a whole.
 
+An [accepted offer](offers.md) also outlives the account, and it has the name in it.
+Where there is one, the company can still tell whose hours these are. The privacy
+page says that.
+
 `forgetContractor` in `app/services/engagement_service.ts` does it, called by
 `deleteAccount`. The account page and the privacy page say so.
 
