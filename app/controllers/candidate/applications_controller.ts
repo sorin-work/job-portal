@@ -31,6 +31,8 @@ import { announceApplication, insertApplication } from '#services/application_se
 import { attachTo, attachable } from '#services/general_interview_service'
 import { attachableChoices, attachmentsForCandidate } from '#presenters/general_interview_presenter'
 import { exerciseLinkForCandidate } from '#presenters/exercise_presenter'
+import { offerLinkForCandidate } from '#presenters/offer_presenter'
+import { endOffersWithApplication } from '#services/offer_service'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -109,6 +111,7 @@ export default class ApplicationsController {
       generalInterviews: await attachmentsForCandidate(application),
       exercise: await exerciseLinkForCandidate(application),
       videoRequest: await videoLinkForCandidate(application),
+      offer: await offerLinkForCandidate(application),
     })
   }
 
@@ -127,6 +130,7 @@ export default class ApplicationsController {
     const team = await mailAddressesOf(application.job.companyId, 'applications')
 
     await db.transaction(async (trx) => {
+      await endOffersWithApplication(application.id, trx)
       const from = application.status
       application.useTransaction(trx)
       application.status = 'withdrawn'
