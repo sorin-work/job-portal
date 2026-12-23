@@ -36,6 +36,7 @@ import { attachableChoices, attachmentsForCandidate } from '#presenters/general_
 import { referralForCandidate, referralOnForm } from '#presenters/referral_presenter'
 import { forgetReferral } from '#services/referral_cookie'
 import { creditReferral } from '#services/referral_service'
+import { cameFromSite, forgetFromSite, storeSource } from '#services/embedded_jobs'
 import { exerciseLinkForCandidate } from '#presenters/exercise_presenter'
 import { placeOnApplication, placesOfCandidate } from '#presenters/project_presenter'
 import { placesAfterWithdrawal } from '#services/project_places'
@@ -124,6 +125,7 @@ export default class ApplicationsController {
       exercise: await exerciseLinkForCandidate(application),
       videoRequest: await videoLinkForCandidate(application),
       referral: await referralForCandidate(application),
+      source: application.source,
       place: await placeOnApplication(application.id),
       offer: await offerLinkForCandidate(application),
       talk: await talkLinkForCandidate(application),
@@ -237,6 +239,7 @@ export default class ApplicationsController {
       preferences: serializeOwnPreferences(await CandidatePreference.find(auth.user!.id)).answers,
       generalInterviews: await attachableChoices(auth.user!.id),
       referral: await referralOnForm(ctx, job),
+      fromSite: cameFromSite(ctx, job.id),
     })
   }
 
@@ -320,6 +323,7 @@ export default class ApplicationsController {
         applicationId = application.id
         await attachTo(application.id, interviews, trx)
         await creditReferral(ctx, application, job, trx)
+        await storeSource(ctx, application)
       })
     } catch (error) {
       await deleteCv(cv.key)
@@ -332,6 +336,7 @@ export default class ApplicationsController {
     }
 
     forgetReferral(ctx, job.id)
+    forgetFromSite(ctx, job.id)
     await announceApplication(applicationId, job, user)
     const invited = await inviteOnApplying(await Application.findOrFail(applicationId))
     session.flash(

@@ -121,6 +121,7 @@ export default class ApplicantsController {
         coverLetter: application.coverLetter,
         preferences: serializeSharedPreferences(application.preferences),
         createdAt: application.createdAt.toISO(),
+        source: application.source,
         withdrawnAt: application.withdrawnAt?.toISO() ?? null,
         anonymised: application.anonymisedAt !== null,
         cv: application.cvPath

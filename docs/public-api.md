@@ -28,7 +28,8 @@ curl -H "Authorization: Bearer $TOKEN" https://jobs.example.com/api/v1/jobs
   addresses are written to logs. Revoke a token that was in one.
 - **It is a key to everybody who applied.** Keep it on a server and out of
   browsers, apps and repositories. Pages of other sites cannot call the API
-  (there is no CORS). All tokens begin with `jobportal_`, so that scanners for
+  (there is no CORS). For a list of open adverts on your website there is one
+  without a token, see [embedded-jobs.md](embedded-jobs.md). All tokens begin with `jobportal_`, so that scanners for
   leaked secrets can find them.
 - **It ends** on the day chosen for it, when an owner revokes it, and when the
   person who made it is no owner of the company any more, since they know it.

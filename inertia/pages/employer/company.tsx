@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { AdminsAreOwners } from '~/components/house'
+import { EmbeddedJobsLink } from '~/components/embedded_jobs'
 import { OfferTemplatesLink } from '~/components/offer'
 import { Button, Card, Field, Select, TextArea, TextInput } from '~/components/ui'
 
@@ -50,9 +51,9 @@ export default function CompanyPage(props: Props) {
 
   return (
     <AppLayout title="Company">
-      <div className="mb-6 flex items-baseline justify-between">
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <h1 className="text-2xl font-semibold">Company</h1>
-        <span className="flex gap-4 text-sm text-brand-700">
+        <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-brand-700">
           {props.canManage ? (
             <>
               <a href="/employer/usage" className="hover:underline">
@@ -64,6 +65,7 @@ export default function CompanyPage(props: Props) {
             </>
           ) : null}
           <OfferTemplatesLink />
+          <EmbeddedJobsLink />
           <a href={`/companies/${props.company.slug}`} className="hover:underline">
             See the public page
           </a>

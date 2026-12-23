@@ -359,6 +359,7 @@ test.group('Public API: reading', (group) => {
       profile_snapshot: true,
       preferences: true,
       fetchable: true,
+      source: 'the candidate is told that it is on the page here, not that it is fetched',
     },
     application_answers: {
       id: 'nothing to do with it',

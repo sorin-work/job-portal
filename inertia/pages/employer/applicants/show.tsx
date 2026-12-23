@@ -16,8 +16,10 @@ import VideoAnswers, { type VideoAnswersProps } from '~/components/video_answers
 import { ApplicantProjects, type ApplicantProject } from '~/components/project_places'
 import { OffersCard, type TeamOffers } from '~/components/offer'
 import TalkCard, { type ApplicantTalk } from '~/components/talk_card'
+import { SourceLine } from '~/components/embedded_jobs'
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
 import { EngagementNote, type EngagementNoteData } from '~/components/work'
+import type { ApplicationSource } from '@domain/embedded_jobs'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
@@ -36,6 +38,7 @@ export type ApplicationDetail = {
   coverLetter: string | null
   preferences: SharedPreferences | null
   createdAt: string
+  source: ApplicationSource | null
   withdrawnAt: string | null
   anonymised: boolean
   cv: { name: string; url: string } | null
@@ -291,6 +294,7 @@ export default function ApplicantShow(props: Props) {
                 <dt className="text-slate-500">Applied</dt>
                 <dd>{new Date(application.createdAt).toLocaleString()}</dd>
               </div>
+              <SourceLine source={application.source} />
               {application.cv ? (
                 <div>
                   <dt className="text-slate-500">CV</dt>

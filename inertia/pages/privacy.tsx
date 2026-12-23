@@ -250,6 +250,16 @@ export default function Privacy() {
             phone numbers of the two accounts. A referral is no part of your match.
           </li>
           <li>
+            A company can show its open adverts on its own website. That list comes from this site,
+            without a cookie, and we do not store who looks at it or where. If you open an advert
+            from there, its address says so. When you press "Apply now", your session remembers it
+            for that advert, so that it is still known after you signed in or created an account,
+            and the form asks if we may tell the company. If you leave that ticked, the company sees
+            on your application that you came from its own site, and how many applicants did. If
+            not, your application says nothing about it. It is no part of your match and goes when
+            you delete your account.
+          </li>
+          <li>
             A company can send you an offer with pay, dates and a text. We store what it sent,
             exactly as you saw it, and your answer: when you accepted and the name you typed, or
             that you declined and the reason if you give one. The team of that company reads all of

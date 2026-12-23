@@ -105,6 +105,7 @@ export async function deleteAccount(user: User) {
           cv_path: null,
           cv_name: null,
           preferences: null,
+          source: null,
           anonymised_at: DateTime.now().toJSDate(),
           updated_at: DateTime.now().toJSDate(),
         })
