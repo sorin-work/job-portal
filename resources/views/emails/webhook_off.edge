@@ -1,5 +1,11 @@
 @component('components/email_layout')
-  <p>The server {{ host }} has not accepted anything from us for {{ days }} days, so we have stopped sending to it. New applications and moves are not reported to it any more.</p>
+  <p>
+    The server
+    {{ host }}
+    has not accepted anything from us for
+    {{ days }}
+    days, so we have stopped sending to it. New applications and moves are not reported to it any more.
+  </p>
   <p>
     The page of the webhook shows what went wrong. When the server works again, switch it on there and fetch what it has missed.
     <a href="{{ url }}" style="color:#1f5fbf;">See the webhook</a>
