@@ -538,7 +538,21 @@ async function dropAbsent(talk: Talk, trx: TransactionClientContract) {
  * companies, because being an admin ends without a word to anyone.
  */
 export async function releaseAbsentPeople(companyId?: number): Promise<number> {
-  const query = talkQuery().whereIn('status', ['open', 'booked']).orderBy('id', 'asc')
+  // Not the talks of the past: there are more of those every week.
+  const query = talkQuery()
+    .where((q) =>
+      q
+        .where('status', 'open')
+        .orWhere((booked) =>
+          booked
+            .where('status', 'booked')
+            .whereRaw(
+              'EXISTS (SELECT 1 FROM talk_slots s WHERE s.id = talks.slot_id AND s.ends_at > ?)',
+              [new Date()]
+            )
+        )
+    )
+    .orderBy('id', 'asc')
   if (companyId !== undefined) {
     query.whereHas('application', (q) =>
       q.whereHas('job', (job) => job.where('company_id', companyId))
@@ -547,7 +561,6 @@ export async function releaseAbsentPeople(companyId?: number): Promise<number> {
   const working = new Map<number, Set<number>>()
   let changed = 0
   for (const talk of await query) {
-    if (stateOf(talk) === 'over') continue
     const company = talk.application.job.companyId
     if (!working.has(company)) {
       working.set(company, await workingFor(company))
