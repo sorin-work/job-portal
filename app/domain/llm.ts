@@ -5,6 +5,7 @@
 export const LLM_PURPOSES = {
   default: 'Everything else',
   interview: 'Interviews with candidates',
+  practice: 'Practice interviews',
   scoring: 'Scoring interviews',
   cv_import: 'Reading CVs',
   drafting: 'Drafting adverts',
