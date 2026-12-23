@@ -29,6 +29,8 @@ after an engagement that ended, from that one; otherwise from the advert.
 - It can start up to a year in the past, because paperwork is late.
 - The currency never changes. For another one, end the engagement and start a
   new one.
+- Moving the application to another stage later does not touch the engagement.
+  It is ended with its last day.
 
 Everybody who works for the company can start engagements, change them and
 approve hours, as they can move applicants and hire. The audit log has who did.
