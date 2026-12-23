@@ -14,6 +14,7 @@ import { copiedTags, tagsWithRequirements } from '#services/match_service'
 import { serializeForForm, serializeForList } from '#presenters/employer_job_presenter'
 import { identityProvider } from '#services/identity/registry'
 import { copyGuide } from '#services/interview_service'
+import { copyKit } from '#services/interview_form_service'
 import { advertChanged } from '#services/meaning/tracking'
 import { cleanClient } from '#domain/house'
 import { copyExercise } from '#services/exercise_service'
@@ -288,6 +289,7 @@ export default class JobsController {
         )
       }
       await copyGuide(original.id, created.id, trx)
+      await copyKit(original.id, created.id, trx)
       await copyExercise(original.id, created.id, trx)
       await copyVideoQuestions(original.id, created.id, trx)
       return created

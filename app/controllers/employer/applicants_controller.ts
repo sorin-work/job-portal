@@ -35,6 +35,7 @@ import { videoAnswersForEmployer } from '#presenters/video_answer_presenter'
 import { projectsOfApplicant } from '#presenters/project_presenter'
 import { offersForEmployer } from '#presenters/offer_presenter'
 import { engagementNote } from '#presenters/work_presenter'
+import { formsForApplicant } from '#presenters/interview_form_presenter'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -174,6 +175,7 @@ export default class ApplicantsController {
       referral: await referralForEmployer(application),
       offers: await offersForEmployer(application),
       work: await engagementNote(application),
+      interviewForms: await formsForApplicant(application, auth.user!),
     })
   }
 
@@ -207,10 +209,10 @@ export default class ApplicantsController {
 
 /**
  * The applicants of one advert as CSV: contact details, stage, dates and
- * the team's average rating, start date and hours. No CVs, cover letters or
- * notes, and no minimum pay even where it is shared; those stay in the app.
- * No match either: a file with a bare number would be passed on without the
- * reasons.
+ * the team's average rating, start date and hours. No CVs, cover letters,
+ * notes or forms about talks, and no minimum pay even where it is shared; those
+ * stay in the app. No match either: a file with a bare number would be passed on
+ * without the reasons.
  */
 export async function exportApplicants(ctx: HttpContext) {
   const { params, response, company } = ctx
