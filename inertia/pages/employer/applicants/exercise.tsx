@@ -17,7 +17,6 @@ type Report = {
     kind: RunKind
     status: RunStatus
     language: CodeLanguage
-    at: string
     visible: { passed: number; total: number } | null
   }>
   openRun: { id: number; language: CodeLanguage; code: string; tests: ShownTest[] } | null
@@ -59,7 +58,7 @@ function RunHistory({
                 <span className="font-medium">
                   {run.kind === 'final' ? 'At the end' : `Run ${index + 1}`}
                 </span>
-                , {new Date(run.at).toLocaleString()}, {CODE_LANGUAGES[run.language]}
+                , {CODE_LANGUAGES[run.language]}
                 <span className="block text-slate-600">{describeRun(run)}</span>
               </span>
               <Link
@@ -107,11 +106,6 @@ export default function ApplicantExercise({ application, job, exercise }: Props)
             {report ? (
               <>
                 <p className="mt-1 text-sm text-slate-800">{describeResults(attempt.final)}</p>
-                {attempt.minutes ? (
-                  <p className="mt-1 text-xs text-slate-500">
-                    {attempt.minutesUsed} of {attempt.minutes} minutes used.
-                  </p>
-                ) : null}
                 <p className="mt-3 text-xs text-slate-500">
                   Passed tests say that the program printed the right thing, not how good the code
                   is or how it was written. Read it, and ask about it. Nothing here moves the

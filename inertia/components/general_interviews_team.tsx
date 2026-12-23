@@ -1,16 +1,15 @@
 import { InterviewTranscript, type InterviewTopicAnswers } from '~/components/interview_card'
 import ScorecardCard, { type Scorecard } from '~/components/scorecard'
 import { Card } from '~/components/ui'
+import { formatCalendarDate } from '@domain/availability'
 import { INTERVIEW_ENDS, type InterviewEnd } from '@domain/interview'
 
 export type TeamGeneralInterview = {
   id: number
   label: string
-  finishedAt: string
+  finishedOn: string
   valid: boolean
   endReason: InterviewEnd
-  minutesUsed: number
-  minutes: number
   model: string | null
   topics: InterviewTopicAnswers[]
   records: boolean
@@ -32,16 +31,14 @@ export default function GeneralInterviews(props: {
         <h2 className="mb-1 font-semibold">General interview: {interview.label}</h2>
         <p className="text-sm text-slate-700">
           The candidate took this written interview about the field, not about your advert, and
-          attached it to this application. Finished on{' '}
-          {new Date(interview.finishedAt).toLocaleDateString()}.{' '}
+          attached it to this application. Finished on {formatCalendarDate(interview.finishedOn)}.{' '}
           {INTERVIEW_ENDS[interview.endReason]}
           {interview.valid
             ? ''
             : ' That is a while ago, so it cannot be attached to new applications any more.'}
         </p>
         <p className="mt-1 text-xs text-slate-500">
-          {interview.minutesUsed} of {interview.minutes} minutes
-          {interview.model ? `, asked by ${interview.model}` : ''}. Only your company sees what you
+          {interview.model ? `Asked by ${interview.model}. ` : ''}Only your company sees what you
           correct below. The candidate can take the interview off this application.
         </p>
       </Card>

@@ -149,11 +149,20 @@ export default function Privacy() {
             For each of these answers we note how long the question was open, when the first text
             came, how many characters were pasted and how often the page was in the background. We
             do not note which keys you press, what you do elsewhere or where a pasted text came
-            from. The company's team sees these numbers next to the answer, and so do you. They go
-            to no AI model, are no part of a score and nobody can sort or filter by them. Until an
-            answer is sent, your browser keeps them next to the unsent text. They are deleted with
-            the interview when you delete your account, and nothing is noted about interviews that
-            started before the page said so.
+            from. You see these numbers next to your answer. The company's team sees only the last
+            two, and not how long you took. They go to no AI model, are no part of a score and
+            nobody can sort or filter by them. Until an answer is sent, your browser keeps them next
+            to the unsent text. They are deleted with the interview when you delete your account,
+            and nothing is noted about interviews that started before the page said so.
+          </li>
+          <li>
+            Before an interview, a skill test or a coding exercise you can choose more time, without
+            saying why, and you can take breaks. No company, no admin page, no AI model and no score
+            is told. How much time you have is kept while it runs and forgotten at the end. Only if
+            you say "every time" do we store your choice, without a date or a reason, until you
+            change it on your profile or delete your account. If you ask for a person instead of an
+            interview, the company is told that you would rather talk to a person and nothing else
+            about it. Its answer and the days of the request are deleted with the interview.
           </li>
           <li>
             After the interview an AI model may suggest a score from 1 to 5 for each topic, with a
@@ -204,9 +213,10 @@ export default function Privacy() {
             before it starts, and you can say that you would rather show your work in another way.
             Your code is saved while you write, and so is every run with the code as it was then,
             its time and its results. The company's team reads all of that when the exercise is
-            over; you can read your code there as well. If there are tests that you cannot see, you
-            are told so. The code runs in a separate program on this site's side that has no
-            network. No result decides about your application.
+            over, but not when you ran it or how long you took; you can read your code there as
+            well. If there are tests that you cannot see, you are told so. The code runs in a
+            separate program on this site's side that has no network. No result decides about your
+            application.
           </li>
           <li>
             If this site is set up for it, you can speak an answer in an interview instead of typing

@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Card } from '~/components/ui'
+import { minutesText } from '~/components/adjustments'
 import { drafts, useSecondsLeft } from '~/components/interview_question'
 import QuestionText from '~/components/question_text'
 import { PostFailed, postJson } from '~/lib/post_json'
@@ -9,6 +10,8 @@ import { clockText } from '@domain/interview'
 export type RunningAttempt = {
   id: number
   secondsLeft: number
+  onBreak: boolean
+  breakSecondsLeft: number
   questions: Array<{ prompt: string; options: string[]; several: boolean; chosen: number[] }>
 }
 
@@ -48,6 +51,8 @@ export default function RunningSkillTest({ attempt }: { attempt: RunningAttempt 
   const [offline, setOffline] = useState(false)
   const [handingIn, setHandingIn] = useState(false)
   const wantsToFinish = useRef(false)
+  const wantsBreak = useRef(false)
+  const [pausing, setPausing] = useState(false)
   const sending = useRef(false)
   const retry = useRef<number | undefined>(undefined)
   const gone = useRef(false)
@@ -58,7 +63,10 @@ export default function RunningSkillTest({ attempt }: { attempt: RunningAttempt 
     if (sending.current || gone.current) return
     const batch = { ...unsent.current }
     const finish = wantsToFinish.current
-    if (!finish && !Object.keys(batch).length) return
+    if (!finish && !Object.keys(batch).length) {
+      if (wantsBreak.current) startBreak()
+      return
+    }
     sending.current = true
     window.clearTimeout(retry.current)
     try {
@@ -118,6 +126,18 @@ export default function RunningSkillTest({ attempt }: { attempt: RunningAttempt 
     void flush()
   }
 
+  /** Once every tick has arrived: none is taken during a break. */
+  function startBreak() {
+    wantsBreak.current = false
+    router.post(`/skill-tests/attempts/${id}/break`, {}, { onFinish: () => setPausing(false) })
+  }
+
+  function takeBreak() {
+    wantsBreak.current = true
+    setPausing(true)
+    void flush()
+  }
+
   useEffect(() => {
     gone.current = false
     void flush()
@@ -167,7 +187,7 @@ export default function RunningSkillTest({ attempt }: { attempt: RunningAttempt 
       ) : null}
       {questions.map((question, index) => (
         <Card key={index}>
-          <fieldset disabled={handingIn}>
+          <fieldset disabled={handingIn || pausing}>
             <legend className="mb-3 w-full text-slate-900">
               <span className="block text-sm text-slate-600">
                 Question {index + 1}
@@ -206,7 +226,24 @@ export default function RunningSkillTest({ attempt }: { attempt: RunningAttempt 
           </fieldset>
         </Card>
       ))}
-      <Button disabled={handingIn}>{handingIn ? 'Handing in…' : 'Hand in'}</Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button disabled={handingIn || pausing}>{handingIn ? 'Handing in…' : 'Hand in'}</Button>
+        {attempt.breakSecondsLeft > 0 ? (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={handingIn || pausing}
+              onClick={takeBreak}
+            >
+              Take a break
+            </Button>
+            <span className="text-sm text-slate-600">
+              {minutesText(attempt.breakSecondsLeft)} of breaks left
+            </span>
+          </>
+        ) : null}
+      </div>
     </form>
   )
 }
