@@ -1,6 +1,7 @@
 import { Link, router, useForm } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import { MeaningChoice, type MeaningChoiceData } from '~/components/meaning'
 import TalentProfile from '~/components/talent_profile'
 import { Alert, Button, Card, Field, Select, TextInput } from '~/components/ui'
 import { COUNTRY_CODES, countryName } from '@domain/countries'
@@ -12,6 +13,7 @@ type Props = {
   settings: { country: string; showEmployers: boolean; showInterviews: boolean }
   preview: PublicCandidate
   companies: CompanyVisibility[]
+  meaning: MeaningChoiceData
 }
 
 const countries = COUNTRY_CODES.map((code) => ({ code, name: countryName(code) })).sort((a, b) =>
@@ -288,6 +290,7 @@ export default function Visibility(props: Props) {
       </Card>
 
       <Companies companies={props.companies} />
+      <MeaningChoice choice={props.meaning} />
     </AppLayout>
   )
 }

@@ -21,6 +21,7 @@ const KINDS: Record<string, string> = {
   cv_import: 'Reading CVs',
   scoring: 'Scoring interviews',
   scoring_own: "Scoring with a company's own model",
+  vectors: 'Vectors for matching by meaning',
 }
 
 const words = (name: string) => name.replaceAll('_', ' ')
