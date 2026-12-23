@@ -38,7 +38,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * coding exercises, answers on video, talks, work preferences, CV and what a
  * company told them with a rejection are removed. Profile, skills, experience, education, preferences, saved jobs and
  * alerts go with the account, and so do their general interviews and where those
- * were shown, the skill tests they took, the tags that only their skills used,
+ * were shown, the skill tests they took, the links that showed their profile, the
+ * tags that only their skills used,
  * the entry in the talent pool, every contact request with the details a company
  * got through one, their places in projects, and the identity checks, which the
  * provider is asked to delete as well. Emails and other work still waiting for

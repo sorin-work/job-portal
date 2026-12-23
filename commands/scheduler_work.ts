@@ -121,6 +121,9 @@ export default class SchedulerWork extends BaseCommand {
       if (summaries) this.logger.info(`${summaries} daily summaries queued`)
       const { deleteOldItems } = await import('#services/notification_service')
       await deleteOldItems()
+      const { tidyShares } = await import('#services/profile_sharing')
+      const shares = await tidyShares()
+      if (shares) this.logger.info(`${shares} old links to shared profiles deleted`)
       const { isStuck } = await import('#services/background/queue')
       if (await isStuck()) {
         this.logger.error('no worker sends emails: start `node ace background:work`')
