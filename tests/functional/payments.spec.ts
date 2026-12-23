@@ -611,6 +611,17 @@ test.group('Payouts', (group) => {
     assert.isNull(await PayoutAccount.findBy('user_id', contractor.id))
     assert.isEmpty(await ledgerProblems())
   })
+
+  test('a refund after the payout does not keep the account of the contractor', async ({
+    assert,
+  }) => {
+    const { invoice, url, contractor } = await paidOut()
+    await press(mock, url, 'refund')
+    assert.isNotNull(await its(freshInvoice(invoice), 'heldAt'))
+    await deleteAccount(contractor)
+    assert.isNull(await its(freshInvoice(invoice), 'contractorId'))
+    assert.isEmpty(await ledgerProblems())
+  })
 })
 
 test.group('Payout accounts', (group) => {

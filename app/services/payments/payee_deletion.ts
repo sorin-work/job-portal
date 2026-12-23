@@ -22,14 +22,17 @@ export async function moneyOnItsWay(userId: number, trx: TransactionClientContra
     .forUpdate()
     .preload('payments')
     .preload('payouts')
-  return invoices.some(
-    (invoice) =>
-      // Pretended money is nobody's, once the site takes real payments.
-      invoice.test === (paymentProvider()?.test ?? false) &&
-      (invoice.heldAt !== null ||
-        invoice.payments.some(({ status }) => UNDER_WAY.includes(status)) ||
-        invoice.payouts.some(({ status }) =>
-          ['waiting', 'sending', 'failed', 'review'].includes(status)
-        ))
-  )
+  const pretending = paymentProvider()?.test ?? false
+  return invoices.some(({ test, heldAt, payments, payouts }) => {
+    // Pretended money is nobody's, once the site takes real payments.
+    if (test && !pretending) return false
+    // With a transfer made, a refund or a dispute is between the site and the
+    // company, and may stay open for good. Nobody has to keep an account for it.
+    const sent = payouts.some(({ status }) => status === 'sent' || status === 'review')
+    return (
+      (heldAt !== null && !sent) ||
+      payments.some(({ status }) => UNDER_WAY.includes(status)) ||
+      payouts.some(({ status }) => ['waiting', 'sending', 'failed'].includes(status))
+    )
+  })
 }
