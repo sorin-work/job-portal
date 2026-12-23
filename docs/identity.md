@@ -40,6 +40,8 @@ Who sees what:
 - An application keeps the name it was sent with. If that is not the
   profile's name any more, the badge says that the names differ, whatever
   the comparison with today's profile said.
+- A candidate can put the month on a [page to share](shared-profile.md). It is
+  there only while the names are the same; "names differ" never is.
 
 Limits worth knowing: the badge says that the holder of the account had a
 document in this name and a face that fits it, on that day. It does not
