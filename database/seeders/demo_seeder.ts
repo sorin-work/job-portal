@@ -43,6 +43,7 @@ import { seedGeneralInterviews } from '#database/demo/general_interviews'
 import { seedSkillTests } from '#database/demo/skill_test_data'
 import { seedDemoReferrals } from '#database/demo/demo_referrals'
 import { seedDemoProject } from '#database/demo/demo_projects'
+import { seedDemoProjectStart } from '#database/demo/demo_project_start'
 import { seedPublicApi } from '#database/demo/public_api'
 import { seedDemoSources } from '#database/demo/demo_sources'
 import { seedDemoVideoAnswers } from '#database/demo/demo_video_answers'
@@ -317,6 +318,7 @@ export default class DemoSeeder extends BaseSeeder {
       await seedDemoHiring(demo, trx)
       await seedDemoSources(demo, trx)
       await seedDemoProject(backend, demo, trx)
+      await seedDemoProjectStart(demo, trx)
       await seedPublicApi(trx)
       await seedDemoOffer(jobsByTitle.get('Data Engineer')!, demo, trx)
       await seedDemoTalks(backend, demo, trx)
