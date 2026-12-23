@@ -130,7 +130,7 @@ test.group('Suggestions from GitHub', (group) => {
     assert.equal(paths.at(-1), `DELETE /applications/${CLIENT.id}/grant`)
     assert.notInclude(paths.join(), 'linux')
     assert.notInclude(paths.join(), '/empty/')
-    for (const { headers, path } of github.state.calls.filter(({ path }) => /repos/.test(path))) {
+    for (const { headers, path } of github.state.calls.filter((call) => /repos/.test(call.path))) {
       assert.equal(headers['x-github-api-version'], '2026-03-10', path)
       assert.match(headers.authorization!, /^Bearer gho_/)
     }

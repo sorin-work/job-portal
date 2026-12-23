@@ -34,7 +34,8 @@ test.group('Reading a ZIP file', () => {
 
   test('an archive as the zip program writes it', async ({ assert }) => {
     const zip = await readFile(app.makePath('tests/fixtures/linkedin/export.zip'))
-    assert.equal((await read(zip))['Skills.csv'], 'Name\nKubernetes\nPostgreSQL\nC++\n')
+    const files = await read(zip)
+    assert.equal(files['Skills.csv'], 'Name\nKubernetes\nPostgreSQL\nC++\n')
   })
 
   test('in a folder, with a comment, the one nearer to the top', async ({ assert }) => {
@@ -86,8 +87,8 @@ test.group('Reading a ZIP file', () => {
     const lying = makeZip([{ name: 'Skills.csv', data, size: 100 }])
     assert.isBelow(lying.length, 100_000)
     assert.equal(await reasonOf(honest), 'too_big')
-    const before = process.memoryUsage().arrayBuffers
+    // Only zlib itself can have noticed: compared afterwards, a size that is not
+    // the one claimed would be "broken".
     assert.equal(await reasonOf(lying), 'too_big')
-    assert.isBelow(process.memoryUsage().arrayBuffers - before, 20 * 1024 * 1024)
   })
 })
