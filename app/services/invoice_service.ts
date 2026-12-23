@@ -170,51 +170,65 @@ export async function issueInvoice(
     if (sheets.length !== ids.size || !sheets.every(({ id }) => ids.has(id))) {
       throw new WorkRefused(CHANGED)
     }
-    const draft = withFee(linesFor(sheets.map(weekOf)), platformFee())
-    if (draft.subtotal <= 0) {
-      throw new WorkRefused(
-        'The corrections take off as much as the weeks are worth. They go on the invoice for the next approved week.'
-      )
-    }
-
-    const { contractor, company } = engagement
-    const invoice = await insert(
-      {
-        companyId: company.id,
-        engagementId: engagement.id,
-        contractorId: contractor.id,
-        issuedById: actor.id,
-        companyName: company.name,
-        companyDetails: await billingDetails({ companyId: company.id }, trx),
-        contractorName: contractor.fullName,
-        contractorDetails: await billingDetails({ userId: contractor.id }, trx),
-        title: engagement.title,
-        currency: engagement.currency,
-        subtotal: draft.subtotal,
-        fee: draft.fee,
-        total: draft.total,
-        feeBasisPoints: platformFee(),
-        test: testNow(),
-        status: 'open',
-      },
-      draft.lines,
-      trx
-    )
-    // The key of this table refuses a week that is on another invoice.
-    await trx
-      .table('invoiced_weeks')
-      .multiInsert(
-        sheets.map(({ id }) => ({ timesheet_id: id, test: invoice.test, invoice_id: invoice.id }))
-      )
-    await post(trx, {
-      kind: 'issue',
-      of: invoice.id,
-      invoice,
-      postings: issued(invoice.shares),
-    })
+    const invoice = await writeInvoice(engagement, sheets, actor, trx)
     await tellAbout(invoice, 'issued', trx)
     return invoice
   })
+}
+
+/**
+ * Writes an invoice for these weeks. The engagement has to be locked, and to
+ * come with its company and contractor.
+ */
+export async function writeInvoice(
+  engagement: Engagement,
+  sheets: Timesheet[],
+  actor: User,
+  trx: TransactionClientContract
+) {
+  const draft = withFee(linesFor(sheets.map(weekOf)), platformFee())
+  if (draft.subtotal <= 0) {
+    throw new WorkRefused(
+      'The corrections take off as much as the weeks are worth. They go on the invoice for the next approved week.'
+    )
+  }
+
+  const { contractor, company } = engagement
+  const invoice = await insert(
+    {
+      companyId: company.id,
+      engagementId: engagement.id,
+      contractorId: contractor.id,
+      issuedById: actor.id,
+      companyName: company.name,
+      companyDetails: await billingDetails({ companyId: company.id }, trx),
+      contractorName: contractor.fullName,
+      contractorDetails: await billingDetails({ userId: contractor.id }, trx),
+      title: engagement.title,
+      currency: engagement.currency,
+      subtotal: draft.subtotal,
+      fee: draft.fee,
+      total: draft.total,
+      feeBasisPoints: platformFee(),
+      test: testNow(),
+      status: 'open',
+    },
+    draft.lines,
+    trx
+  )
+  // The key of this table refuses a week that is on another invoice.
+  await trx
+    .table('invoiced_weeks')
+    .multiInsert(
+      sheets.map(({ id }) => ({ timesheet_id: id, test: invoice.test, invoice_id: invoice.id }))
+    )
+  await post(trx, {
+    kind: 'issue',
+    of: invoice.id,
+    invoice,
+    postings: issued(invoice.shares),
+  })
+  return invoice
 }
 
 /**
