@@ -85,8 +85,13 @@ export async function createLink(user: User, job: Job) {
   })
 }
 
-function findLink(code: string, jobId: number, trx?: TransactionClientContract) {
-  return ReferralLink.query({ client: trx }).where({ code, job_id: jobId }).preload('user').first()
+async function findLink(code: string, jobId: number, trx?: TransactionClientContract) {
+  const link = await ReferralLink.query({ client: trx })
+    .where({ code, job_id: jobId })
+    .preload('user')
+    .first()
+  // The account can go between the two queries.
+  return link?.user ? link : null
 }
 
 /**
@@ -177,14 +182,18 @@ export async function creditReferral(
 
   // Two adverts of one company at the same moment: the second is known.
   await trx.rawQuery('SELECT id FROM users WHERE id = ? FOR NO KEY UPDATE', [applicant.id])
+  // The owner's account cannot be deleted from here on. If that is under way,
+  // this waits for it and finds nobody.
+  const owner = await trx.rawQuery(
+    `SELECT users.id FROM users JOIN referral_links ON referral_links.user_id = users.id
+     WHERE referral_links.code = ? AND referral_links.job_id = ? FOR KEY SHARE OF users`,
+    [code, job.id]
+  )
+  if (!owner.rows.length) return
   const link = await findLink(code, job.id, trx)
   const offer = await ReferralOffer.query({ client: trx }).where('job_id', job.id).first()
   if (!link || !offer) return
   if (await referralProblem(link, applicant, job, application.id, trx)) return
-
-  // Waits for a deletion of that account that is under way.
-  const owner = await trx.rawQuery('SELECT id FROM users WHERE id = ? FOR KEY SHARE', [link.userId])
-  if (!owner.rows.length) return
 
   await Referral.create(
     {

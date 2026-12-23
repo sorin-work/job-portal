@@ -281,11 +281,11 @@ export default function Privacy() {
           One session cookie keeps you signed in and one cookie protects forms against cross-site
           requests. If you open a referral link, a third one remembers which link and when, for 30
           days at most, so that whoever sent it gets credit if you apply. It says nothing about you,
-          is read by this site only, and goes when you send the form or press "Forget the link" on the
-          advert. There are no advertising cookies and none that follow you around. While you write
-          an answer in an interview or tick answers in a skill test, what is not sent yet is kept in
-          your browser until it is sent. The same goes for the code of a coding exercise, until the
-          exercise is over and you have seen its page.
+          is read by this site only, and goes when you send the form or press "Forget the link" on
+          the advert. There are no advertising cookies and none that follow you around. While you
+          write an answer in an interview or tick answers in a skill test, what is not sent yet is
+          kept in your browser until it is sent. The same goes for the code of a coding exercise,
+          until the exercise is over and you have seen its page.
         </p>
       </article>
     </AppLayout>
