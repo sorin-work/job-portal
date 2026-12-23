@@ -66,6 +66,11 @@ export default function CompanyPage(props: Props) {
               AI usage
             </a>
           ) : null}
+          {may('reports.view') ? (
+            <a href="/employer/ai" className="hover:underline">
+              What AI does here
+            </a>
+          ) : null}
           {may('integrations.manage') ? (
             <a href="/employer/api" className="hover:underline">
               API and webhooks

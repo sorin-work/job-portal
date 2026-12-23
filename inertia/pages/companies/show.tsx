@@ -2,6 +2,7 @@ import AppLayout from '~/layouts/app_layout'
 import JobCard, { type JobCardData } from '~/components/job_card'
 import { HouseMark } from '~/components/house'
 import { Card } from '~/components/ui'
+import { CompanyAiLink } from '~/components/what_ai_does'
 
 type Props = {
   company: {
@@ -49,6 +50,7 @@ export default function CompanyShow({ company, jobs }: Props) {
           ))}
         </div>
       )}
+      <CompanyAiLink slug={company.slug} />
     </AppLayout>
   )
 }
