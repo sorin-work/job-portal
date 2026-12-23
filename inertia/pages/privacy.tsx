@@ -201,22 +201,33 @@ export default function Privacy() {
             and whether the names are the same; they are never told about a check that failed.
           </li>
           <li>
+            If a company hires you as a contractor and starts an engagement here, it enters your
+            rate, a weekly limit and the dates. You enter the time you worked per day and, if you
+            like, a note. That is all there is: nothing measures your time, takes screenshots or
+            watches what you do. The company's team sees a week once you submit it, and not your
+            drafts or your time zone. Approved weeks are locked. If you delete your account, weeks
+            that are not approved are deleted, and so are all your notes and reasons. The approved
+            ones stay with the company, because its accounts are made of them: the days, hours,
+            rates and sums with the title and the dates of the engagement, without your name and
+            contact details. The company may still know from its own papers whose they were.
+          </li>
+          <li>
             Deleting your account removes your profile, skill tests, work preferences, CV files,
             saved jobs, alerts, general interviews and contact requests, with what you shared
             through them, and removes your details, the copy of your profile, CV, cover letter,
             answers, interviews with their recordings and scores, coding exercises with every run,
             answers on video, and preferences from every application. The company keeps only that an
-            anonymous application existed and how far it went. If you had your identity checked, we
-            also ask the provider to delete what it collected, and keep the number of that check
-            until the provider confirms.
+            anonymous application existed and how far it went, and the hours it approved. If you had
+            your identity checked, we also ask the provider to delete what it collected, and keep
+            the number of that check until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>
         <ul className="list-disc space-y-1 pl-6">
           <li>
-            What your team does in the company (adverts, moves of applicants, invitations) is
-            recorded in the activity log, with the email of who did it. So is every profile opened
-            in the talent pool, with a random code instead of a name.
+            What your team does in the company (adverts, moves of applicants, invitations, rates and
+            approvals of contractors) is recorded in the activity log, with the email of who did it.
+            So is every profile opened in the talent pool, with a random code instead of a name.
           </li>
           <li>
             CV links work for ten minutes and only for members of the company; for our own adverts

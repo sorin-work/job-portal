@@ -13,6 +13,7 @@ import ScorecardCard, { type Scorecard } from '~/components/scorecard'
 import GeneralInterviews, { type TeamGeneralInterview } from '~/components/general_interviews_team'
 import VideoAnswers, { type VideoAnswersProps } from '~/components/video_answers'
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
+import { EngagementNote, type EngagementNoteData } from '~/components/work'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
@@ -146,6 +147,7 @@ type Props = {
   exercise: ExerciseState
   generalInterviews: TeamGeneralInterview[]
   videoAnswers: VideoAnswersProps
+  work: EngagementNoteData
 }
 
 export default function ApplicantShow(props: Props) {
@@ -289,6 +291,7 @@ export default function ApplicantShow(props: Props) {
               <ApplicantMatch match={application.match} />
             </Card>
           )}
+          <EngagementNote side="company" applicationId={application.id} work={props.work} />
           <InvitationNote invitation={invitation} />
           <InterviewCard
             applicationId={application.id}
