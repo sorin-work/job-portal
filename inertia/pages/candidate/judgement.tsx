@@ -44,9 +44,13 @@ function Topic({ topic, place }: { topic: JudgedTopic; place: number }) {
         {topic.words}
       </p>
       <p className="mt-1 text-sm text-slate-600">
-        {topic.person ? PERSON[topic.person] : 'Suggested by an AI model. No person changed it.'}
+        {topic.person
+          ? PERSON[topic.person]
+          : (topic.note ?? 'Suggested by an AI model. No person changed it.')}
       </p>
-      {topic.note ? <p className="mt-1 text-sm text-slate-600">{topic.note}</p> : null}
+      {topic.person && topic.note ? (
+        <p className="mt-1 text-sm text-slate-600">{topic.note}</p>
+      ) : null}
       {topic.quotes.length ? (
         <>
           <p className="mt-3 text-xs text-slate-500">
