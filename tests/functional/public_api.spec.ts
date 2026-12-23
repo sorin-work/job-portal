@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { Assert } from '@japa/assert'
-import type { ApiClient } from '@japa/api-client'
+import type { ApiClient, ApiResponse } from '@japa/api-client'
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import router from '@adonisjs/core/services/router'
@@ -82,6 +82,11 @@ const preferences: Required<SharedPreferences> = {
   remotePolicies: ['remote'],
   timeZone: 'Europe/Lisbon',
   workPermits: [{ country: 'EU', needed: false }],
+}
+
+async function assertStatus(request: PromiseLike<ApiResponse>, status: number) {
+  const response = await request
+  response.assertStatus(status)
 }
 
 async function storedCv() {
@@ -413,7 +418,10 @@ test.group('Public API: reading', (group) => {
   }) => {
     const { job, token } = await setup()
     const ids: number[] = []
-    for (let i = 0; i < 5; i++) ids.unshift((await createApplication(job)).id)
+    for (let i = 0; i < 5; i++) {
+      const { id } = await createApplication(job)
+      ids.unshift(id)
+    }
 
     const first = await get(client, 'applications?limit=2', token)
     const seen = first.body().data.map((row: any) => row.id)
@@ -585,7 +593,8 @@ test.group('Public API: CVs', (group) => {
   test('a link is for one file, and ends with its token', async ({ client }) => {
     const { job, token, row } = await setup()
     const application = await fullApplication(job)
-    const other = await fullApplication(await createJob((await createCompany()).company))
+    const { company: stranger } = await createCompany()
+    const other = await fullApplication(await createJob(stranger))
     const { path } = await linkOf(client, application.id, token)
     for (const changed of [
       path.replace(`/${application.id}?`, `/${other.id}?`),
@@ -605,9 +614,9 @@ test.group('Public API: CVs', (group) => {
     const { job, token } = await setup()
     const application = await fullApplication(job)
     await application.merge({ cvPath: `cvs/${randomUUID()}.pdf` }).save()
-    ;(await get(client, `applications/${application.id}/cv`, token)).assertStatus(404)
+    await assertStatus(get(client, `applications/${application.id}/cv`, token), 404)
     await application.merge({ cvPath: null }).save()
-    ;(await get(client, `applications/${application.id}/cv`, token)).assertStatus(404)
+    await assertStatus(get(client, `applications/${application.id}/cv`, token), 404)
     const one = await get(client, `applications/${application.id}`, token)
     one.assertBodyContains({ data: { cv: null } })
   })
@@ -642,7 +651,7 @@ test.group('Public API: who gets in', (group) => {
   test('scopes', async ({ client, assert }) => {
     const { job, token } = await setup(['jobs:read'])
     const application = await fullApplication(job)
-    ;(await get(client, 'jobs', token)).assertStatus(200)
+    await assertStatus(get(client, 'jobs', token), 200)
     for (const path of ['applications', `applications/${application.id}`]) {
       const response = await get(client, path, token)
       response.assertStatus(403)
@@ -650,8 +659,8 @@ test.group('Public API: who gets in', (group) => {
       assertDescribed(assert, '/applications', response)
     }
     const { token: reader } = await setup(['applications:read'])
-    ;(await get(client, `applications/${application.id}/cv`, reader)).assertStatus(403)
-    ;(await get(client, 'jobs', reader)).assertStatus(403)
+    await assertStatus(get(client, `applications/${application.id}/cv`, reader), 403)
+    await assertStatus(get(client, 'jobs', reader), 403)
   })
 
   test('a token in the address is refused, also a good one', async ({ client, assert }) => {
@@ -671,7 +680,7 @@ test.group('Public API: who gets in', (group) => {
     suspended.assertStatus(403)
     assert.equal(errorCode(suspended), 'company_suspended')
     await company.merge({ suspendedAt: null }).save()
-    ;(await get(client, 'jobs', token)).assertStatus(200)
+    await assertStatus(get(client, 'jobs', token), 200)
 
     await row.merge({ revokedAt: DateTime.now() }).save()
     assert.equal(errorCode(await get(client, 'jobs', token)), 'token_revoked')
@@ -684,19 +693,19 @@ test.group('Public API: who gets in', (group) => {
     const { company, token } = await setup()
     const second = await addMember(company, 'owner')
     const { token: theirs } = await tokenFor(company, second)
-    ;(await get(client, 'jobs', theirs)).assertStatus(200)
+    await assertStatus(get(client, 'jobs', theirs), 200)
 
     const seat = await CompanyMember.findByOrFail('userId', second.id)
     await seat.merge({ role: 'member' }).save()
     assert.equal(errorCode(await get(client, 'jobs', theirs)), 'token_maker_left')
     await seat.merge({ role: 'owner' }).save()
-    ;(await get(client, 'jobs', theirs)).assertStatus(200)
+    await assertStatus(get(client, 'jobs', theirs), 200)
     await seat.delete()
     assert.equal(errorCode(await get(client, 'jobs', theirs)), 'token_maker_left')
     await deleteAccount(second)
     assert.equal(errorCode(await get(client, 'jobs', theirs)), 'token_maker_left')
     // The one of the owner who stayed goes on.
-    ;(await get(client, 'jobs', token)).assertStatus(200)
+    await assertStatus(get(client, 'jobs', token), 200)
   })
 
   test('for our own company, whose owners are the admins', async ({ client, assert }) => {
@@ -726,7 +735,7 @@ test.group('Public API: who gets in', (group) => {
     over.assertHeader('x-ratelimit-remaining', '0')
     assertDescribed(assert, '/jobs', over)
     const { token: other } = await tokenFor(company, owner)
-    ;(await get(client, 'jobs', other)).assertStatus(200)
+    await assertStatus(get(client, 'jobs', other), 200)
   }).timeout(20_000)
 
   test('no session gets in, no cookie comes out, and a token opens no page', async ({
@@ -797,7 +806,7 @@ test.group('Public API: the page of the owners', (group) => {
     response.assertHeader('cache-control', 'no-store')
     const { token } = response.body()
     assert.match(token, /^jobportal_[A-Za-z0-9]{52}$/)
-    ;(await get(client, 'jobs', token)).assertStatus(200)
+    await assertStatus(get(client, 'jobs', token), 200)
 
     const row = await db.from('api_tokens').where('company_id', company.id).firstOrFail()
     assert.notInclude(JSON.stringify(row), token.slice(22))
@@ -822,22 +831,22 @@ test.group('Public API: the page of the owners', (group) => {
 
     const make = (user: User) =>
       client.post('/employer/api/tokens').loginAs(user).withCsrfToken().accept('json').json(data)
-    ;(await make(member)).assertStatus(403)
-    ;(await client.get('/employer/api').loginAs(member)).assertStatus(403)
+    await assertStatus(make(member), 403)
+    await assertStatus(client.get('/employer/api').loginAs(member), 403)
     const unverified = await createUser({ role: 'employer', verified: false })
     await CompanyMember.create({ companyId: company.id, userId: unverified.id, role: 'owner' })
-    ;(await make(unverified)).assertStatus(403)
+    await assertStatus(make(unverified), 403)
 
     const revoke = (user: User) =>
       client.delete(`/employer/api/tokens/${row.id}`).loginAs(user).withCsrfToken().redirects(0)
-    ;(await revoke(member)).assertStatus(403)
-    ;(await revoke(stranger)).assertStatus(404)
-    ;(await get(client, 'jobs', token)).assertStatus(200)
+    await assertStatus(revoke(member), 403)
+    await assertStatus(revoke(stranger), 404)
+    await assertStatus(get(client, 'jobs', token), 200)
 
     await company.merge({ suspendedAt: DateTime.now() }).save()
-    ;(await make(owner)).assertStatus(403)
-    ;(await revoke(owner)).assertStatus(302)
-    ;(await revoke(owner)).assertStatus(302)
+    await assertStatus(make(owner), 403)
+    await assertStatus(revoke(owner), 302)
+    await assertStatus(revoke(owner), 302)
     assert.equal(errorCode(await get(client, 'jobs', token)), 'token_revoked')
     const logged = await AuditLog.query().where('action', 'company.api_token_revoke')
     assert.lengthOf(logged, 1)

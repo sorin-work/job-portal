@@ -4,6 +4,7 @@ import https from 'node:https'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { ApiResponse } from '@japa/api-client'
 import { getActiveTestOrFail, test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import app from '@adonisjs/core/services/app'
@@ -85,8 +86,23 @@ const deliveries = (webhook?: Webhook) => {
 const inMinutes = (minutes: number) => DateTime.now().plus({ minutes, seconds: 5 })
 /** A little ahead, because the clock of a virtual machine can go back by a moment. */
 const drain = (at?: DateTime) => drainJobs(at ?? DateTime.now().plus({ seconds: 5 }))
-const webhookResults = async (at?: DateTime) =>
-  (await drain(at)).filter(({ kind }) => kind === 'webhook')
+async function webhookResults(at?: DateTime) {
+  const results = await drain(at)
+  return results
+    .filter(({ kind }) => kind === 'webhook')
+    .map(({ state, result }) => result ?? state)
+}
+
+/** Some columns of the log, a list per row. */
+async function logged(webhook: Webhook | undefined, ...columns: Array<keyof WebhookDelivery>) {
+  const rows = await deliveries(webhook)
+  return rows.map((row) => columns.map((column) => row[column]))
+}
+
+async function assertStatus(request: PromiseLike<ApiResponse>, status: number) {
+  const response = await request
+  response.assertStatus(status)
+}
 
 let mails: ReturnType<typeof mail.fake>['mails']
 const begin = async () => {
@@ -142,8 +158,8 @@ test.group('Webhooks: what is told', (group) => {
     )
     // Numbers, and nothing about who it is or how it went.
     const said = JSON.stringify([sent, await deliveries(webhook), await db.from('background_jobs')])
-    for (const private_ of ['Quinn', 'quinn@', 'reviewing', 'SECRET ANSWER']) {
-      assert.notInclude(said, private_)
+    for (const told of ['Quinn', 'quinn@', 'reviewing', 'SECRET ANSWER']) {
+      assert.notInclude(said, told)
     }
     for (const { body } of sent) {
       assert.sameMembers(Object.keys(body), ['id', 'type', 'created_at', 'data'])
@@ -178,28 +194,22 @@ test.group('Webhooks: what is told', (group) => {
     const application = await createApplication(job, candidate)
     await deleteAccount(candidate)
 
-    assert.deepEqual(
-      (await deliveries()).map((row) => [row.webhookId, row.eventType, row.state, row.error]),
-      [
-        [webhook.id, ERASED, 'waiting', null],
-        [off.id, ERASED, 'failed', 'off'],
-      ]
-    )
+    assert.deepEqual(await logged(undefined, 'webhookId', 'eventType', 'state', 'error'), [
+      [webhook.id, ERASED, 'waiting', null],
+      [off.id, ERASED, 'failed', 'off'],
+    ])
     await drain()
     assert.lengthOf(sent, 1)
     assert.deepEqual(sent[0].body.data, { application_id: application.id, job_id: job.id })
     // Waits for as long as it takes, unlike the rest of the log.
     await db.from('webhook_deliveries').update({ created_at: '2026-01-01T00:00:00Z' })
     await tidyWebhooks()
-    assert.deepEqual(
-      (await deliveries()).map((row) => row.webhookId),
-      [off.id]
-    )
+    assert.deepEqual(await logged(undefined, 'webhookId'), [[off.id]])
     await switchOn(off)
     await drain()
     assert.lengthOf(sent, 2)
     assert.equal(sent[1].body.id, sent[0].body.id)
-    assert.equal((await deliveries(off))[0].state, 'delivered')
+    assert.deepEqual(await logged(off, 'state'), [['delivered']])
   })
 
   test('a change that does not happen is not told', async ({ assert }) => {
@@ -230,7 +240,7 @@ test.group('Webhooks: what is told', (group) => {
     await tell()
     await drain()
     assert.lengthOf(await deliveries(webhook), 1)
-    assert.equal((await deliveries(webhook))[0].error, 'suspended')
+    assert.deepEqual(await logged(webhook, 'error'), [['suspended']])
     await company.merge({ suspendedAt: null }).save()
     await CompanyMember.query().where('company_id', company.id).delete()
     await tell()
@@ -310,7 +320,7 @@ test.group('Webhooks: signing', (group) => {
     await sendTest(webhook)
     await drain()
     assert.lengthOf(sent, 0)
-    assert.equal((await deliveries(webhook))[0].error, 'secret')
+    assert.deepEqual(await logged(webhook, 'error'), [['secret']])
   })
 })
 
@@ -328,10 +338,7 @@ test.group('Webhooks: sending', (group) => {
     const { job, webhook } = await setup()
     const sent = receiver(500, 302, 204)
     await tell(job)
-    assert.deepEqual(
-      (await webhookResults()).map(({ state }) => state),
-      ['retry']
-    )
+    assert.deepEqual(await webhookResults(), ['retry'])
     let [row] = await deliveries(webhook)
     assert.deepInclude(row.$attributes, {
       state: 'waiting',
@@ -364,7 +371,7 @@ test.group('Webhooks: sending', (group) => {
     await tell(job)
     for (const minutes of [0, ...WEBHOOK_RETRIES]) await webhookResults(inMinutes(minutes))
     assert.lengthOf(sent, WEBHOOK_RETRIES.length + 1)
-    assert.equal((await deliveries(webhook))[0].state, 'failed')
+    assert.deepEqual(await logged(webhook, 'state'), [['failed']])
     assert.lengthOf(await db.from('background_jobs').where('status', 'failed'), 0)
   })
 
@@ -387,13 +394,10 @@ test.group('Webhooks: sending', (group) => {
     await tell(job)
     await webhookResults()
     assert.lengthOf(sent, 1)
-    assert.deepEqual(
-      (await deliveries(webhook)).map((row) => [row.error, row.attempts]),
-      [
-        ['timeout', 1],
-        ['held', 0],
-      ]
-    )
+    assert.deepEqual(await logged(webhook, 'error', 'attempts'), [
+      ['timeout', 1],
+      ['held', 0],
+    ])
     await db.from('webhooks').update({ held_until: new Date() })
     await webhookResults(inMinutes(1))
     assert.lengthOf(sent, 3)
@@ -423,10 +427,7 @@ test.group('Webhooks: sending', (group) => {
 
     await webhook.refresh()
     assert.equal(webhook.offReason, 'failing')
-    assert.deepEqual(
-      (await deliveries(webhook)).map((row) => row.state),
-      ['failed', 'failed']
-    )
+    assert.deepEqual(await logged(webhook, 'state'), [['failed'], ['failed']])
     mails.assertQueuedCount(WebhookOffNotification, 1)
     mails.assertQueued(WebhookOffNotification, ({ message }) => message.hasTo(owner.email))
     const message = new WebhookOffNotification([owner.email, second.email], webhook)
@@ -448,7 +449,7 @@ test.group('Webhooks: sending', (group) => {
     receiver(500)
     await sendTest(webhook)
     await webhookResults()
-    assert.equal((await deliveries(webhook))[0].state, 'failed')
+    assert.deepEqual(await logged(webhook, 'state'), [['failed']])
     await webhook.refresh()
     assert.isNull(webhook.failingSince)
   })
@@ -483,9 +484,9 @@ test.group('Webhooks: sending', (group) => {
     await createApplication(job, candidate)
     await deleteAccount(candidate)
     for (const minutes of [0, ...WEBHOOK_RETRIES]) await webhookResults(inMinutes(minutes))
-    assert.equal((await deliveries(webhook))[0].state, 'failed')
+    assert.deepEqual(await logged(webhook, 'state'), [['failed']])
     await tidyWebhooks()
-    assert.equal((await deliveries(webhook))[0].state, 'failed')
+    assert.deepEqual(await logged(webhook, 'state'), [['failed']])
     await db
       .from('webhook_deliveries')
       .update({ last_attempt_at: DateTime.now().minus({ days: 1, minutes: 1 }).toJSDate() })
@@ -510,18 +511,12 @@ test.group('Webhooks: sending', (group) => {
       .where('id', old.id)
       .update({ created_at: DateTime.now().minus({ days: 31 }).toJSDate() })
     await tidyWebhooks()
-    assert.deepEqual(
-      (await deliveries(webhook)).map((row) => [row.id, row.state, row.error]),
-      [
-        [lost.id, 'failed', 'lost'],
-        [fine.id, 'waiting', null],
-      ]
-    )
+    assert.deepEqual(await logged(webhook, 'id', 'state', 'error'), [
+      [lost.id, 'failed', 'lost'],
+      [fine.id, 'waiting', null],
+    ])
     // The job of the deleted one finds nothing and is done.
-    assert.deepEqual(
-      (await webhookResults()).map(({ result }) => result),
-      ['gone', 'sent']
-    )
+    assert.deepEqual(await webhookResults(), ['gone', 'sent'])
   })
 
   test('the request really goes through the guard', async ({ assert }) => {
@@ -692,9 +687,9 @@ test.group('Webhooks: the pages', (group) => {
       assert.include([200, 302, 303], response.status())
     }
     assert.isNull(await Webhook.find(webhook.id))
-    const logged = await AuditLog.query().where('company_id', company.id).orderBy('id')
+    const log = await AuditLog.query().where('company_id', company.id).orderBy('id')
     assert.deepEqual(
-      logged.map(({ action }) => action),
+      log.map(({ action }) => action),
       [
         'company.webhook_update',
         'company.webhook_send',
@@ -705,7 +700,7 @@ test.group('Webhooks: the pages', (group) => {
         'company.webhook_delete',
       ]
     )
-    assert.notInclude(JSON.stringify(logged), 'PASSWORD')
+    assert.notInclude(JSON.stringify(log), 'PASSWORD')
   })
 
   test('a delivery of another webhook cannot be sent through this one', async ({
@@ -731,9 +726,9 @@ test.group('Webhooks: the pages', (group) => {
     await company.merge({ suspendedAt: DateTime.now() }).save()
     const post = (what: string) =>
       client.post(`${PAGE}/${webhook.id}/${what}`).loginAs(owner).withCsrfToken().redirects(0)
-    ;(await post('test')).assertStatus(403)
-    ;(await post('off')).assertStatus(302)
-    ;(await post('on')).assertStatus(403)
+    await assertStatus(post('test'), 403)
+    await assertStatus(post('off'), 302)
+    await assertStatus(post('on'), 403)
     await webhook.refresh()
     assert.equal(webhook.offReason, 'owner')
   })
