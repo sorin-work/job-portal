@@ -18,6 +18,7 @@ import { OffersCard, type TeamOffers } from '~/components/offer'
 import TalkCard, { type ApplicantTalk } from '~/components/talk_card'
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
 import { EngagementNote, type EngagementNoteData } from '~/components/work'
+import { LookAgainAnswer, LookAgainCard, type TeamLookAgain } from '~/components/look_again'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
@@ -146,6 +147,7 @@ type Props = {
   job: { id: number; title: string; salaryPeriod: SalaryPeriod | null; asksIdentity: boolean }
   interviews: Interviews
   scorecard: Scorecard | null
+  lookAgain: TeamLookAgain
   recordings: KeptRecording[]
   invitation: Invitation | null
   exercise: ExerciseState
@@ -231,8 +233,18 @@ export default function ApplicantShow(props: Props) {
             jobId={job.id}
             videoAnswers={props.videoAnswers}
           />
+          <LookAgainCard
+            applicationId={application.id}
+            name={application.name}
+            lookAgain={props.lookAgain}
+          />
           <ScorecardCard applicationId={application.id} scorecard={scorecard} />
           <InterviewTranscript interview={interviews.interview} />
+          <LookAgainAnswer
+            applicationId={application.id}
+            name={application.name}
+            lookAgain={props.lookAgain}
+          />
           <GeneralInterviews applicationId={application.id} interviews={props.generalInterviews} />
           <KeptRecordings
             recordings={props.recordings}

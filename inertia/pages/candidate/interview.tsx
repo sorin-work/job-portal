@@ -111,7 +111,7 @@ function Introduction({
     ],
     [
       'What a program does with your answers',
-      `When the interview is over, an AI model may suggest a score from 1 to 5 for each topic, with a reason and quotes from your answers. It is told to ignore spelling and grammar. The team of ${company} sees these suggestions next to your answers and can correct them. They move or reject nobody. You do not see them here, but you can ask the company for them and for an explanation.`,
+      `When the interview is over, an AI model may suggest a score from 1 to 5 for each topic, with a reason and quotes from your answers. It is told to ignore spelling and grammar. The team of ${company} sees these suggestions next to your answers and can correct them. They move or reject nobody. Once ${company} has decided, or earlier if it lets you, you can read here in words how each topic was judged, and ask once that a person looks at it again. The numbers are not shown to you here, but you can ask the company for them and for an explanation.`,
     ],
     ...(general ? [] : [speakingFact(company)]),
     [

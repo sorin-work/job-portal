@@ -159,9 +159,19 @@ export default function Privacy() {
             After the interview an AI model may suggest a score from 1 to 5 for each topic, with a
             reason and quotes from your answers. The team can correct it, and the correction is
             stored with who made it. There is no score for the whole interview, and no score moves
-            or rejects anyone. You do not see the scores here; ask the company if you want to know
-            them and how they came about. Interviews that started when this page still said that no
-            program scores you are not scored.
+            or rejects anyone. Once the company has decided, or earlier if it lets you, you can read
+            in words how each topic was judged, with the quotes. You do not see the numbers and the
+            reasons here; ask the company if you want to know them. Interviews that started when
+            this page still said that no program scores you are not scored.
+          </li>
+          <li>
+            For 30 days after that you can ask, once per interview, that a person looks at it again.
+            We store your reason and when you sent it. The team of the company reads it, no AI model
+            gets it, and it cannot be fetched into another system. The company is asked to answer
+            within 14 days and is reminded; you read its answer and whether anything changed, and
+            that the person had or had not judged the interview before, but not who it was. The
+            decision stays as it is unless the company changes it. Your request and the answer are
+            deleted with the interview when you delete your account.
           </li>
           <li>
             To see how good these suggestions are, the people who run this site see how often
@@ -360,6 +370,11 @@ export default function Privacy() {
             places in projects, rates, approvals and invoices of contractors) is recorded in the
             activity log, with the email of who did it. So is every profile opened in the talent
             pool, with a random code instead of a name.
+          </li>
+          <li>
+            If a candidate asks that a person looks at their interview again, your answer is stored
+            with who wrote it. Your team sees your name next to it. The candidate does not, but
+            reads whether that person had corrected a score or made the decision before.
           </li>
           <li>
             An offer you send carries your name, and the candidate can read it. It keeps your name
