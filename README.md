@@ -51,6 +51,9 @@ needs. What it does not do yet, and what I would add next, is in
   candidate corrects the text; questions can be read aloud
 - **One interview for many employers**: a general interview per field, shown
   only where the candidate attaches it
+- **A practice interview**: three questions on a topic of the candidate's choice, with
+  remarks on what was clear and what was missing; nothing of it is stored and no
+  company learns of it
 - **Skill tests**: a timed multiple-choice test per skill that counts for a
   year; only the candidate sees the result and decides whether companies see a
   pass; admins manage the questions or import them from a file
@@ -59,6 +62,9 @@ needs. What it does not do yet, and what I would add next, is in
   every run
 - **Video answers**: two or three questions answered on video or in writing,
   watched when it suits the team, with no analysis of any kind
+- **Asking a person to look again**: candidates read how the model and the team judged
+  their interview, in words and with their own quotes, and can ask once that a person
+  checks it
 - **Checking the scores for bias**: a command has the scoring model score
   invented interviews with other names, grammar and order and compares that
   with how much it varies by itself
@@ -83,6 +89,9 @@ needs. What it does not do yet, and what I would add next, is in
 - **Talks with a person**: the team offers times, the candidate picks one in
   their own time zone, both get a calendar file, and either side can move or
   cancel
+- **Interview kits for people**: topics and questions per advert, a form per
+  interviewer that is hidden from the others until they have sent theirs, and all of
+  them next to the model's scorecard without adding anything up
 - **Offers**: role, pay, hours, dates and a text from a company template; owners
   send, the candidate accepts or declines on a page by a tick and their name (a
   simple electronic acceptance, not a qualified signature); a sent offer never
@@ -102,6 +111,9 @@ needs. What it does not do yet, and what I would add next, is in
   the match
 - **Drafting adverts**: a draft from a few notes and remarks on a finished
   text; gaps the model left open have to be filled in before publishing
+- **Jobs on the company's own site**: a script tag, a frame or JSON with the open
+  adverts, light or dark; applying happens here, and the applicant decides if the
+  company learns where they came from
 - **Employer dashboard**: adverts per status, applicants per stage, the
   busiest adverts, adverts ending soon
 - **Where hiring gets stuck**: days per stage with those who still wait, who goes
@@ -201,7 +213,8 @@ Read from the environment (and `.env` in development):
 `IDENTITY_MOCK_IN_PRODUCTION` belong to identity checks and are explained
 in [docs/identity.md](docs/identity.md), `LLM_PARALLEL` in
 [docs/background-jobs.md](docs/background-jobs.md), `LLM_INPUT_PRICE` and
-`LLM_OUTPUT_PRICE` in [docs/llm-usage.md](docs/llm-usage.md) and
+`LLM_OUTPUT_PRICE` in [docs/llm-usage.md](docs/llm-usage.md), `PRACTICE_PER_MONTH`
+and `PRACTICE_BUDGET` in [docs/practice-interviews.md](docs/practice-interviews.md) and
 `CODE_RUNNER_SOCKET` in [docs/coding-exercises.md](docs/coding-exercises.md).
 
 ## Development
@@ -286,6 +299,8 @@ docs/            architecture, routes, data model, operations
 - [docs/interviews.md](docs/interviews.md) and
   [docs/scorecards.md](docs/scorecards.md): interviews by a model, and the
   scores it suggests
+- [docs/look-again.md](docs/look-again.md): what a candidate reads about a scored
+  interview, and asking a person to look again
 - [docs/interview-signals.md](docs/interview-signals.md): what is noted about
   how an answer was written, and how to read it
 - [docs/spoken-interviews.md](docs/spoken-interviews.md): recordings, speech
@@ -294,6 +309,8 @@ docs/            architecture, routes, data model, operations
   in writing, uploads and when videos go
 - [docs/general-interviews.md](docs/general-interviews.md): one interview for
   many employers
+- [docs/practice-interviews.md](docs/practice-interviews.md): practising without
+  leaving a trace, and its limits
 - [docs/score-checks.md](docs/score-checks.md): do the scores depend on who
   seems to write?
 - [docs/skill-tests.md](docs/skill-tests.md) and
@@ -317,6 +334,8 @@ docs/            architecture, routes, data model, operations
   advert and inviting people from the pool
 - [docs/advert-drafting.md](docs/advert-drafting.md): drafts and remarks
 - [docs/talks.md](docs/talks.md): booking a talk, time zones and calendar files
+- [docs/interview-kits.md](docs/interview-kits.md): forms about talks with
+  applicants, and who may read them when
 - [docs/offers.md](docs/offers.md): offers, what accepting one means, and what
   is kept
 - [docs/contractors.md](docs/contractors.md): engagements, weeks and corrections
@@ -327,6 +346,8 @@ docs/            architecture, routes, data model, operations
   each side learns
 - [docs/hiring-analytics.md](docs/hiring-analytics.md): where hiring gets stuck,
   and exactly what is counted
+- [docs/embedded-jobs.md](docs/embedded-jobs.md): open jobs on a company's own site,
+  and what its security policy has to allow
 - [docs/public-api.md](docs/public-api.md): the API and webhooks for a company's
   own systems, with examples, and what never leaves the site
 

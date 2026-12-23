@@ -15,16 +15,18 @@ cookie back as the `X-XSRF-TOKEN` header by itself.
 
 A handful of routes answer something other than a page:
 
-| Route                         | Answers                                                          |
-| ----------------------------- | ---------------------------------------------------------------- |
-| `GET /healthz`                | `{"ok":true}`, or 503 when the database is down                  |
-| `GET /sitemap.xml`            | XML sitemap of open adverts and their companies                  |
-| `GET /robots.txt`             | Crawl rules and the sitemap address                              |
-| `POST /employer/jobs/preview` | `{"html": "..."}`: sanitised Markdown preview                    |
-| `POST /employer/jobs/draft`   | A draft from notes, see [advert-drafting.md](advert-drafting.md) |
-| `POST /employer/jobs/check`   | Remarks on an advert, likewise                                   |
-| `GET /files/cv/:kind/:id`     | The PDF, with a valid signature and permission                   |
-| `GET /files/media/:kind/:id`  | A recording or video, likewise; answers `Range`                  |
+| Route                           | Answers                                                                       |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| `GET /healthz`                  | `{"ok":true}`, or 503 when the database is down                               |
+| `GET /sitemap.xml`              | XML sitemap of open adverts and their companies                               |
+| `GET /robots.txt`               | Crawl rules and the sitemap address                                           |
+| `POST /employer/jobs/preview`   | `{"html": "..."}`: sanitised Markdown preview                                 |
+| `POST /employer/jobs/draft`     | A draft from notes, see [advert-drafting.md](advert-drafting.md)              |
+| `POST /employer/jobs/check`     | Remarks on an advert, likewise                                                |
+| `GET /files/cv/:kind/:id`       | The PDF, with a valid signature and permission                                |
+| `GET /files/media/:kind/:id`    | A recording or video, likewise; answers `Range`                               |
+| `GET /embed/jobs.js`            | The script for a company's own site, see [embedded-jobs.md](embedded-jobs.md) |
+| `GET /embed/:company/jobs.json` | A company's open adverts as JSON, for any site and without a token            |
 
 `POST /webhooks/identity/:provider` is for the identity provider: it needs a
 valid signature instead of a CSRF token and answers `{"received":true}`, or
@@ -44,6 +46,8 @@ a payment provider, see [payments.md](payments.md).
 | GET    | `/alerts/unsubscribe/:token` | Confirm stopping an alert (POST stops)                                                             |
 | GET    | `/jobs/:ref/r/:code`         | A referral link, see [referrals.md](referrals.md#routes-tables-and-tests); redirects to the advert |
 | POST   | `/jobs/:ref/referral/forget` | Forget the opened referral link                                                                    |
+| GET    | `/embed/:id-:slug`           | A company's open adverts for a frame on its own site, `?theme=dark`; no session or cookie          |
+| GET    | `/jobs/:ref/apply/from-site` | "Apply now" after coming from the company's site; redirects to the form                            |
 
 Search parameters: `q` (websearch syntax), `remote`, `type`, `seniority`
 (comma separated), `location`, `tag` (slug), `salary_min` with `currency`
@@ -83,74 +87,79 @@ For every account that is not an admin's, see [referrals.md](referrals.md):
 
 Need a candidate account. Applying also needs a confirmed email.
 
-| Method | Path                                           | What                                                                                  |
-| ------ | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
-| GET    | `/profile`                                     | Profile and CV                                                                        |
-| PUT    | `/profile`                                     | Save the profile                                                                      |
-| PUT    | `/profile/preferences`                         | Save availability and work preferences                                                |
-| PUT    | `/profile/meaning`                             | `agreed`: matched by meaning or not, see [semantic-matching.md](semantic-matching.md) |
-| POST   | `/profile/cv`                                  | Upload a PDF (field `cv`, 5 MB)                                                       |
-| DELETE | `/profile/cv`                                  | Remove the CV                                                                         |
-| POST   | `/profile/skills`                              | Add: `name`, `level` 1 to 4, `years`                                                  |
-| POST   | `/profile/experience`                          | Add: `title`, `company`, `startMonth` as `2021-03`, ...                               |
-| POST   | `/profile/education`                           | Add: `school`, `degree`, `field`, `startYear`, `endYear`                              |
-| POST   | `/profile/identity`                            | Start or continue an identity check at the provider                                   |
-| GET    | `/profile/identity/return`                     | Back from the provider; asks it for the result                                        |
-| POST   | `/profile/identity/refresh`                    | Ask for the result, compare the name again                                            |
-| GET    | `/profile/cv-import`                           | Fill in the profile from the CV: progress and suggestions                             |
-| POST   | `/profile/cv-import`                           | Start reading the CV; needs a confirmed email                                         |
-| PUT    | `/profile/cv-import`                           | Save: `id`, `basics`, `skills`, `experiences`, `educations`                           |
-| DELETE | `/profile/cv-import`                           | Throw the suggestions away                                                            |
-| GET    | `/profile/github`                              | Suggestions from GitHub: what is read, the wait, the review                           |
-| POST   | `/profile/github/connect`                      | Go to GitHub                                                                          |
-| GET    | `/profile/github/callback`                     | Back from GitHub: `code`, `state`                                                     |
-| PUT    | `/profile/github`                              | Save, as for the CV, and `links` (DELETE throws them away)                            |
-| GET    | `/profile/linkedin`                            | Suggestions from a LinkedIn file                                                      |
-| POST   | `/profile/linkedin`                            | Upload the ZIP (field `archive`, 15 MB)                                               |
-| PUT    | `/profile/linkedin`                            | Save (DELETE throws them away)                                                        |
-| DELETE | `/profile/links/:id`                           | Take a link off the profile                                                           |
-| GET    | `/jobs/:ref/apply`                             | Apply form                                                                            |
-| POST   | `/jobs/:ref/apply`                             | Send: `coverLetter`, `cv` or `useProfileCv`, `answers[q<id>]`                         |
-| GET    | `/applications`                                | Your applications                                                                     |
-| GET    | `/applications/:id`                            | One application and its progress                                                      |
-| POST   | `/applications/:id/general-interviews/:field`  | Attach a general interview (DELETE takes it off)                                      |
-| POST   | `/applications/:id/withdraw`                   | Withdraw                                                                              |
-| GET    | `/for-you`                                     | Open adverts that fit the profile best                                                |
-| GET    | `/saved`                                       | Saved adverts                                                                         |
-| POST   | `/jobs/:ref/save`                              | Save (DELETE to unsave)                                                               |
-| GET    | `/alerts`                                      | Job alerts                                                                            |
-| POST   | `/alerts`                                      | New alert: `query`, `frequency`                                                       |
-| PUT    | `/alerts/:id`                                  | Change `frequency`                                                                    |
-| DELETE | `/alerts/:id`                                  | Delete                                                                                |
-| GET    | `/interviews/:id`                              | Your interview: consent, open question or what you wrote                              |
-| POST   | `/interviews/:id/start`                        | Agree and start: `consent`, `terms`                                                   |
-| POST   | `/interviews/:id/answers`                      | Store an answer: `question` (its position), `body`, `signals`                         |
-| POST   | `/interviews/:id/next`                         | JSON: get the next question, may take minutes                                         |
-| POST   | `/interviews/:id/person`                       | "I would rather talk to a person"                                                     |
-| POST   | `/interviews/:id/recordings`                   | A spoken answer: form with `question`, `keep`, `audio`                                |
-| POST   | `/interviews/:id/recordings/:recordingId/text` | JSON: has it written down                                                             |
-| DELETE | `/interviews/:id/recordings/:recordingId`      | Delete it, a kept one included                                                        |
-| POST   | `/interviews/:id/speech`                       | The open `question` as sound                                                          |
-| GET    | `/profile/interviews`                          | General interviews: what there is and what you took                                   |
-| POST   | `/profile/interviews/:field`                   | Open one (DELETE deletes it, `/stop` ends it)                                         |
-| GET    | `/skill-tests`                                 | Skill tests, see [skill-tests.md](skill-tests.md#routes)                              |
-| GET    | `/exercises/:id`                               | A coding exercise, see [coding-exercises.md](coding-exercises.md)                     |
-| GET    | `/video-answers/:id`                           | Questions on video or in writing, and your answers                                    |
-| POST   | `/video-answers/:id/agree`                     | `consent`, `terms`                                                                    |
-| POST   | `/video-answers/:id/written`                   | An answer in writing: `question`, `body`                                              |
-| POST   | `/video-answers/:id/uploads`                   | JSON: a video in parts, see [video-answers.md](video-answers.md)                      |
-| DELETE | `/video-answers/:id/answers/:answerId`         | Delete one, a video after sending too                                                 |
-| POST   | `/video-answers/:id/send`                      | Hand everything to the team                                                           |
-| GET    | `/offers/:id`                                  | An offer you got                                                                      |
-| POST   | `/offers/:id/accept`                           | `agree`, `name`, `hash` of the offer on the screen; needs a confirmed address         |
-| POST   | `/offers/:id/decline`                          | `reason`, optional                                                                    |
-| GET    | `/offers/:id/print`                            | An accepted offer on paper                                                            |
-| GET    | `/offers/:id/record`                           | The exact offer as a JSON file                                                        |
-| POST   | `/offers/:id/sign`                             | To the signing provider, if the offer was sent with one (GET `/signed`: back)         |
-| GET    | `/project-places/:id`                          | The offer of a place in a project, see [projects.md](projects.md)                     |
-| POST   | `/project-places/:id/accept`                   | A yes: `stamp`. A place, or the waiting list                                          |
-| POST   | `/project-places/:id/decline`                  | A no                                                                                  |
-| POST   | `/project-places/:id/leave`                    | Give up the place or the spot on the waiting list                                     |
+| Method | Path                                           | What                                                                                                |
+| ------ | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| GET    | `/profile`                                     | Profile and CV                                                                                      |
+| PUT    | `/profile`                                     | Save the profile                                                                                    |
+| PUT    | `/profile/preferences`                         | Save availability and work preferences                                                              |
+| PUT    | `/profile/meaning`                             | `agreed`: matched by meaning or not, see [semantic-matching.md](semantic-matching.md)               |
+| POST   | `/profile/cv`                                  | Upload a PDF (field `cv`, 5 MB)                                                                     |
+| DELETE | `/profile/cv`                                  | Remove the CV                                                                                       |
+| POST   | `/profile/skills`                              | Add: `name`, `level` 1 to 4, `years`                                                                |
+| POST   | `/profile/experience`                          | Add: `title`, `company`, `startMonth` as `2021-03`, ...                                             |
+| POST   | `/profile/education`                           | Add: `school`, `degree`, `field`, `startYear`, `endYear`                                            |
+| POST   | `/profile/identity`                            | Start or continue an identity check at the provider                                                 |
+| GET    | `/profile/identity/return`                     | Back from the provider; asks it for the result                                                      |
+| POST   | `/profile/identity/refresh`                    | Ask for the result, compare the name again                                                          |
+| GET    | `/profile/cv-import`                           | Fill in the profile from the CV: progress and suggestions                                           |
+| POST   | `/profile/cv-import`                           | Start reading the CV; needs a confirmed email                                                       |
+| PUT    | `/profile/cv-import`                           | Save: `id`, `basics`, `skills`, `experiences`, `educations`                                         |
+| DELETE | `/profile/cv-import`                           | Throw the suggestions away                                                                          |
+| GET    | `/profile/github`                              | Suggestions from GitHub: what is read, the wait, the review                                         |
+| POST   | `/profile/github/connect`                      | Go to GitHub                                                                                        |
+| GET    | `/profile/github/callback`                     | Back from GitHub: `code`, `state`                                                                   |
+| PUT    | `/profile/github`                              | Save, as for the CV, and `links` (DELETE throws them away)                                          |
+| GET    | `/profile/linkedin`                            | Suggestions from a LinkedIn file                                                                    |
+| POST   | `/profile/linkedin`                            | Upload the ZIP (field `archive`, 15 MB)                                                             |
+| PUT    | `/profile/linkedin`                            | Save (DELETE throws them away)                                                                      |
+| DELETE | `/profile/links/:id`                           | Take a link off the profile                                                                         |
+| GET    | `/jobs/:ref/apply`                             | Apply form                                                                                          |
+| POST   | `/jobs/:ref/apply`                             | Send: `coverLetter`, `cv` or `useProfileCv`, `answers[q<id>]`                                       |
+| GET    | `/applications`                                | Your applications                                                                                   |
+| GET    | `/applications/:id`                            | One application and its progress                                                                    |
+| POST   | `/applications/:id/general-interviews/:field`  | Attach a general interview (DELETE takes it off)                                                    |
+| POST   | `/applications/:id/withdraw`                   | Withdraw                                                                                            |
+| GET    | `/for-you`                                     | Open adverts that fit the profile best                                                              |
+| GET    | `/saved`                                       | Saved adverts                                                                                       |
+| POST   | `/jobs/:ref/save`                              | Save (DELETE to unsave)                                                                             |
+| GET    | `/alerts`                                      | Job alerts                                                                                          |
+| POST   | `/alerts`                                      | New alert: `query`, `frequency`                                                                     |
+| PUT    | `/alerts/:id`                                  | Change `frequency`                                                                                  |
+| DELETE | `/alerts/:id`                                  | Delete                                                                                              |
+| GET    | `/interviews/:id`                              | Your interview: consent, open question or what you wrote                                            |
+| POST   | `/interviews/:id/start`                        | Agree and start: `consent`, `terms`                                                                 |
+| POST   | `/interviews/:id/answers`                      | Store an answer: `question` (its position), `body`, `signals`                                       |
+| POST   | `/interviews/:id/next`                         | JSON: get the next question, may take minutes                                                       |
+| POST   | `/interviews/:id/person`                       | "I would rather talk to a person"                                                                   |
+| GET    | `/interviews/:id/judgement`                    | How the interview was judged; 404 until it was shown or decided, see [look-again.md](look-again.md) |
+| POST   | `/interviews/:id/look-again`                   | Ask a person to look again: `reason`, once per interview                                            |
+| POST   | `/interviews/:id/recordings`                   | A spoken answer: form with `question`, `keep`, `audio`                                              |
+| POST   | `/interviews/:id/recordings/:recordingId/text` | JSON: has it written down                                                                           |
+| DELETE | `/interviews/:id/recordings/:recordingId`      | Delete it, a kept one included                                                                      |
+| POST   | `/interviews/:id/speech`                       | The open `question` as sound                                                                        |
+| GET    | `/profile/interviews`                          | General interviews: what there is and what you took                                                 |
+| POST   | `/profile/interviews/:field`                   | Open one (DELETE deletes it, `/stop` ends it)                                                       |
+| GET    | `/practice-interview`                          | A practice interview, see [practice-interviews.md](practice-interviews.md)                          |
+| POST   | `/practice-interview`                          | JSON: `field`, `topic`. Starts one; needs a confirmed address                                       |
+| POST   | `/practice-interview/answers`                  | JSON: `seal`, `answer`, `last`. Remarks and the next question; stores nothing of it                 |
+| GET    | `/skill-tests`                                 | Skill tests, see [skill-tests.md](skill-tests.md#routes)                                            |
+| GET    | `/exercises/:id`                               | A coding exercise, see [coding-exercises.md](coding-exercises.md)                                   |
+| GET    | `/video-answers/:id`                           | Questions on video or in writing, and your answers                                                  |
+| POST   | `/video-answers/:id/agree`                     | `consent`, `terms`                                                                                  |
+| POST   | `/video-answers/:id/written`                   | An answer in writing: `question`, `body`                                                            |
+| POST   | `/video-answers/:id/uploads`                   | JSON: a video in parts, see [video-answers.md](video-answers.md)                                    |
+| DELETE | `/video-answers/:id/answers/:answerId`         | Delete one, a video after sending too                                                               |
+| POST   | `/video-answers/:id/send`                      | Hand everything to the team                                                                         |
+| GET    | `/offers/:id`                                  | An offer you got                                                                                    |
+| POST   | `/offers/:id/accept`                           | `agree`, `name`, `hash` of the offer on the screen; needs a confirmed address                       |
+| POST   | `/offers/:id/decline`                          | `reason`, optional                                                                                  |
+| GET    | `/offers/:id/print`                            | An accepted offer on paper                                                                          |
+| GET    | `/offers/:id/record`                           | The exact offer as a JSON file                                                                      |
+| POST   | `/offers/:id/sign`                             | To the signing provider, if the offer was sent with one (GET `/signed`: back)                       |
+| GET    | `/project-places/:id`                          | The offer of a place in a project, see [projects.md](projects.md)                                   |
+| POST   | `/project-places/:id/accept`                   | A yes: `stamp`. A place, or the waiting list                                                        |
+| POST   | `/project-places/:id/decline`                  | A no                                                                                                |
+| POST   | `/project-places/:id/leave`                    | Give up the place or the spot on the waiting list                                                   |
 
 `PUT` and `DELETE` on `/profile/skills/:id`, `/profile/experience/:id` and
 `/profile/education/:id` change and remove an entry. The fields are in
@@ -159,8 +168,8 @@ Need a candidate account. Applying also needs a confirmed email.
 
 The apply form can also send `preferences[...]`, see
 [work-preferences.md](work-preferences.md), and `generalInterviews`, a list of
-fields, see [general-interviews.md](general-interviews.md), and `referral`, see
-[referrals.md](referrals.md).
+fields, see [general-interviews.md](general-interviews.md), `referral`, see
+[referrals.md](referrals.md), and `fromSite`, see [embedded-jobs.md](embedded-jobs.md).
 
 With `SIGNING_PROVIDER=mock` there is also `/signing/mock/:session`.
 
@@ -221,6 +230,9 @@ What an advert asks of its tags is sent as `requirements`, a list of `tag`,
 | GET    | `/employer/api`                                            | API tokens and webhooks (owners), see [public-api.md](public-api.md#routes) |
 | GET    | `/employer/hiring`                                         | Where hiring gets stuck, `?period=`, `?job=`                                |
 | GET    | `/employer/hiring.csv`                                     | The same numbers as CSV                                                     |
+| GET    | `/employer/embed`                                          | Code for the company's own site, a preview, and who came from there         |
+| POST   | `/employer/applications/:id/scorecard/release`             | Let the candidate read how the interview was judged                         |
+| POST   | `/employer/applications/:id/look-again`                    | Answer a request to look again: `answer`, `changed`, `read`                 |
 | GET    | `/employer/applications/:id/offer`                         | Write an offer (PUT to save the draft)                                      |
 | GET    | `/employer/offers/:id`                                     | Preview of a draft, or what was sent (DELETE: the draft)                    |
 | POST   | `/employer/offers/:id/send`                                | `hash` of the preview (owners)                                              |
@@ -273,6 +285,26 @@ See [talks.md](talks.md).
 | POST   | `/employer/talks/:id/times`         | `zone`, `times[]`, and `insteadOf` to give up the booked time             |
 | DELETE | `/employer/talks/:id/times/:slotId` | Withdraws a time                                                          |
 | POST   | `/employer/talks/:id/cancel`        | Cancels the talk                                                          |
+
+## Interview kits for people
+
+See [interview-kits.md](interview-kits.md). An applicant's forms are read only by those
+who sent their own or gave up writing one.
+
+| Route                                              | What                                                                                            |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `GET /employer/jobs/:id/interview-kit`             | What people ask applicants of an advert about                                                   |
+| `PUT /employer/jobs/:id/interview-kit`             | `topics[]` with `title`, `lookFor`, `questions[]`                                               |
+| `GET /employer/applications/:id/form`              | One's own form about an applicant                                                               |
+| `POST /employer/applications/:id/form`             | Begins it with a copy of the kit                                                                |
+| `POST /employer/applications/:id/form/save`        | JSON: `base`, `version`, `tab`, `content`. 409 with `stored` when another page saved it as well |
+| `POST /employer/applications/:id/form/send`        | JSON, the same. Sends it for good                                                               |
+| `DELETE /employer/applications/:id/form`           | Deletes the draft                                                                               |
+| `POST /employer/applications/:id/form/corrections` | `topic` (none is the recommendation), `value`, `reason`                                         |
+| `GET /employer/applications/:id/forms`             | All sent forms next to the model's scorecard                                                    |
+| `GET /employer/applications/:id/forms.csv`         | The sent forms as CSV                                                                           |
+| `POST /employer/applications/:id/forms/reading`    | Reads the forms and gives up writing one                                                        |
+| `DELETE /employer/applications/:id/forms/reading`  | Takes that back while no form was sent                                                          |
 
 ## Contractors
 

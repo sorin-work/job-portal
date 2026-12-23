@@ -84,7 +84,8 @@ old slug redirects to the current one.
   becomes null and `anonymised_at` is set when the candidate deletes their
   account. `fetchable` says that the form told the candidate that the company may
   fetch the application through the API; without it the API shows no personal
-  data.
+  data. `source` is `company_site` when the candidate let the form say that they came
+  from the company's own site, see [embedded-jobs.md](embedded-jobs.md).
 - `application_answers`: the answer to each question.
 - `application_status_changes`: every move with `from_status`, `to_status`,
   who made it and when. The first row is the application itself.
@@ -100,6 +101,16 @@ See [talks.md](talks.md).
 - `talk_slots`: the times on offer. `talks.slot_id` points at the booked one.
 - `talk_people`: the colleagues who take part, and `busy`, the booked time. An
   exclusion constraint keeps anybody from being booked twice at once.
+
+## Interview kits
+
+See [interview-kits.md](interview-kits.md).
+
+- `interview_kits`: what people ask applicants of an advert about, one per advert.
+- `interview_forms`: what one colleague wrote about a conversation, one per person and
+  application, with a copy of the kit. A draft until `sent_at`, never changed after it.
+- `interview_form_corrections`: what its writer said differently later.
+- `interview_form_readers`: who reads the forms about an applicant and can write none.
 
 ## Offers
 
@@ -304,16 +315,26 @@ See [interviews.md](interviews.md).
   and `field`.
 - `application_general_interviews`: `application_id` and `field`. It names no
   interview: the team reads the latest one.
+- `practice_interviews`: that somebody practised, for the limit per month: `user_id`,
+  `counts` (false once a model failed in it), `requests` (how often it asked the
+  models) and `created_at`. Never what was asked or answered. Deleted after the
+  month. See [practice-interviews.md](practice-interviews.md).
 - `interview_scorecards`: at most one per interview, see
   [scorecards.md](scorecards.md). `topics` is a list of `{title, score, gap,
 reason, quotes}`, null until there is one. `interview_finished_at` is the
   end of the interview it is about; when `interviews.finished_at` is another,
   it is out of date. `run_token` and `run_alive_at` are the claim of who is
   asking the model, `tries`, `tries_for`, `next_try_at` and `problem` the
-  record of what failed.
+  record of what failed. `released_at` and `released_by_id` say since when the
+  candidate can read it although nothing is decided.
 - `interview_score_corrections`: a person's `score` for a `topic` (unique per
   scorecard and `company_id`), null for "not enough to say", with `reason`, `corrected_by_id`
   and `corrected_at`.
+- `look_again_requests`: at most one per interview (unique, deleted with it), see
+  [look-again.md](look-again.md). `reason`, `asked_at`, `due_at`; `about_scored_at`,
+  `scores_before` and `judged_by` as things were when the candidate asked;
+  `reminded_at`, `late_told_at`; `answer`, `changed`, `answered_at`,
+  `answered_by_id`, `answered_by_judge`.
 
 ## Skill tests
 
@@ -360,8 +381,8 @@ entries keep their row with a null user (`SET NULL`).
 
 Applications are anonymised by `deleteAccount` in
 `app/services/account_deletion.ts` before the user row goes; their interviews
-and coding attempts are deleted with everything in them: scorecards and
-corrections, signals, recordings and runs, and so are video requests with their answers. The
+and coding attempts are deleted with everything in them: scorecards,
+corrections and requests to look again, signals, recordings and runs, and so are video requests with their answers. The
 files go after the commit.
 Background jobs about the user go as well.
 
@@ -370,6 +391,8 @@ What else happens:
 - Talks of a candidate are deleted, and colleagues who are booked get a
   cancellation without a name. When an employer goes, their talks go on with the
   others or are cancelled.
+- Forms about talks with a candidate are deleted. When a colleague goes, their drafts
+  are deleted and sent forms stay without a name.
 - Offers are deleted, except those that were accepted: they stay with the
   company, with the name and the terms, for ten years at most.
 - Hours a company has approved stay, with title, dates, rates and sums but

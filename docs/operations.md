@@ -72,7 +72,11 @@ the runner; read "What the runner is trusted with" in
     one, and deletions a webhook has not accepted are sent again once a day.
 21. Vectors for matching by meaning are brought in line with open adverts and
     consents, and what is missing is queued.
-22. If work has been due for ten minutes and no worker does it, an error is
+22. Companies are reminded of [requests to look again](look-again.md): once three days
+    before the answer is due and once after it.
+23. Unfinished forms about applicants are deleted when their writer no longer works for
+    the company, and counts of practice interviews once their month is over.
+24. If work has been due for ten minutes and no worker does it, an error is
     logged.
 
 The three with a name can also be run by hand, for example from cron:
@@ -111,6 +115,12 @@ code for Stripe has never talked to Stripe.
 secrets of webhooks. After changing it people have to sign in again, admins and
 companies have to enter the keys of their models again, and owners have to make new
 secrets for their webhooks.
+
+## A proxy in front
+
+It must not add `X-Frame-Options` or `frame-ancestors` of its own to `/embed/`, or
+companies cannot show their list on their site. It may cache `/embed/` as the headers
+say: 60 seconds for lists, an hour for the script.
 
 ## Uploaded files
 
@@ -167,3 +177,5 @@ fresh copy. Turn it off for anything that is not a demo.
 
 One closed advert of Harbour Analytics, "Customer Support Engineer", has thirty-six
 applicants with histories of five months, for the page about where hiring gets stuck.
+
+Every fourth of them came from the company's own site.

@@ -59,6 +59,14 @@ on my machine; there are no releases on a registry.
 - The application form says that the company may fetch an application into its
   own system. When an account is deleted, that system is told. Of applications
   from before, the API shows no personal data
+- A practice interview: three questions by the same interviewer as in the real ones,
+  with remarks after each answer. It is not stored, no company learns of it, and
+  there are three a month unless the operator says otherwise
+- How a scored interview was judged, topic by topic in words and with the quotes,
+  once the company has decided or shows it earlier; and one request per interview
+  that a person looks at it again
+- Whoever comes from a company's own site is asked on the form if the company may
+  know. Reading adverts leaves no cookie for that
 
 ### Employers
 
@@ -104,6 +112,14 @@ on my machine; there are no releases on a registry.
   and notes stay on the site
 - The talent pool search and the shortlist also find people whose work means the
   same, marked and after everybody else. Quotes search for exact words
+- Open jobs on the company's own site: a script tag or a frame in a light and a dark
+  version, and the same list as JSON. Changes show within a minute
+- Letting a candidate read how their interview was judged before a decision, and
+  answering requests to look again: next to the scorecard, with a date and two
+  reminders. No model writes the answer
+- Interview kits: what people ask in a talk, a form for each of them that is saved
+  while they write and hidden from colleagues who have not sent theirs, and one page
+  with all forms next to the scorecard
 
 ### Admins
 
@@ -124,6 +140,8 @@ on my machine; there are no releases on a registry.
 - A page for background work with what has failed, to try it again
 - The audit log says whether an admin acted as admin or for the board's own
   company, and can be filtered by it
+- `practice` is a purpose of its own for choosing a model and seeing its costs;
+  `PRACTICE_PER_MONTH` and `PRACTICE_BUDGET` limit it
 
 ### Fixes
 
@@ -134,6 +152,8 @@ on my machine; there are no releases on a registry.
 - Withdrawing an application no longer overwrites a hire or a rejection that
   happens at the same moment
 - Plain text emails show names like "O'Neill & Co" as they are
+- Error pages for addresses that do not exist refuse to be shown in a frame, like
+  all other pages
 
 ### Other
 

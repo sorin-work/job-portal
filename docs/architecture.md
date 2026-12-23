@@ -92,6 +92,13 @@ The database decides who gets an hour, with an exclusion constraint on
 `talk_people`. The calendar files are written by `app/domain/calendar_file.ts`. See
 [talks.md](talks.md).
 
+## Interview kits
+
+People fill in forms about their talks with an applicant. `readForms` in
+`app/services/interview_form_service.ts` is the only way to the forms of others, and
+gives them to nobody who could still write one. See
+[interview-kits.md](interview-kits.md).
+
 ## Contractors and money
 
 `changeEngagement` in `app/services/engagement_service.ts` is the only way to
@@ -149,6 +156,8 @@ so that a candidate can look at a recording before it is sent.
 | Saving code                                | 120 in 10 minutes           | account      |
 | Starting a skill test                      | 30 a day                    | account      |
 | Answers of a skill test                    | 600 in 10 minutes           | account      |
+| Starting a practice interview              | 10 a day                    | account      |
+| Answers of a practice                      | 30 an hour                  | account      |
 | Testing an own AI model                    | 20 an hour                  | company      |
 | Sending a video                            | 40 an hour                  | account      |
 | Parts of videos                            | 1,500 an hour               | account      |
@@ -156,6 +165,7 @@ so that a candidate can look at a recording before it is sent.
 | Uploading LinkedIn data                    | 20 an hour                  | account      |
 | Picking a time for a talk                  | 30 an hour                  | account      |
 | Offering times                             | 120 an hour                 | account      |
+| Saving a form about a talk                 | 600 in 10 minutes           | account      |
 | Sending, withdrawing, calling off an offer | 40 an hour                  | account      |
 | Going to a signing provider                | 30 an hour                  | account      |
 | Saving hours                               | 120 in 10 minutes           | account      |
@@ -187,7 +197,12 @@ other requests get a plain 429 with `Retry-After`.
 - **Headers**: a content security policy in production (scripts from the
   site itself with a nonce, no frames, forms only to the site), HSTS,
   `X-Frame-Options: DENY`, `nosniff`, and `X-Robots-Tag: noindex` on the
-  employer and admin areas.
+  employer and admin areas. The policy is on in tests too.
+- **Frames**: no page can be framed except `GET /embed/:company`, the open adverts
+  for a company's own site. Below `/embed` there is no session, no cookie and nobody
+  signed in. `app/services/framing.ts` sets the headers there and on error pages,
+  where shield does not run, and a test asks every GET route. See
+  [embedded-jobs.md](embedded-jobs.md).
 - **Authorisation**: candidates, employers and admins each have their own
   middleware. Employer controllers find every record through
   `ctx.company`, so ids of another company are a 404. Admin routes answer
@@ -250,12 +265,16 @@ writes questions and says whether an answer was vague. An answer is stored in
 one request and the next question asked for in another, without a lock or a
 transaction while the model works. See [interviews.md](interviews.md), and
 [scorecards.md](scorecards.md) for what a model may suggest about the answers.
+[look-again.md](look-again.md) says what a candidate reads of a scorecard and how a
+person looks again.
 
 `app/services/interview_subject.ts` is the one place that tells the interview of
 an application and a general interview apart. How an answer was written is noted
 by the browser (`app/domain/answer_recording.ts`), checked and put into words in
 `app/domain/interview_signals.ts` and kept in a table of its own that no prompt,
 score or list reads.
+Practice interviews are in no table. The page keeps the conversation and sends it back
+sealed with `APP_KEY`; see [practice-interviews.md](practice-interviews.md).
 
 ## Skill tests
 
