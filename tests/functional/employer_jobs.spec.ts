@@ -94,7 +94,7 @@ test.group('Employer adverts', (group) => {
     await CompanyMember.create({
       companyId: company.id,
       userId: member.id,
-      role: 'member',
+      role: 'recruiter',
     })
     const job = await createJob(company, { status: 'draft' })
 

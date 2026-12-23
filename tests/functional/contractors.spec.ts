@@ -37,7 +37,14 @@ import {
   sendBack,
   takeBack,
 } from '#services/timesheet_service'
-import { addMember, createApplication, createCompany, createJob, createUser } from '#tests/helpers'
+import {
+  addMember,
+  createApplication,
+  createCompany,
+  createJob,
+  createUser,
+  wholeTeam,
+} from '#tests/helpers'
 
 const TODAY = localTime('UTC').day
 const THIS_WEEK = mondayOf(TODAY)
@@ -81,7 +88,7 @@ const submitted = ({ engagement, contractor }: Set, monday: string, ...times: st
   saveWeek(engagement.id, contractor, monday, typed(monday, ...times), true)
 
 async function approve({ company, owner }: Set, sheet: Timesheet, by = owner) {
-  const found = await findSheetForCompany(company.id, sheet.id)
+  const found = await findSheetForCompany(wholeTeam(company), sheet.id)
   return approveSheet(found, by, { version: sheet.version, acceptOverLimit: true })
 }
 
@@ -99,7 +106,7 @@ async function statusOf(sheet: Timesheet) {
 }
 
 async function load({ company, engagement }: Set) {
-  return findForCompany(company.id, engagement.id)
+  return findForCompany(wholeTeam(company), engagement.id)
 }
 
 /** The messages next to the fields of a form, by field. */
@@ -636,7 +643,7 @@ test.group('Timesheets: deciding', (group) => {
     await me.post(`/employer/work/${id}/rates`, { rate: '500', startsOn: TODAY })
     await me.put(`/employer/work/${id}`, { title: 'Boss', weeklyHours: '80', endsOn: '' })
     await me.delete(`/employer/work/${id}`)
-    const after = await findForCompany(company.id, id)
+    const after = await findForCompany(wholeTeam(company), id)
     assert.lengthOf(after.rates, 1)
     assert.equal(after.title, 'Writer')
     assert.equal(await statusOf(sheet), 'submitted')
@@ -829,7 +836,7 @@ test.group('Timesheets: corrections', (group) => {
     // One at a time.
     const after = await team.page(url)
     assert.isFalse(after.canAskForCorrection)
-    const found = await findSheetForCompany(set.company.id, sheet.id)
+    const found = await findSheetForCompany(wholeTeam(set.company), sheet.id)
     assert.include(await refusal(askForCorrection(found, set.owner, 'And more')), 'already')
 
     const me = as(client, set.contractor)
@@ -850,15 +857,19 @@ test.group('Timesheets: corrections', (group) => {
     const correct = (time: string) =>
       saveCorrection(engagement.id, contractor, LAST_WEEK, typed(LAST_WEEK, time), 'Late', true)
     const more = await correct('9')
-    const found = await findSheetForCompany(company.id, more.id)
+    const found = await findSheetForCompany(wholeTeam(company), more.id)
     const seen = { version: more.version, acceptOverLimit: false }
     assert.include(await refusal(approveSheet(found, owner, seen)), '1:00 hours above')
     await takeBack(engagement.id, contractor, LAST_WEEK)
     const less = await correct('7')
-    const approved = await approveSheet(await findSheetForCompany(company.id, less.id), owner, {
-      version: less.version,
-      acceptOverLimit: false,
-    })
+    const approved = await approveSheet(
+      await findSheetForCompany(wholeTeam(company), less.id),
+      owner,
+      {
+        version: less.version,
+        acceptOverLimit: false,
+      }
+    )
     assert.equal(approved.minutes, -60)
   })
 })
@@ -890,7 +901,7 @@ test.group('Timesheets: emails by the clock', (group) => {
     const set = await engaged()
     const sheet = await submitted(set, LAST_WEEK, '8')
     assert.isNotNull(await TimesheetsWaitingNotification.fromQueue({ companyId: set.company.id }))
-    const found = await findSheetForCompany(set.company.id, sheet.id)
+    const found = await findSheetForCompany(wholeTeam(set.company), sheet.id)
     await sendBack(found, set.owner, { version: sheet.version, reason: 'No' })
     assert.isNull(await TimesheetsWaitingNotification.fromQueue({ companyId: set.company.id }))
     const { version } = await fresh(sheet)
@@ -911,7 +922,7 @@ test.group('Timesheets: emails by the clock', (group) => {
     await submitted(done, LAST_WEEK, '8')
     const back = await engaged()
     const sheet = await submitted(back, LAST_WEEK, '8')
-    const found = await findSheetForCompany(back.company.id, sheet.id)
+    const found = await findSheetForCompany(wholeTeam(back.company), sheet.id)
     await sendBack(found, back.owner, { version: sheet.version, reason: 'Look again' })
     await engaged({ startsOn: THIS_WEEK })
 

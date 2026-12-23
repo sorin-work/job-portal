@@ -507,7 +507,7 @@ test.group('Referrals: who gets no credit', (group) => {
     await db.table('company_members').insert({
       company_id: company.id,
       user_id: colleague.id,
-      role: 'member',
+      role: 'recruiter',
       created_at: new Date(),
     })
     const visitor = browser(client, await createUser())
