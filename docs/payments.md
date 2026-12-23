@@ -28,14 +28,14 @@ In production the mock refuses to start, because it marks invoices as paid.
 
 ## Settings
 
-| Variable                         |                                                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `PAYMENTS_PROVIDER`              | `stripe`, `mock`, or empty: invoices are paid outside the site                                               |
-| `STRIPE_PAYMENTS_SECRET_KEY`     | A secret or restricted key, `sk_` or `rk_`                                                                   |
-| `STRIPE_PAYMENTS_WEBHOOK_SECRET` | Of the event destination for payments, refunds, disputes and transfers                                       |
-| `STRIPE_ACCOUNTS_WEBHOOK_SECRET` | Of the destination for accounts of contractors; without it their state is only asked for when they come back |
-| `PAYMENTS_CURRENCIES`            | Those the Stripe account keeps a balance in, like `EUR,GBP`                                                  |
-| `PLATFORM_FEE_PERCENT`           | 0 to 50, two decimals at most. Empty is 0                                                                    |
+| Variable                         |                                                                                                                                        |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `PAYMENTS_PROVIDER`              | `stripe`, `mock`, or empty: invoices are paid outside the site                                                                         |
+| `STRIPE_PAYMENTS_SECRET_KEY`     | A secret or restricted key, `sk_` or `rk_`                                                                                             |
+| `STRIPE_PAYMENTS_WEBHOOK_SECRET` | Of the event destination for payments, refunds, disputes and transfers                                                                 |
+| `STRIPE_ACCOUNTS_WEBHOOK_SECRET` | Of the destination for accounts of contractors; without it the app asks when they come back, and now and then while Stripe checks them |
+| `PAYMENTS_CURRENCIES`            | Those the Stripe account keeps a balance in, like `EUR,GBP`                                                                            |
+| `PLATFORM_FEE_PERCENT`           | 0 to 50, two decimals at most. Empty is 0                                                                                              |
 
 `PAYMENTS_PROVIDER` needs `IDENTITY_PROVIDER`, because only people with a
 confirmed identity are paid out. The app does not start when the settings do
@@ -202,7 +202,8 @@ Stripe CLI or a public address for the webhooks:
 
 ## Deleting an account
 
-A contractor cannot delete their account while money for them is on its way.
+A contractor cannot delete their account while money for them is on its way. A
+refund or a dispute after the payout does not stop them.
 Otherwise invoices stay as they were issued, with the name on them, because
 both parties have to keep them by law (in many countries for six to ten years).
 They lose the link to the account. Billing details and the number of the payout
