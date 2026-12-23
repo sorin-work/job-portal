@@ -25,6 +25,7 @@ import { PER_PAGE } from '#services/job_search_service'
 import { closeToSearch, joinSearch, meaningOfSearch } from '#services/meaning/search'
 import { profileChanged } from '#services/meaning/tracking'
 import { loadStructuredProfile, loadStructuredProfiles } from '#services/profile_service'
+import { labelsAfterHiding } from '#services/label_removal'
 import { placesAfterHiding } from '#services/project_places'
 
 /**
@@ -198,6 +199,7 @@ export async function refreshTalentProfile(userId: number, trx?: TransactionClie
       client
     )
     await placesAfterHiding(userId, (company) => isInPoolOf(company, userId, client), client)
+    await labelsAfterHiding(userId, (company) => isInPoolOf(company, userId, client), client)
   })
 }
 
@@ -292,6 +294,7 @@ export async function switchOff(user: User) {
       trx
     )
     await placesAfterHiding(user.id, async () => false, trx)
+    await labelsAfterHiding(user.id, async () => false, trx)
   })
 }
 

@@ -40,6 +40,7 @@ import { cameFromSite, forgetFromSite, storeSource } from '#services/embedded_jo
 import { exerciseLinkForCandidate } from '#presenters/exercise_presenter'
 import { placeOnApplication, placesOfCandidate } from '#presenters/project_presenter'
 import { placesAfterWithdrawal } from '#services/project_places'
+import { forgetLabelsOf } from '#services/label_removal'
 import { offerLinkForCandidate } from '#presenters/offer_presenter'
 import { endOffersWithApplication } from '#services/offer_service'
 import { judgementLinkForCandidate } from '#presenters/look_again_presenter'
@@ -178,6 +179,7 @@ export default class ApplicationsController {
         { client: trx }
       )
       await placesAfterWithdrawal(application.id, trx)
+      await forgetLabelsOf([application.id], trx)
       await recordApplicationEvent('application.withdrawn', application.id, trx)
       await closeTalk(application.id, 'withdrawn', trx)
       if (team.length) {

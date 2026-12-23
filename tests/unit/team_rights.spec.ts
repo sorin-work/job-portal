@@ -30,6 +30,7 @@ const EXPECTED: Record<TeamRight, [owner: 1 | 0, recruiter: 1 | 0, manager: 1 | 
     'applicants.comment': [1, 1, 1, 1],
     'applicants.decide': [1, 1, 1, 0],
     'applicants.assign': [1, 1, 1, 0],
+    'labels.manage': [1, 1, 0, 0],
     'offers.draft': [1, 1, 1, 0],
     'offers.send': [1, 0, 0, 0],
     'offers.templates': [1, 0, 0, 0],

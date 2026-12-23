@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { parsePage } from '#domain/paging'
 import { publicCandidate } from '#domain/talent'
 import { serializeForCompany } from '#presenters/contact_request_presenter'
+import { labelBoxesForContacts } from '#presenters/label_presenter'
 import { requestsOf } from '#services/contact_request_service'
 import { loadTalentSources, visibleTo } from '#services/talent_service'
 
@@ -34,6 +35,7 @@ export default class ContactRequestsController {
       requests: requests.map((other) =>
         serializeForCompany(other, profiles.get(other.candidateId) ?? null)
       ),
+      labels: await labelBoxesForContacts({ company, membership }, requests),
       meta: { currentPage: result.currentPage, lastPage: result.lastPage },
     })
   }

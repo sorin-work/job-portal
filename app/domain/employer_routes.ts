@@ -79,6 +79,18 @@ export const EMPLOYER_ROUTES: Record<string, TeamRight> = {
   'DELETE /employer/applications/:id/general-interviews/:interview/topics/:topic':
     'applicants.decide',
 
+  // Labels on applicants and contacts. A list across adverts is one of them.
+  'GET /employer/labels': 'applicants.whole',
+  'GET /employer/labels/:id': 'applicants.whole',
+  'PUT /employer/labels/:id': 'labels.manage',
+  'POST /employer/labels/:id/merge': 'labels.manage',
+  'DELETE /employer/labels/:id': 'labels.manage',
+  'POST /employer/jobs/:id/applicants/labels': 'applicants.decide',
+  'POST /employer/applications/:id/labels': 'applicants.decide',
+  'DELETE /employer/applications/:id/labels/:label': 'applicants.decide',
+  'POST /employer/contact-requests/:id/labels': 'applicants.decide',
+  'DELETE /employer/contact-requests/:id/labels/:label': 'applicants.decide',
+
   // Forms about talks. Interviewers write theirs and do not read the others'.
   'GET /employer/applications/:id/form': 'applicants.comment',
   'POST /employer/applications/:id/form': 'applicants.comment',

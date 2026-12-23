@@ -23,6 +23,7 @@ import { recordApplicationEvent } from '#services/webhook_service'
 import { forgetOffersOf } from '#services/offer_service'
 import { dropDraftsOf, removeInterviewForms } from '#services/interview_form_service'
 import { forgetRejectionsOf } from '#services/rejection_service'
+import { forgetLabelsOf } from '#services/label_removal'
 import { cancelSessions, type SigningSessions } from '#services/signing/signing_service'
 
 export class DeletionRefused extends Error {}
@@ -52,7 +53,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * see forgetContractor.
  * Issued invoices stay as they are, and while money is on its way to somebody the
  * account stays as well; see moneyOnItsWay.
- * What people of the company wrote into forms about talks with them goes as well.
+ * What people of the company wrote into forms about talks with them goes as well,
+ * and so do the labels they put on them.
  * Notes and ratings the company wrote are kept; they are the company's records
  * (see the roadmap).
  *
@@ -95,6 +97,8 @@ export async function deleteAccount(user: User) {
       if (ids.length) {
         signings.push(...(await forgetOffersOf(ids, trx)))
         await forgetRejectionsOf(ids, trx)
+        // Those on contact requests go with the requests.
+        await forgetLabelsOf(ids, trx)
         await trx.from('application_answers').whereIn('application_id', ids).delete()
         await removeTalks(ids, trx)
         // Nobody talks to them any more, so nobody needs the page for it.

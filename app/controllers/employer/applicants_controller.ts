@@ -1,8 +1,10 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { parsePage } from '#domain/paging'
 import { audit } from '#services/audit'
+import { applyLabelFilter, labelsOn, parseLabelFilter } from '#services/label_service'
 import db from '@adonisjs/lucid/services/db'
 import Application from '#models/application'
+import type Job from '#models/job'
 import { cvUrl } from '#services/cv_links'
 import { movesFrom, STAGES } from '#domain/pipeline'
 import { MoveRefused, moveApplication } from '#services/pipeline_service'
@@ -41,6 +43,7 @@ import { engagementNote } from '#presenters/work_presenter'
 import { formsForApplicant } from '#presenters/interview_form_presenter'
 import { rejectionsForEmployer } from '#presenters/rejection_presenter'
 import { readExplanation } from '#services/rejection_drafting'
+import { labelBoxFor, labelsForList } from '#presenters/label_presenter'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -50,16 +53,10 @@ export default class ApplicantsController {
   async index({ inertia, params, request, company, membership }: HttpContext) {
     const job = await findAdvert({ company, membership }, params.id)
 
-    const stage = request.input('stage')
     const sort = parseApplicantSort(request.input('sort'))
     const page = parsePage(request.input('page'))
-    const query = Application.query().where('job_id', job.id)
-    if ([...STAGES, 'withdrawn'].includes(stage)) query.where('status', stage)
-    const name = String(request.input('q', '')).trim().slice(0, 120)
-    if (name) query.whereRaw("candidate_name ILIKE ? ESCAPE '\\'", [`%${escapeLike(name)}%`])
-    const availability = parseAvailabilityFilter(request.qs())
-    const unfiltered = query.clone()
-    applyAvailabilityFilter(query, availability)
+    const filtered = await applicantsAsked({ company, membership, request }, job)
+    const { query, unfiltered, stage, q, availability, label } = filtered
     if (sort === 'rating') {
       query.orderByRaw(
         '(select avg(score) from application_ratings r where r.application_id = applications.id) desc nulls last'
@@ -73,6 +70,10 @@ export default class ApplicantsController {
       ? Number((await unfiltered.count('* as total').first())!.$extras.total) - result.total
       : 0
 
+    const labels = await labelsOn(
+      'application_id',
+      applications.map(({ id }) => id)
+    )
     const counts = await db
       .from('applications')
       .where('job_id', job.id)
@@ -84,13 +85,14 @@ export default class ApplicantsController {
       job: { id: job.id, title: job.title, status: job.status, path: job.path },
       interviewsAvailable: await llmAvailable('interview', { companyId: company.id }),
       exercisesAvailable: codeRunner() !== null,
-      stage: stage ?? null,
+      stage,
       sort,
-      q: name,
+      q,
       availability: { ...availability, leftOut },
       meta: { currentPage: result.currentPage, lastPage: result.lastPage },
       counts: Object.fromEntries(counts.map((row) => [row.status, Number(row.total)])),
       ranking: ranked?.ranking ?? null,
+      labels: await labelsForList({ company, membership }, job.id, label),
       applications: applications.map((application) => ({
         id: application.id,
         name: application.candidateName,
@@ -101,6 +103,8 @@ export default class ApplicantsController {
         hoursPerWeek: application.preferences?.hoursPerWeek ?? null,
         match: ranked?.matches.get(application.id) ?? null,
         rating: summariseRatings(application.ratings.map((r) => r.score)).average,
+        labels: (labels.get(application.id) ?? []).map(({ id, name }) => ({ id, name })),
+        canHaveLabels: application.status !== 'withdrawn' && application.anonymisedAt === null,
       })),
     })
   }
@@ -186,6 +190,7 @@ export default class ApplicantsController {
       offers: await offersForEmployer(application),
       work: await engagementNote(application),
       interviewForms: await formsForApplicant(application, auth.user!),
+      labels: await labelBoxFor({ company, membership }, { applicationId: application.id }),
       rejections: await rejectionsForEmployer(application, auth.user!, company),
       interviewers: membership.may('applicants.assign')
         ? await interviewersOf(company.id, application.id)
@@ -223,19 +228,41 @@ export default class ApplicantsController {
 }
 
 /**
- * The applicants of one advert as CSV: contact details, stage, dates and
- * the team's average rating, start date and hours. No CVs, cover letters,
- * notes or forms about talks, and no minimum pay even where it is shared; those
- * stay in the app. No match either: a file with a bare number would be passed on
+ * The applicants of an advert that an address asks for: by stage, name, label
+ * and availability. The page and the file read it the same way. `unfiltered`
+ * is the same without the availability, to say how many that left out.
+ */
+async function applicantsAsked(
+  { company, membership, request }: Pick<HttpContext, 'company' | 'membership' | 'request'>,
+  job: Job
+) {
+  const stage = request.input('stage')
+  const query = Application.query().where('job_id', job.id)
+  if ([...STAGES, 'withdrawn'].includes(stage)) query.where('status', stage)
+  const q = String(request.input('q', '') ?? '')
+    .trim()
+    .slice(0, 120)
+  if (q) query.whereRaw("candidate_name ILIKE ? ESCAPE '\\'", [`%${escapeLike(q)}%`])
+  const label = await parseLabelFilter({ company, membership }, request.input('label'))
+  applyLabelFilter(query, label)
+  const availability = parseAvailabilityFilter(request.qs())
+  const unfiltered = query.clone()
+  applyAvailabilityFilter(query, availability)
+  return { query, unfiltered, stage: stage ?? null, q, availability, label }
+}
+
+/**
+ * The applicants of one advert as CSV, all of them or those the list is
+ * filtered to: contact details, stage, dates and the team's average rating, start
+ * date and hours. No CVs, cover letters, labels, notes or forms about talks, and no
+ * minimum pay even where it is shared; those stay in the app. No match either: a file with a bare number would be passed on
  * without the reasons.
  */
 export async function exportApplicants(ctx: HttpContext) {
   const { params, response, company } = ctx
   const job = await findAdvert(ctx, params.id)
-  const applications = await Application.query()
-    .where('job_id', job.id)
-    .preload('ratings')
-    .orderBy('created_at', 'asc')
+  const { query } = await applicantsAsked(ctx, job)
+  const applications = await query.preload('ratings').orderBy('created_at', 'asc')
 
   const csv = toCsv(
     [
