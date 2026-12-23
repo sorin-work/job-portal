@@ -23,6 +23,8 @@ export const MAIL_KINDS: Record<MailName, NotificationKind | 'always_and_bell' |
   company_invitation: 'always',
   contact_accepted: 'contacts',
   contact_request: 'requests',
+  // If somebody else asked for it, its owner has to hear of it.
+  data_export: 'always_and_bell',
   engagement_update: 'own_work',
   exercise_invitation: 'invitations',
   exercise_update: 'interviews',

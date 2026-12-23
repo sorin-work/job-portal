@@ -7,6 +7,7 @@ import CompanyMember from '#models/company_member'
 import { deleteCv } from '#services/cv_storage'
 import { inBackground } from '#services/identity/background'
 import { forgetJobsOf } from '#services/background/queue'
+import { deleteArchives, forgetExportsOf } from '#services/data_export/service'
 import { forgetItemsAbout } from '#services/notification_service'
 import { forgetOwnConnection } from '#services/llm/company_connection'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
@@ -45,6 +46,7 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * the account go too, and so does what the bells of the companies had about
  * them. Webhooks of the companies are told, so that copies fetched through the
  * API can be deleted there.
+ * An archive they had made with all of their data is deleted too, and the log of it.
  * An offer they accepted stays with the company, with their name in it, because
  * it is an agreement between the two; all other offers are deleted.
  * What becomes of referrals, on both sides, is at `forgetReferralsOf`.
@@ -73,6 +75,7 @@ export async function deleteAccount(user: User) {
   const files: string[] = []
   const skillTags: number[] = []
   const recordings: string[] = []
+  const archives: string[] = []
   const signings: SigningSessions = []
   let leaves: number | undefined
 
@@ -186,6 +189,7 @@ export async function deleteAccount(user: User) {
     }
     await forgetContractor(user.id, trx)
     await dropDraftsOf(user.id, trx)
+    archives.push(...(await forgetExportsOf(user.id, trx)))
     await forgetJobsOf(user.id, trx)
     await trx.from('users').where('id', user.id).delete()
     await Tag.deleteUnused(skillTags, trx)
@@ -198,6 +202,7 @@ export async function deleteAccount(user: User) {
 
   if (leaves !== undefined) await releaseAbsentPeople(leaves)
   await deleteFiles(recordings)
+  await deleteArchives(archives)
   for (const key of files) {
     try {
       await deleteCv(key)

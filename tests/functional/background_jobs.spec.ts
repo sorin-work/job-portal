@@ -34,6 +34,8 @@ import ExerciseInvitationNotification from '#mails/exercise_invitation_notificat
 import ExerciseUpdateNotification from '#mails/exercise_update_notification'
 import ContactAcceptedNotification from '#mails/contact_accepted_notification'
 import ContactRequestNotification from '#mails/contact_request_notification'
+import DataExport from '#models/data_export'
+import DataExportNotification from '#mails/data_export_notification'
 import InterviewInvitationNotification from '#mails/interview_invitation_notification'
 import InterviewJudgementNotification from '#mails/interview_judgement_notification'
 import InterviewUpdateNotification from '#mails/interview_update_notification'
@@ -649,6 +651,16 @@ test.group('Background jobs: emails', (group) => {
       reference: 'one',
     })
 
+    const dataExport = await DataExport.create({
+      userId: candidate.id,
+      status: 'ready',
+      fileKey: 'exports/secret.zip',
+      size: 1,
+      askedAt: DateTime.now(),
+      readyAt: DateTime.now(),
+      expiresAt: DateTime.now().plus({ days: 3 }),
+    })
+
     const originals: QueuedMail[] = [
       await EngagementUpdateNotification.about(engagement, 'started'),
       (await InvoiceUpdateNotification.about(invoice.id, 'issued'))!,
@@ -677,6 +689,7 @@ test.group('Background jobs: emails', (group) => {
         days: CONTACT_LIMITS.answerDays,
         requestId: request.id,
       }),
+      (await DataExportNotification.about(dataExport.id))!,
       new ExerciseInvitationNotification(candidate.email, {
         ...names,
         minutes: 45,

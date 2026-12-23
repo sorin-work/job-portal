@@ -3,6 +3,7 @@ import hash from '@adonisjs/core/services/hash'
 import { changePasswordValidator, deleteAccountValidator } from '#validators/auth'
 import { DeletionRefused, deleteAccount } from '#services/account_deletion'
 import { audit } from '#services/audit'
+import env from '#start/env'
 import CompanyMember from '#models/company_member'
 
 export default class AccountController {
@@ -15,6 +16,8 @@ export default class AccountController {
         role: user.role,
         createdAt: user.createdAt.toISO(),
       },
+      // The address every email comes from. docs/data-export.md asks that somebody reads it.
+      contact: env.get('MAIL_FROM', 'jobs@example.com'),
     })
   }
 
