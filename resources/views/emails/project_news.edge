@@ -3,25 +3,33 @@
   @if(news === 'new_dates')
     <p>
       {{ company }}
-      has changed the dates of the project <strong>{{ project }}</strong>. It is now {{ period }}. If that does not suit you, you can say no or leave on its page.
+      has changed the dates of the project
+      <strong>{{ project }}</strong>. It is now
+      {{ period }}. If that does not suit you, you can say no or leave on its page.
     </p>
   @elseif(news === 'place_ended')
     <p>{{ company }} has ended your place in the project <strong>{{ project }}</strong>.</p>
   @elseif(news === 'offer_ended')
     <p>
       {{ company }}
-      has taken back the offer of a place in the project <strong>{{ project }}</strong>. You do not have to do anything.
+      has taken back the offer of a place in the project
+      <strong>{{ project }}</strong>. You do not have to do anything.
     </p>
   @elseif(news === 'list_ended')
     <p>
       {{ company }}
-      has taken you off the waiting list of the project <strong>{{ project }}</strong>.
+      has taken you off the waiting list of the project
+      <strong>{{ project }}</strong>.
     </p>
   @else
     <p>
       {{ company }}
-      takes nobody else into the project <strong>{{ project }}</strong>. Your offer or your spot on the waiting list has ended with that.
+      takes nobody else into the project
+      <strong>
+        {{ project }}
+      </strong>. Your offer or your spot on the waiting list has ended with that.
     </p>
   @end
+
   <p><a href="{{ url }}" style="color:#1f5fbf;">Open the page of the project</a></p>
 @end

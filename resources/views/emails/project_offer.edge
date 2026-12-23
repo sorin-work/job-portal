@@ -1,11 +1,18 @@
 @component('components/email_layout')
   <p>Hello {{ name }},</p>
-  <p>{{ company }} offers you a place in the project <strong>{{ project }}</strong>, {{ period }}.</p>
+  <p>
+    {{ company }}
+    offers you a place in the project
+    <strong>{{ project }}</strong>,
+    {{ period }}.
+  </p>
   @if(startsOn)
     <p>You would start on {{ startsOn }}.</p>
   @end
+
   <p>
-    Please say yes or no by {{ answerBy }}. The company can ask more people than it has places. If all are taken when you say yes, you go on the waiting list, and we tell you so at once.
+    Please say yes or no by
+    {{ answerBy }}. The company can ask more people than it has places. If all are taken when you say yes, you go on the waiting list, and we tell you so at once.
   </p>
   <p>
     A place in a project is not an employment and not a contract. Pay, hours and terms are agreed separately.
