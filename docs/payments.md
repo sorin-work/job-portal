@@ -178,7 +178,7 @@ a legal question to answer before you start.
    `v2.core.account[requirements].updated` and `v2.core.account.closed`. It has
    a signing secret of its own.
 
-The API version is pinned in `app/services/payments/stripe.ts`. Transfers only
+The API version is pinned in `app/services/stripe_client.ts`. Transfers only
 reach countries that your own country's Stripe account may send to.
 
 ## Before real money moves
