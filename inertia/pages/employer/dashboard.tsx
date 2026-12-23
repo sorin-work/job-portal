@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
 import { Card } from '~/components/ui'
+import { HiringLink } from '~/components/hiring_charts'
 import { STAGE_LABELS, STAGES } from '@domain/pipeline'
 
 type Props = {
@@ -77,6 +78,7 @@ export default function Dashboard({ company, counts }: Props) {
               </li>
             ))}
           </ul>
+          <HiringLink />
         </Card>
         <Card>
           <h2 className="mb-3 font-semibold">Busiest open adverts</h2>
