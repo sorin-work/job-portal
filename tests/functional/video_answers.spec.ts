@@ -46,12 +46,17 @@ const LARGE = (() => {
   head.writeBigUInt64BE(BigInt(padding.length) | (1n << 56n), 1)
   return Buffer.concat([VIDEO, head, padding])
 })()
-/** The same video with a last picture two minutes later. */
-const LONG = Buffer.concat([
-  VIDEO,
-  Buffer.from([0xe7, 0x83, 0x01, 0xd4, 0xc0]),
-  Buffer.from([0xa3, 0x85, 0x81, 0x00, 0x00, 0x00, 0x00]),
-])
+/** The same video with a last picture so many seconds later. */
+function lasting(seconds: number) {
+  const at = Buffer.alloc(4)
+  at.writeUInt32BE(seconds * 1000)
+  return Buffer.concat([
+    VIDEO,
+    Buffer.from([0xe7, 0x84]),
+    at,
+    Buffer.from([0xa3, 0x85, 0x81, 0x00, 0x00, 0x00, 0x00]),
+  ])
+}
 const QUESTIONS = [
   { prompt: 'What interests you about this job?', seconds: 60 },
   { prompt: 'Explain what a database index is.', seconds: 90 },
@@ -416,10 +421,16 @@ test.group('Video answers: the candidate', (group) => {
       refused.assertStatus(422)
       assert.include(refused.body().error, 'not a video')
     }
-    const long = await send(LONG)
+    // 60 seconds are planned, and double is taken from everybody.
+    const long = await send(lasting(126))
     long.assertStatus(422)
-    assert.include(long.body().error, '60 seconds')
+    assert.include(long.body().error, '120 seconds')
     assert.lengthOf(await VideoAnswer.all(), 0)
+    const longer = await send(lasting(118))
+    longer.assertStatus(200)
+    const kept = await VideoAnswer.firstOrFail()
+    assert.equal(kept.seconds, 118)
+    await kept.delete()
 
     const large = await page.start(0, VIDEO_BYTES_MAX + 1)
     large.assertStatus(422)

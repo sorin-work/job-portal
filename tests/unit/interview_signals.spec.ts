@@ -4,6 +4,7 @@ import {
   NO_SIGNALS_AGREED,
   believable,
   describeSignals,
+  forTeam,
   signalsNotice,
   type AnswerSignals,
 } from '#domain/interview_signals'
@@ -164,6 +165,7 @@ test.group('Interview signals: who is told what', () => {
       'not which keys you press',
       'The team of Northwind sees',
       'and so do you',
+      'The two times only you see',
       'no AI model',
       'no part of a score',
       'dictate',
@@ -181,7 +183,20 @@ test.group('Interview signals: who is told what', () => {
     for (const way of ['another program', 'dictation', 'screen reader', 'slow typing', 'phone']) {
       assert.include(HOW_TO_READ_SIGNALS, way)
     }
+    assert.include(HOW_TO_READ_SIGNALS, 'How long an answer took is not shown')
     assert.include(NO_SIGNALS_AGREED, 'not told')
+  })
+
+  test('the team gets no times, and not even that they are missing', ({ assert }) => {
+    const all = { openSeconds: 5000, firstTextSeconds: 900, pastedCharacters: 7, timesAway: 2 }
+    assert.deepEqual(forTeam(all), { pastedCharacters: 7, timesAway: 2 })
+    assert.isNull(forTeam(null))
+    const same = describeSignals(forTeam(all)!, 100)
+    assert.deepEqual(same, describeSignals(forTeam({ ...all, openSeconds: null })!, 100))
+    assert.deepEqual(same, [
+      '7 of 100 characters pasted.',
+      'The page was in the background 2 times.',
+    ])
   })
 
   test('an open page counts as the version it showed', ({ assert }) => {

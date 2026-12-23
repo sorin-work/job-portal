@@ -107,7 +107,7 @@ test.group('Interview signals', (group) => {
     return (page.inertiaProps as TeamPage).interviews.interview
   }
 
-  test('the candidate and the team see the same, the team when it is over', async ({
+  test('the candidate sees all of it, the team all but the times and only when it is over', async ({
     client,
     assert,
   }) => {
@@ -134,7 +134,15 @@ test.group('Interview signals', (group) => {
       .save()
     const late = await teamPage(client, application.id, owner)
     assert.isTrue(late.records)
-    assert.deepEqual(late.topics![0].exchanges[0].signals, seen)
+    // Exactly these: how long somebody took would tell who had more time.
+    const { pastedCharacters, timesAway } = SENT
+    assert.deepEqual(late.topics![0].exchanges[0].signals as object, {
+      pastedCharacters,
+      timesAway,
+    })
+    for (const time of ['openSeconds', 'firstTextSeconds']) {
+      assert.notInclude(JSON.stringify(late), time)
+    }
 
     // Nobody else's business.
     const { owner: stranger } = await createCompany()
