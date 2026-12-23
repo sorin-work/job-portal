@@ -12,6 +12,7 @@ import { matchCandidate } from '#services/match_service'
 import db from '@adonisjs/lucid/services/db'
 import { mayOpenAdvert } from '#services/company_people'
 import { referralOnAdvert } from '#presenters/referral_presenter'
+import { questionsOnAdvert } from '#presenters/advert_question_presenter'
 
 export default class JobsController {
   async index({ inertia, request }: HttpContext) {
@@ -125,6 +126,7 @@ export default class JobsController {
           },
         },
         referral: await referralOnAdvert(ctx, job),
+        questions: await questionsOnAdvert(job, auth.user),
       },
       { meta: jobMeta(job) }
     )
