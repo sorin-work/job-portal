@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import testUtils from '@adonisjs/core/services/test_utils'
+import ace from '@adonisjs/core/services/ace'
 import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
 import env from '#start/env'
@@ -710,5 +711,42 @@ test.group('Payments: over HTTP', (group) => {
     assert.isNotNull(await its(freshInvoice(invoice), 'heldAt'))
     await post(await createUser({ role: 'admin' }))
     assert.isNull(await its(freshInvoice(invoice), 'heldAt'))
+  })
+
+  test('every page says what its reader may know, and no more', async ({ client, assert }) => {
+    const { invoice, url, owner, contractor } = await paidOut()
+    const show = async (path: string, user: typeof owner, component: string) => {
+      const page = await client.get(path).loginAs(user).withInertia()
+      page.assertStatus(200)
+      page.assertInertiaComponent(component)
+      return JSON.stringify(page.inertiaProps)
+    }
+    const account = await db.from('payout_accounts').where('user_id', contractor.id).firstOrFail()
+    const base = `/employer/work/invoices`
+    const company = [
+      await show(base, owner, 'employer/work/invoices'),
+      await show(`${base}/${invoice.id}`, owner, 'employer/work/invoice'),
+    ]
+    for (const props of company) {
+      assert.include(props, invoice.label)
+      assert.notInclude(props, contractor.email)
+      assert.notInclude(props, account.account_id)
+    }
+    await show('/work/invoices', contractor, 'candidate/work/invoices')
+    await show(`/work/invoices/${invoice.id}`, contractor, 'candidate/work/invoice')
+    await show(url, owner, 'payments_mock')
+
+    await press(mock, url, 'dispute')
+    const admin = await createUser({ role: 'admin' })
+    assert.include(await show('/admin/money', admin, 'admin/money'), invoice.label)
+  })
+
+  test('the command for a monitor fails when the ledger is wrong', async ({ assert }) => {
+    const { invoice } = await paidOut()
+    const good = await ace.exec('ledger:check', [])
+    assert.equal(good.exitCode, 0)
+    await db.from('payouts').where('invoice_id', invoice.id).update({ reversed: 100 })
+    const bad = await ace.exec('ledger:check', [])
+    assert.equal(bad.exitCode, 1)
   })
 })
