@@ -1,6 +1,7 @@
 import { Link, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import { ChatLink } from '~/components/chat'
 import { Button, Card } from '~/components/ui'
 import {
   NOTIFICATION_KINDS,
@@ -102,6 +103,7 @@ export default function NotificationSettings({ choices, email, company }: Props)
         </p>
       ) : null}
       {/* What a whole company chooses, such as messages to a chat, is linked from here. */}
+      {company ? <ChatLink isOwner={company.isOwner} /> : null}
     </AppLayout>
   )
 }

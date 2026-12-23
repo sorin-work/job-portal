@@ -61,6 +61,9 @@ export default function CompanyPage(props: Props) {
               <a href="/employer/api" className="hover:underline">
                 API and webhooks
               </a>
+              <a href="/employer/chat" className="hover:underline">
+                Slack and Teams
+              </a>
             </>
           ) : null}
           <OfferTemplatesLink />

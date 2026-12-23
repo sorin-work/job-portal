@@ -7,7 +7,8 @@ export default function FetchNote({ company }: { company: string }) {
     <p className="text-xs text-slate-500">
       {company} may fetch this application with your CV into a hiring system of its own. If you
       delete your account here, we let that system know, but only {company} can delete the copy in
-      it.
+      it. Your name, the advert and the stage of your application may also be posted in a chat of
+      its team, such as Slack or Microsoft Teams, where only {company} can delete them.
     </p>
   )
 }
