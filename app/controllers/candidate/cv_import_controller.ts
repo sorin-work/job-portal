@@ -1,21 +1,31 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { errors as vineErrors } from '@vinejs/vine'
 import CandidateProfile from '#models/candidate_profile'
-import { reviewSuggestions } from '#domain/cv_import'
+import type { ImportSource } from '#domain/profile'
 import { llmAvailable, LlmUnavailable } from '#services/llm/index'
-import { loadStructuredProfile } from '#services/profile_service'
 import {
   ChoiceRefused,
   NoCv,
   currentCvImport,
   discardCvImport,
   isInLine,
+  reviewImport,
   saveCvImport,
   startCvImport,
 } from '#services/cv_import_service'
 import { cvImportSaveValidator } from '#validators/cv_import'
 
 const PAGE = '/profile/cv-import'
+
+/**
+ * The pages that show suggestions. Saving and throwing away is a PUT and a
+ * DELETE on each of them, and comes back to it with what is wrong.
+ */
+const SOURCES: Record<string, ImportSource> = {
+  [PAGE]: 'cv',
+  '/profile/github': 'github',
+  '/profile/linkedin': 'linkedin',
+}
 
 /**
  * Filling in the profile from the CV. One page for all of it: what happens to
@@ -43,15 +53,7 @@ export default class CvImportController {
         retryable: current.retryable,
         cut: current.cut,
       },
-      review:
-        current?.status === 'ready' && current.suggestions
-          ? reviewSuggestions(current.suggestions, {
-              headline: profile.headline ?? null,
-              location: profile.location ?? null,
-              summary: profile.summary ?? null,
-              ...(await loadStructuredProfile(user.id)),
-            })
-          : null,
+      review: await reviewImport(current),
     })
   }
 
@@ -66,7 +68,7 @@ export default class CvImportController {
     return response.redirect().toPath(PAGE)
   }
 
-  async save({ request, auth, response, session }: HttpContext) {
+  async save({ request, route, auth, response, session }: HttpContext) {
     try {
       const choice = await cvImportSaveValidator.validate(request.all())
       const saved = await saveCvImport(auth.getUserOrFail().id, choice)
@@ -83,12 +85,12 @@ export default class CvImportController {
         errors = Object.fromEntries(messages.map(({ field, message }) => [field, message]))
       } else throw error
       session.flashErrors(Object.fromEntries(Object.entries(errors).slice(0, 12)))
-      return response.redirect().toPath(PAGE)
+      return response.redirect().toPath(route!.pattern)
     }
   }
 
-  async discard({ auth, response, session }: HttpContext) {
-    await discardCvImport(auth.getUserOrFail().id)
+  async discard({ route, auth, response, session }: HttpContext) {
+    await discardCvImport(auth.getUserOrFail().id, SOURCES[route!.pattern])
     session.flash('success', 'The suggestions are gone. Your profile is as it was.')
     return response.redirect().toPath('/profile')
   }

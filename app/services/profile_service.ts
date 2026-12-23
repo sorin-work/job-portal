@@ -7,6 +7,7 @@ import CandidateExperience from '#models/candidate_experience'
 import CandidateEducation from '#models/candidate_education'
 import { tagSlug } from '#domain/slug'
 import { listedTags } from '#services/tag_service'
+import { loadLinks } from '#services/profile_links'
 import { refreshTalentProfile } from '#services/talent_service'
 import { shownTests } from '#services/skill_test_service'
 import {
@@ -108,6 +109,7 @@ export async function loadStructuredProfiles(
   }
   for (const row of experiences) profiles.get(row.userId)!.experiences.push(toExperience(row))
   for (const row of educations) profiles.get(row.userId)!.educations.push(toEducation(row))
+  for (const [userId, links] of await loadLinks(userIds, trx)) profiles.get(userId)!.links = links
   return profiles
 }
 

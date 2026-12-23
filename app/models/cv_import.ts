@@ -1,12 +1,14 @@
 import { DateTime } from 'luxon'
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import type { CvSuggestions } from '#domain/cv_import'
+import type { ImportSource } from '#domain/profile'
 
 export type CvImportStatus = 'reading' | 'asking' | 'ready' | 'failed'
 
 /**
- * One reading of a CV: from the click until the candidate has decided. Rows
- * are deleted as soon as they were used, see app/services/cv_import_service.ts.
+ * One reading of a CV, a GitHub account or a file from LinkedIn: from the
+ * click until the candidate has decided. Rows are deleted as soon as they were
+ * used, see app/services/cv_import_service.ts.
  */
 export default class CvImport extends BaseModel {
   @column({ isPrimary: true })
@@ -14,6 +16,9 @@ export default class CvImport extends BaseModel {
 
   @column()
   declare userId: number
+
+  @column()
+  declare source: ImportSource
 
   @column()
   declare status: CvImportStatus

@@ -8,17 +8,19 @@ import User from '#models/user'
 import CandidateProfile from '#models/candidate_profile'
 import CvImport from '#models/cv_import'
 import { readAnswer } from '#domain/cv_answer'
-import { BASIC_FIELDS, isEmpty, type CvSuggestions } from '#domain/cv_import'
+import { BASIC_FIELDS, isEmpty, reviewSuggestions, type CvSuggestions } from '#domain/cv_import'
 import { untrusted } from '#domain/llm'
-import type { SkillLevel } from '#domain/profile'
+import { PROFILE_LIMITS, type ImportSource, type SkillLevel } from '#domain/profile'
 import { defineJob, underway } from '#services/background/queue'
 import { CvUnreadable, readCvText } from '#services/cv_text'
 import { LlmError, LlmUnavailable, completeJson, llmAvailable } from '#services/llm/index'
+import { confirmedElsewhere, saveLinks } from '#services/profile_links'
 import {
   ProfileRefused,
   addEducation,
   addExperience,
   addSkill,
+  loadStructuredProfile,
   updateEducation,
   updateExperience,
   updateSkill,
@@ -31,6 +33,10 @@ import { cvAnswerValidator, type CvImportChoice } from '#validators/cv_import'
  * Fills in a profile from the CV: a click queues it, a worker reads while the
  * page asks how far it is, and what it finds waits in `cv_imports` until the
  * candidate has chosen. Nothing here writes to the profile before that.
+ *
+ * Suggestions from GitHub and LinkedIn wait in the same table, one row for each
+ * source, and are saved by the same function. Where they come from is in
+ * github_import_service.ts and linkedin_import_service.ts.
  */
 
 /** How long suggestions wait for a decision. */
@@ -38,7 +44,12 @@ const KEEP_DAYS = 7
 /** Old enough to ask whether its job is still there. */
 const LOST_SECONDS = 60
 
-const INTERRUPTED = 'Reading your CV was interrupted. Please start it again.'
+const INTERRUPTED: Record<ImportSource, string> = {
+  cv: 'Reading your CV was interrupted. Please start it again.',
+  github: 'Reading from GitHub was interrupted. Please connect again.',
+  // Read at once, so there is nothing to interrupt.
+  linkedin: 'Reading the file was interrupted. Please upload it again.',
+}
 const UNEXPECTED = 'Something went wrong while reading your CV. Please try again.'
 const NOTHING_FOUND = 'The AI model found nothing in your CV that fits a profile.'
 
@@ -71,25 +82,52 @@ export class NoCv extends Error {
 }
 
 /** Where an import stands, for the pages. Null when there is none. */
-export async function currentCvImport(userId: number): Promise<CvImport | null> {
-  const row = await CvImport.findBy('user_id', userId)
+export async function currentCvImport(
+  userId: number,
+  source: ImportSource = 'cv'
+): Promise<CvImport | null> {
+  const row = await CvImport.query().where({ user_id: userId, source }).first()
   if (!row || row.updatedAt < DateTime.now().minus({ days: KEEP_DAYS })) return null
-  if (await isLost(row)) row.merge({ status: 'failed', error: INTERRUPTED, retryable: true })
+  if (await isLost(row))
+    row.merge({ status: 'failed', error: INTERRUPTED[row.source], retryable: true })
   return row
 }
 
-const jobKey = (importId: number) => `cv_import:${importId}`
+/** The suggestions next to what the profile has now, for the page that asks. */
+export async function reviewImport(row: CvImport | null) {
+  if (row?.status !== 'ready' || !row.suggestions) return null
+  const profile = await CandidateProfile.find(row.userId)
+  const review = reviewSuggestions(row.suggestions, {
+    headline: profile?.headline ?? null,
+    location: profile?.location ?? null,
+    summary: profile?.summary ?? null,
+    ...(await loadStructuredProfile(row.userId)),
+  })
+  const suggested = row.suggestions.links ?? []
+  const elsewhere = await confirmedElsewhere(row.userId, suggested)
+  return {
+    ...review,
+    links: review.links.map((link) => {
+      const { githubId } = suggested[linkIndex(link.key)]
+      return { ...link, elsewhere: githubId !== null && elsewhere.has(githubId) }
+    }),
+  }
+}
+
+const linkIndex = (key: string) => Number(key.slice('link'.length))
+
+export const jobKey = (source: ImportSource, importId: number) => `${source}_import:${importId}`
 
 /** Nobody works on it and nobody will: its worker died more than once. */
 async function isLost(row: CvImport) {
   if (!row.isRunning) return false
   if (row.updatedAt > DateTime.now().minus({ seconds: LOST_SECONDS })) return false
-  return (await underway(jobKey(row.id))) === null
+  return (await underway(jobKey(row.source, row.id))) === null
 }
 
 /** Whether the reading has not begun, because others are being read first. */
 export async function isInLine(row: CvImport) {
-  return row.isRunning && (await underway(jobKey(row.id))) === 'waiting'
+  return row.isRunning && (await underway(jobKey(row.source, row.id))) === 'waiting'
 }
 
 /**
@@ -99,22 +137,49 @@ export async function isInLine(row: CvImport) {
 export async function startCvImport(userId: number) {
   if (!(await llmAvailable('cv_import'))) throw new LlmUnavailable()
 
+  await beginImport(userId, 'cv', async (importId, trx) => {
+    const profile = await CandidateProfile.find(userId, { client: trx })
+    if (!profile?.cvPath) throw new NoCv()
+    await cvImportJob.add({ importId }, { client: trx, userId, key: jobKey('cv', importId) })
+  })
+}
+
+/**
+ * Replaces what waits from the same source by a new reading, for which `queue`
+ * adds the job. Nothing happens while one is under way.
+ */
+export async function beginImport(
+  userId: number,
+  source: ImportSource,
+  queue: (importId: number, trx: TransactionClientContract) => Promise<unknown>
+) {
   await db.transaction(async (trx) => {
     // Two clicks at once wait for each other here.
     await lockUser(userId, trx)
-    const profile = await CandidateProfile.find(userId, { client: trx })
-    if (!profile?.cvPath) throw new NoCv()
-    const before = await CvImport.findBy('user_id', userId, { client: trx })
+    const before = await CvImport.query({ client: trx }).where({ user_id: userId, source }).first()
     if (before?.isRunning && !(await isLost(before))) return
     await before?.delete()
-    const row = await CvImport.create({ userId, status: 'reading' }, { client: trx })
-    await cvImportJob.add({ importId: row.id }, { client: trx, userId, key: jobKey(row.id) })
+    const row = await CvImport.create({ userId, source, status: 'reading' }, { client: trx })
+    await queue(row.id, trx)
+  })
+}
+
+/** Suggestions that needed no job, in the place of those from before. */
+export async function storeSuggestions(
+  userId: number,
+  source: ImportSource,
+  suggestions: CvSuggestions
+) {
+  await db.transaction(async (trx) => {
+    await lockUser(userId, trx)
+    await CvImport.query({ client: trx }).where({ user_id: userId, source }).delete()
+    await CvImport.create({ userId, source, status: 'ready', suggestions }, { client: trx })
   })
 }
 
 /** Forgets the suggestions, and an answer that is still to come. */
-export async function discardCvImport(userId: number) {
-  await CvImport.query().where('user_id', userId).delete()
+export async function discardCvImport(userId: number, source: ImportSource = 'cv') {
+  await CvImport.query().where({ user_id: userId, source }).delete()
 }
 
 /** For the scheduler. */
@@ -144,9 +209,9 @@ async function readFor(id: number) {
     const { text, cut } = await readCvText(profile.cvPath)
     // Gone when the CV or the account was deleted in the meantime. Then its
     // text goes nowhere.
-    if (!(await change(id, { status: 'asking', cut }))) return
+    if (!(await changeImport(id, { status: 'asking', cut }))) return
     const suggestions = await ask(text)
-    await change(
+    await changeImport(
       id,
       isEmpty(suggestions)
         ? { status: 'failed', error: NOTHING_FOUND, retryable: true }
@@ -155,7 +220,7 @@ async function readFor(id: number) {
   } catch (error) {
     const known = error instanceof CvUnreadable || error instanceof LlmError
     if (!known) logger.error({ err: error }, 'cv import failed')
-    await change(id, {
+    await changeImport(id, {
       status: 'failed',
       error: known ? error.message : UNEXPECTED,
       retryable: error instanceof LlmError ? error.retryable : !known,
@@ -175,7 +240,7 @@ async function ask(text: string): Promise<CvSuggestions> {
 }
 
 /** False when the row is gone, or belongs to a run that was given up. */
-async function change(id: number, columns: Record<string, unknown>) {
+export async function changeImport(id: number, columns: Record<string, unknown>) {
   const rows = await db
     .from('cv_imports')
     .where('id', id)
@@ -207,6 +272,7 @@ export async function saveCvImport(userId: number, choice: CvImportChoice): Prom
       .where({ id: choice.id, user_id: userId, status: 'ready' })
       .first()
     if (!row) return false
+    const { source } = row
 
     const errors: Record<string, string> = {}
     const attempt = async (key: string, work: () => Promise<unknown>) => {
@@ -225,13 +291,13 @@ export async function saveCvImport(userId: number, choice: CvImportChoice): Prom
     for (const { key, replaces, values } of changesFirst(choice.skills)) {
       await attempt(key, async () => {
         const { level, ...data } = await skillValidator.validate(values)
-        const skill = { ...data, level: level as SkillLevel | undefined, source: 'cv' as const }
+        const skill = { ...data, level: level as SkillLevel | undefined, source }
         await (replaces ? updateSkill(userId, replaces, skill, trx) : addSkill(userId, skill, trx))
       })
     }
     for (const { key, replaces, values } of changesFirst(choice.experiences)) {
       await attempt(key, async () => {
-        const job = { ...(await experienceValidator.validate(values)), source: 'cv' as const }
+        const job = { ...(await experienceValidator.validate(values)), source }
         await (replaces
           ? updateExperience(userId, replaces, job, trx)
           : addExperience(userId, job, trx))
@@ -239,11 +305,18 @@ export async function saveCvImport(userId: number, choice: CvImportChoice): Prom
     }
     for (const { key, replaces, values } of changesFirst(choice.educations)) {
       await attempt(key, async () => {
-        const study = { ...(await educationValidator.validate(values)), source: 'cv' as const }
+        const study = { ...(await educationValidator.validate(values)), source }
         await (replaces
           ? updateEducation(userId, replaces, study, trx)
           : addEducation(userId, study, trx))
       })
+    }
+    // Only which ones comes from the page. What they say is what was found.
+    const links = (row.suggestions?.links ?? []).filter((_, index) =>
+      choice.links?.some((key) => linkIndex(key) === index)
+    )
+    if (!(await saveLinks(userId, links, trx))) {
+      errors.links = `A profile holds up to ${PROFILE_LIMITS.links} links. Remove one first.`
     }
     // Undoes everything above.
     if (Object.keys(errors).length) throw new ChoiceRefused(errors)
