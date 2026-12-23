@@ -151,6 +151,11 @@ export default function Privacy() {
             else sees that, and you never see how others fit.
           </li>
           <li>
+            On an advert and on your saved jobs you also see which of the skills asked for are not
+            in your profile. That is worked out while the page loads and stored nowhere, and no
+            company is told that you looked.
+          </li>
+          <li>
             If companies can find you, the same calculation compares you with their adverts and puts
             you on a list next to the people who applied. It uses only what the preview shows, so
             your skills, full years and the skill tests you show, and your name is not on it. If you

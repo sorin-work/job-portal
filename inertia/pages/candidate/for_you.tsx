@@ -67,7 +67,7 @@ export default function JobsForYou({ hasSkills, jobs, meaning }: Props) {
                     it asks for none of your skills by name, but describes work close to yours.
                   </ByMeaning>
                 ) : null}
-                <MatchLine match={match} />
+                <MatchLine match={match} reader="candidate" />
               </JobCard>
             ))}
           </div>

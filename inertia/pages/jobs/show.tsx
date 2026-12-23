@@ -3,6 +3,7 @@ import type { PageProps } from '~/types'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card, Field, Select, TextArea } from '~/components/ui'
 import { ClientLine, ClientNote, HouseMark } from '~/components/house'
+import { AskedSkillsCard, profilePath, type AskedSkillWithTest } from '~/components/asked_skills'
 import { YourMatch } from '~/components/match_summary'
 import { ReferralCard, type AdvertReferral } from '~/components/referrals'
 import SkillList from '~/components/skill_list'
@@ -27,6 +28,8 @@ type Props = {
     skills: JobSkill[]
     /** Only for a candidate, and only about themselves. */
     match: Match | null
+    /** The same, skill by skill. Null after applying and for an empty profile. */
+    asked: AskedSkillWithTest[] | null
     similar: JobCardData[]
     company: JobCardData['company'] & {
       website: string | null
@@ -200,10 +203,16 @@ export default function JobShow({ job, referral }: Props) {
             ) : null}
           </Card>
           <ReferralCard referral={referral} path={job.path} company={job.company.name} />
+          <AskedSkillsCard asked={job.asked} jobId={job.id} url={url} />
           {/* Without tags there is nothing the candidate could do about it. */}
           {job.match && job.skills.length > 0 ? (
             <Card>
-              <YourMatch match={job.match} />
+              <YourMatch
+                match={job.match}
+                skillsAbove={job.asked !== null}
+                applied={job.applicationId !== null}
+                profileHref={profilePath(job.id, url)}
+              />
             </Card>
           ) : null}
           <Card>

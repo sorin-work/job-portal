@@ -1,6 +1,7 @@
 import { Link, router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import { BackToAdvert, type AdvertToReturnTo } from '~/components/asked_skills'
 import CvImportStart from '~/components/cv_import_start'
 import ProfileSections from '~/components/profile_sections'
 import { Button, Card, Field, TextArea, TextInput } from '~/components/ui'
@@ -29,6 +30,7 @@ type Props = {
   skillTests: SkillTestInfo[]
   sources: Sources
   practice: boolean
+  advert: AdvertToReturnTo | null
 }
 
 function CvImportBox({ available, status }: Props['cvImport']) {
@@ -134,6 +136,7 @@ export default function ProfilePage(props: Props) {
 
   return (
     <AppLayout title="Your profile">
+      <BackToAdvert advert={props.advert} />
       <h1 className="mb-2 text-2xl font-semibold">Your profile</h1>
       <p className="mb-6 text-sm text-slate-600">
         {props.inTalentPool
