@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon'
+import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -721,9 +722,13 @@ export async function endOldOffers(now = new Date()) {
     .distinct('project_id')
   let ended = 0
   for (const { project_id: id } of due) {
-    ended += await db.transaction(async (trx) => {
+    const ending = db.transaction(async (trx) => {
       const found = await Project.query({ client: trx }).where('id', id).forUpdate().first()
       return found ? endOverdueIn(found.id, trx) : 0
+    })
+    ended += await ending.catch((error) => {
+      logger.error({ err: error, project: id }, 'could not end the offers of a project')
+      return 0
     })
   }
   return ended

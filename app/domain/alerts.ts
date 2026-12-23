@@ -6,15 +6,23 @@ export type AlertFrequency = 'daily' | 'weekly'
 
 export const MAX_ALERTS_PER_USER = 10
 
+const HOURS: Record<AlertFrequency, number> = { daily: 24, weekly: 7 * 24 }
+
 /**
  * An alert is due a day (or a week) after the last email, with an hour of
  * slack so a scheduler that runs every 15 minutes does not drift a little
- * later every day.
+ * later every day. In hours, so that it is the same in every time zone and
+ * when the clocks change.
+ *
+ * This is the latest last email after which the next one is due at `now`. The
+ * scheduler asks the database with it, in alert_service.ts.
  */
+export function dueAfter(frequency: AlertFrequency, now: DateTime) {
+  return now.minus({ hours: HOURS[frequency] - 1 })
+}
+
 export function isDue(frequency: AlertFrequency, lastSentAt: DateTime | null, now: DateTime) {
-  if (!lastSentAt) return true
-  const gap = frequency === 'weekly' ? { days: 7 } : { days: 1 }
-  return lastSentAt.plus(gap).minus({ hours: 1 }) <= now
+  return !lastSentAt || lastSentAt <= dueAfter(frequency, now)
 }
 
 /**

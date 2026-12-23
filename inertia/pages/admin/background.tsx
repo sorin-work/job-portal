@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
 import AdminNav from '~/components/admin_nav'
+import SchedulerState, { type SchedulerProps } from '~/components/scheduler_state'
 import { Alert, Button, Card } from '~/components/ui'
 
 type Props = {
@@ -14,6 +15,7 @@ type Props = {
     failedAt: string
   }>
   stuck: boolean
+  scheduler: SchedulerProps
 }
 
 const KINDS: Record<string, string> = {
@@ -36,7 +38,7 @@ function retry(id?: number) {
   router.post(`/admin/background${id ? `/${id}` : ''}/retry`, {}, { preserveScroll: true })
 }
 
-export default function AdminBackground({ counts, failed, stuck }: Props) {
+export default function AdminBackground({ counts, failed, stuck, scheduler }: Props) {
   const kinds = [...new Set(counts.map(({ kind }) => kind))]
   const total = (kind: string, status: string) =>
     counts.find((row) => row.kind === kind && row.status === status)?.total ?? 0
@@ -53,6 +55,7 @@ export default function AdminBackground({ counts, failed, stuck }: Props) {
           </Alert>
         </div>
       ) : null}
+      <SchedulerState {...scheduler} />
 
       <Card className="mb-6 p-0">
         <table className="w-full text-left text-sm">
