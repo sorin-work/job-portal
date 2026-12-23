@@ -9,6 +9,8 @@ import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
 import type { BaseMail } from '@adonisjs/mail'
 import AuditLog from '#models/audit_log'
+import BillingAccount from '#models/billing_account'
+import plans from '#config/plans'
 import CompanyInvitation from '#models/company_invitation'
 import ContactRequest from '#models/contact_request'
 import Interview from '#models/interview'
@@ -72,6 +74,8 @@ import VerifyEmailNotification from '#mails/verify_email_notification'
 import { CONTACT_LIMITS } from '#domain/contact_requests'
 import { deleteAccount } from '#services/account_deletion'
 import { sendDueAlerts } from '#services/alert_service'
+import MockBilling from '#services/billing/mock'
+import { swapBilling } from '#services/billing/registry'
 import type { JobKind } from '#services/background/kinds'
 import {
   defineJob,
@@ -379,8 +383,18 @@ test.group('Background jobs: emails', (group) => {
 
   test('every email comes out of the queue as it went in, stored without personal data', async ({
     assert,
+    cleanup,
   }) => {
     const { company, owner } = await createCompany({ name: "Secretfirm & O'Neill" })
+    cleanup(swapBilling({ provider: new MockBilling({ secret: 'billing-secret' }), plans }))
+    await BillingAccount.create({
+      companyId: company.id,
+      provider: 'mock',
+      test: true,
+      reference: randomUUID(),
+      status: 'canceled',
+      plan: plans.paid[0].key,
+    })
     await addMember(company)
     const team = await db
       .from('users')
