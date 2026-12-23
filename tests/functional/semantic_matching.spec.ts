@@ -134,6 +134,26 @@ const profileRow = (userId: number, spaceId?: number) =>
     .first()
 const advertRow = (jobId: number) => db.from('job_vectors').where('job_id', jobId).first()
 
+async function stateOf(row: Promise<{ state: string }>) {
+  const { state } = await row
+  return state
+}
+
+async function countPool(client: ApiClient, user: User, query: string) {
+  const { meta } = await searchPool(client, user, query)
+  return meta.total
+}
+
+async function rowsOf(list: Promise<List>) {
+  const { rows } = await list
+  return rows
+}
+
+async function statusOf(response: ReturnType<typeof send>) {
+  const answer = await response
+  return answer.status()
+}
+
 /** A server, and all vectors computed with it. */
 async function useVectors(client: ApiClient, dimensions?: number) {
   const server = await embeddingServer(dimensions)
@@ -231,7 +251,7 @@ test.group('Matching by meaning: with or without pgvector', (group) => {
     // Works in any case; what it shows depends on the database.
     const page = await forYou(client, user)
     assert.equal(page.jobs[0].id, job.id)
-    assert.lengthOf((await shortlist(client, owner, job)).rows, 1)
+    assert.lengthOf(await rowsOf(shortlist(client, owner, job)), 1)
     await searchPool(client, owner, 'q=ledger')
     if ((await vectorExtension()) === 'ready') return
     await tendVectors()
@@ -245,7 +265,7 @@ test.group('Matching by meaning: with or without pgvector', (group) => {
     const guest = await client.put('/profile/meaning').withCsrfToken().redirects(0)
     guest.assertStatus(302)
     assert.equal(
-      (await send(client, owner, 'put', '/profile/meaning', { agreed: true })).status(),
+      await statusOf(send(client, owner, 'put', '/profile/meaning', { agreed: true })),
       403
     )
     for (const person of [owner, user]) {
@@ -254,7 +274,7 @@ test.group('Matching by meaning: with or without pgvector', (group) => {
         ['delete', '/admin/llm/vectors'],
         ['delete', '/admin/llm/vectors/building'],
       ] as const) {
-        assert.equal((await send(client, person, method, url)).status(), 404)
+        assert.equal(await statusOf(send(client, person, method, url)), 404)
       }
     }
   })
@@ -278,7 +298,8 @@ test.group('Matching by meaning: computing vectors', (group) => {
     assert.isAbove(estimate!.tokens, SAMPLE_TEXTS.join('').length / 4)
     // One dollar for a million tokens.
     await connection.merge({ inputPrice: 1000 }).save()
-    assert.isAbove((await overview(client, admin)).estimate!.cost!, 0)
+    const priced = await overview(client, admin)
+    assert.isAbove(priced.estimate!.cost!, 0)
     assert.lengthOf(server.seen, 0)
 
     await send(client, admin, 'post', '/admin/llm/vectors')
@@ -331,7 +352,8 @@ test.group('Matching by meaning: computing vectors', (group) => {
     const page = { fullName: 'Casey Secretname', headline: PAYMENTS.headline }
     await send(client, user, 'put', '/profile', { ...page, summary: 'New', phone: '+31612345679' })
     await drainJobs()
-    assert.equal((await profileRow(user.id)).text_hash, before.text_hash)
+    const same = await profileRow(user.id)
+    assert.equal(same.text_hash, before.text_hash)
     assert.lengthOf(server.texts(), sent)
 
     await send(client, user, 'put', '/profile', { ...page, headline: 'Nurse on a ward' })
@@ -339,7 +361,7 @@ test.group('Matching by meaning: computing vectors', (group) => {
     assert.containsSubset(waiting, { state: 'waiting', embedding: null })
     assert.notEqual(waiting.text_hash, before.text_hash)
     await drainJobs()
-    assert.equal((await profileRow(user.id)).state, 'ready')
+    assert.equal(await stateOf(profileRow(user.id)), 'ready')
     assert.lengthOf(server.texts(), sent + 1)
   })
 
@@ -363,7 +385,7 @@ test.group('Matching by meaning: computing vectors', (group) => {
     const last = server.texts().slice(-2)
     assert.match(last[0], /^Second/)
     assert.match(last[1], /^Third/)
-    assert.equal((await profileRow(user.id)).state, 'ready')
+    assert.equal(await stateOf(profileRow(user.id)), 'ready')
   })
 
   test('the vector of an advert comes and goes with it', async ({ client, assert }) => {
@@ -372,14 +394,14 @@ test.group('Matching by meaning: computing vectors', (group) => {
     const job = await createAdvert(company, FINTECH)
     await tendVectors()
     await drainJobs()
-    assert.equal((await advertRow(job.id)).state, 'ready')
+    assert.equal(await stateOf(advertRow(job.id)), 'ready')
 
     await send(client, owner, 'post', `/employer/jobs/${job.id}/close`)
     assert.isNull(await advertRow(job.id))
     await send(client, owner, 'post', `/employer/jobs/${job.id}/reopen`)
-    assert.equal((await advertRow(job.id)).state, 'waiting')
+    assert.equal(await stateOf(advertRow(job.id)), 'waiting')
     await drainJobs()
-    assert.equal((await advertRow(job.id)).state, 'ready')
+    assert.equal(await stateOf(advertRow(job.id)), 'ready')
 
     // Nothing says when it runs out; the scheduler looks.
     await job.merge({ expiresAt: DateTime.now().minus({ minutes: 1 }) }).save()
@@ -391,11 +413,11 @@ test.group('Matching by meaning: computing vectors', (group) => {
     const user = await createCandidate(PAYMENTS, { pool: true })
     const other = await createCandidate(NURSE)
     const { admin } = await useVectors(client)
-    assert.equal((await profileRow(user.id)).state, 'ready')
+    assert.equal(await stateOf(profileRow(user.id)), 'ready')
 
     // Leaving the pool is another choice: the vector stays for their own list.
     await switchOff(user)
-    assert.equal((await profileRow(user.id)).state, 'ready')
+    assert.equal(await stateOf(profileRow(user.id)), 'ready')
 
     await send(client, user, 'put', '/profile/meaning', { agreed: false })
     assert.isNull(await profileRow(user.id))
@@ -405,7 +427,7 @@ test.group('Matching by meaning: computing vectors', (group) => {
 
     await send(client, user, 'put', '/profile/meaning', { agreed: true })
     await drainJobs()
-    assert.equal((await profileRow(user.id)).state, 'ready')
+    assert.equal(await stateOf(profileRow(user.id)), 'ready')
 
     await deleteAccount(other)
     assert.isNull(await profileRow(other.id))
@@ -423,7 +445,8 @@ test.group('Matching by meaning: computing vectors', (group) => {
     await connection.merge({ enabled: false }).save()
     await tendVectors()
     assert.isNotNull(await profileRow(user.id))
-    assert.isFalse((await forYou(client, user)).meaning.offered)
+    const page = await forYou(client, user)
+    assert.isFalse(page.meaning.offered)
 
     await LlmAssignment.query().where('purpose', 'embedding').delete()
     await tendVectors()
@@ -435,13 +458,17 @@ test.group('Matching by meaning: computing vectors', (group) => {
     const job = await createAdvert(company, FINTECH)
     const user = await createCandidate(PAYMENTS)
     const { admin, space: old, server: oldServer } = await useVectors(client)
-    const jobIds = async () => (await forYou(client, user)).jobs.map(({ id }) => id)
+    const jobIds = async () => {
+      const { jobs } = await forYou(client, user)
+      return jobs.map(({ id }) => id)
+    }
     assert.deepEqual(await jobIds(), [job.id])
 
     // Vectors of another length: comparing one with an old one would be an error.
     const server = await embeddingServer(96)
     const connection = await connectEmbeddings(server, 'embed-large')
-    assert.isNotNull((await overview(client, admin)).estimate)
+    const before = await overview(client, admin)
+    assert.isNotNull(before.estimate)
     assert.deepEqual(await jobIds(), [job.id])
 
     // It breaks off after the samples.
@@ -464,7 +491,7 @@ test.group('Matching by meaning: computing vectors', (group) => {
     await refreshTalentProfile(user.id)
     await drainJobs()
     assert.lengthOf(oldServer.texts(), sentToOld + 1)
-    assert.equal((await profileRow(user.id, old.id)).state, 'ready')
+    assert.equal(await stateOf(profileRow(user.id, old.id)), 'ready')
     assert.deepEqual(await jobIds(), [job.id])
 
     await send(client, admin, 'post', '/admin/llm/vectors')
@@ -491,10 +518,31 @@ test.group('Matching by meaning: computing vectors', (group) => {
     await send(client, admin, 'delete', '/admin/llm/vectors/building')
     const results = await drainJobs()
     assert.equal(results.find(({ kind }) => kind === 'vectors')?.result, 'gone')
+    const spaces = await MeaningSpace.all()
     assert.deepEqual(
-      (await MeaningSpace.all()).map(({ id }) => id),
+      spaces.map(({ id }) => id),
       [space.id]
     )
+  })
+
+  test('after a failure it waits, and "Try again now" does not', async ({ client, assert }) => {
+    await createCandidate(PAYMENTS)
+    const server = await embeddingServer()
+    server.answer = () => ({ status: 503, error: 'busy' })
+    await connectEmbeddings(server)
+    const admin = await createUser({ role: 'admin' })
+    await send(client, admin, 'post', '/admin/llm/vectors')
+    await drainJobs()
+    server.answer = server.vectors
+    await drainJobs()
+    const failed = await overview(client, admin)
+    assert.isNotNull(failed.building!.problem)
+
+    await send(client, admin, 'post', '/admin/llm/vectors')
+    await drainJobs()
+    const { active, building } = await overview(client, admin)
+    assert.isNull(building)
+    assert.isNull(active!.problem)
   })
 
   test('a run for a model that is not chosen any more never takes over', async ({
@@ -512,8 +560,9 @@ test.group('Matching by meaning: computing vectors', (group) => {
     await drainJobs()
     assert.lengthOf(other.seen, 0)
     await tendVectors()
+    const spaces = await MeaningSpace.all()
     assert.deepEqual(
-      (await MeaningSpace.all()).map(({ id, status }) => ({ id, status })),
+      spaces.map(({ id, status }) => ({ id, status })),
       [{ id: space.id, status: 'active' }]
     )
     // The one in use goes on as before.
@@ -537,7 +586,7 @@ test.group('Matching by meaning: computing vectors', (group) => {
     assert.match(building!.problem!, /does not tell/)
     // Nobody's text was sent to it.
     assert.lengthOf(server.texts(), SAMPLE_TEXTS.length)
-    assert.equal((await profileRow(user.id)).state, 'waiting')
+    assert.equal(await stateOf(profileRow(user.id)), 'waiting')
     // The scheduler does not try all day.
     assert.equal(await tendVectors(), 0)
     assert.equal(await tendVectors(DateTime.now().plus({ hours: 7 }).toJSDate()), 1)
@@ -563,10 +612,11 @@ test.group('Matching by meaning: computing vectors', (group) => {
     const admin = await createUser({ role: 'admin' })
     await send(client, admin, 'post', '/admin/llm/vectors')
     await drainJobs()
-    assert.equal((await advertRow(long.id)).state, 'ready')
-    assert.equal((await advertRow(bad.id)).state, 'refused')
-    assert.equal((await advertRow(good.id)).state, 'ready')
-    assert.equal((await overview(client, admin)).active!.counts.refused, 1)
+    assert.equal(await stateOf(advertRow(long.id)), 'ready')
+    assert.equal(await stateOf(advertRow(bad.id)), 'refused')
+    assert.equal(await stateOf(advertRow(good.id)), 'ready')
+    const { active } = await overview(client, admin)
+    assert.equal(active!.counts.refused, 1)
   })
 
   test('a long run lets others have the model in between', async ({ client, assert, cleanup }) => {
@@ -643,7 +693,8 @@ test.group('Matching by meaning: jobs for a candidate', (group) => {
 
     await useVectors(client)
     // Nothing changes for somebody who did not agree.
-    assert.deepEqual((await forYou(client, user)).jobs, before.jobs)
+    const still = await forYou(client, user)
+    assert.deepEqual(still.jobs, before.jobs)
 
     await send(client, user, 'put', '/profile/meaning', { agreed: true })
     await drainJobs()
@@ -705,18 +756,18 @@ test.group('Matching by meaning: people for a company', (group) => {
     const user = await createCandidate(PAYMENTS, { pool: true, skills: ['Go'] })
     await useVectors(client)
 
-    assert.equal((await searchPool(client, owner, 'q=fintech')).meta.total, 0)
-    assert.lengthOf((await shortlist(client, owner, job)).rows, 0)
-    assert.equal((await searchPool(client, other.owner, 'q=fintech')).meta.total, 1)
-    assert.equal((await searchPool(client, other.owner, 'q=fintech&skills=Go')).meta.total, 1)
-    assert.equal((await searchPool(client, other.owner, 'q=fintech&skills=Rust')).meta.total, 0)
-    assert.lengthOf((await shortlist(client, other.owner, otherJob)).rows, 1)
+    assert.equal(await countPool(client, owner, 'q=fintech'), 0)
+    assert.lengthOf(await rowsOf(shortlist(client, owner, job)), 0)
+    assert.equal(await countPool(client, other.owner, 'q=fintech'), 1)
+    assert.equal(await countPool(client, other.owner, 'q=fintech&skills=Go'), 1)
+    assert.equal(await countPool(client, other.owner, 'q=fintech&skills=Rust'), 0)
+    assert.lengthOf(await rowsOf(shortlist(client, other.owner, otherJob)), 1)
 
     // Who leaves the pool is gone at once, whatever vectors there are.
     await switchOff(user)
-    assert.equal((await profileRow(user.id)).state, 'ready')
-    assert.equal((await searchPool(client, other.owner, 'q=fintech')).meta.total, 0)
-    assert.lengthOf((await shortlist(client, other.owner, otherJob)).rows, 0)
+    assert.equal(await stateOf(profileRow(user.id)), 'ready')
+    assert.equal(await countPool(client, other.owner, 'q=fintech'), 0)
+    assert.lengthOf(await rowsOf(shortlist(client, other.owner, otherJob)), 0)
   })
 
   test('the shortlist ends with those who are close, marked and without a new score', async ({
@@ -765,10 +816,11 @@ test.group('Matching by meaning: people for a company', (group) => {
     }
     await job.load('tags')
     const url = `/employer/jobs/${job.id}/applicants?sort=match`
-    const seen = async () => ({
-      matches: applications.map((application) => matchApplication(job, application)),
-      list: (await propsOf<{ applications: unknown[] }>(client, owner, url)).applications,
-    })
+    const seen = async () => {
+      const page = await propsOf<{ applications: unknown[] }>(client, owner, url)
+      const matches = applications.map((application) => matchApplication(job, application))
+      return { matches, list: page.applications }
+    }
     const before = await seen()
     await useVectors(client)
     assert.deepEqual(await seen(), before)
@@ -799,7 +851,8 @@ test.group('Matching by meaning: people for a company', (group) => {
     await connection.merge({ inputPrice: 1000, outputPrice: 1000 }).save()
     await setBudget(company.id, 0)
     const sent = server.seen.length
-    assert.equal((await searchPool(client, owner, 'q=fintech')).meaning, 'failed')
+    const page = await searchPool(client, owner, 'q=fintech')
+    assert.equal(page.meaning, 'failed')
     assert.lengthOf(server.seen, sent)
   })
 })

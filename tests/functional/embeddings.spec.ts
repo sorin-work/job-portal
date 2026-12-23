@@ -89,7 +89,8 @@ test.group('Embeddings over HTTP', (group) => {
     assert.isNull(await connectionFor('embedding'))
 
     await LlmAssignment.create({ purpose: 'embedding', connectionId: connection.id })
-    assert.equal((await connectionFor('embedding'))?.id, connection.id)
+    const chosen = await connectionFor('embedding')
+    assert.equal(chosen?.id, connection.id)
     await connection.merge({ enabled: false }).save()
     assert.isNull(await connectionFor('embedding'))
   })
@@ -106,7 +107,8 @@ test.group('Embeddings over HTTP', (group) => {
     env.set('LLM_BASE_URL', 'http://127.0.0.1:9/v1')
     assert.isNull(await connectionFor('embedding'))
     env.set('LLM_KIND', 'fake')
-    assert.equal((await connectionFor('embedding'))?.kind, 'fake')
+    const canned = await connectionFor('embedding')
+    assert.equal(canned?.kind, 'fake')
   })
 
   test('a connection for Anthropic cannot be chosen', async ({ client, assert }) => {

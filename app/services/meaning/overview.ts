@@ -10,6 +10,7 @@ import {
 import { SAMPLE_TEXTS } from '#domain/meaning_samples'
 import { MEANING_TEXT_MAX, TEXT_VERSION } from '#domain/meaning_text'
 import { callCost } from '#domain/llm_usage'
+import { dropLowPriority } from '#services/background/queue'
 import { countVectors, queueSpace } from '#services/meaning/builder'
 import {
   chosenModel,
@@ -149,6 +150,8 @@ export async function startVectors(): Promise<LlmTarget> {
         .update({ state: 'waiting', updated_at: new Date() })
     }
     await reconcile(space.id, trx)
+    // One that waits for its next try would keep a new one out.
+    await dropLowPriority('vectors', { spaceId: space.id })
     await queueSpace(space.id, trx)
   })
   return target
