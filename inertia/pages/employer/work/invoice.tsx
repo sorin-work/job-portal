@@ -42,8 +42,9 @@ export default function EmployerInvoice({ invoice, canManage, reasonMax, online 
               {online?.ready ? <PayButton invoice={invoice} url={url} online={online} /> : null}
               {online && !online.ready ? (
                 <Alert kind="info">
-                  It cannot be paid through this site yet, because the identity or the payout account
-                  of the contractor is not confirmed. They see on their own page what is missing.
+                  It cannot be paid through this site yet, because the identity or the payout
+                  account of the contractor is not confirmed. They see on their own page what is
+                  missing.
                 </Alert>
               ) : null}
               <div className="space-y-2">
@@ -116,8 +117,8 @@ function CreditForm({ url, reasonMax }: { url: string; reasonMax: number }) {
       >
         <h2 className="text-lg font-semibold">Something is wrong?</h2>
         <p className="text-sm text-slate-600">
-          An invoice is not changed. A credit note takes all of it back, and then the weeks can go on
-          a new one. Wrong hours are put right on the page of the week first.
+          An invoice is not changed. A credit note takes all of it back, and then the weeks can go
+          on a new one. Wrong hours are put right on the page of the week first.
         </p>
         <Field label="Why" name="reason" error={errors.reason} hint="Printed on the credit note.">
           <TextInput

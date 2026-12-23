@@ -52,8 +52,8 @@ export default function ContractorInvoices(props: Props) {
           <PayoutSetUp payouts={props.payouts} />
         ) : (
           <p className="text-sm text-slate-600">
-            Companies pay you directly, outside this site. Agree with them how, and look here whether
-            they have marked an invoice as paid.
+            Companies pay you directly, outside this site. Agree with them how, and look here
+            whether they have marked an invoice as paid.
           </p>
         )}
       </Card>
@@ -96,7 +96,9 @@ function PayoutSetUp({ payouts }: { payouts: Payouts }) {
           ) : null}
         </li>
         <li>
-          <p className="font-medium">A payout account at {provider}: {ACCOUNTS[account ?? 'none']}</p>
+          <p className="font-medium">
+            A payout account at {provider}: {ACCOUNTS[account ?? 'none']}
+          </p>
           <Account payouts={payouts} />
         </li>
       </ol>

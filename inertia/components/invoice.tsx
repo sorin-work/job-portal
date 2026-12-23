@@ -3,12 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Alert, Button, Card, Field, TextArea, cx } from '~/components/ui'
 import Pagination from '~/components/pagination'
 import { formatMinutes, formatMoney, formatRate } from '@domain/hourly_pay'
-import {
-  BILLING_DETAILS_MAX,
-  INVOICE_LABELS,
-  TAX_NOTE,
-  type InvoiceStatus,
-} from '@domain/invoices'
+import { BILLING_DETAILS_MAX, INVOICE_LABELS, TAX_NOTE, type InvoiceStatus } from '@domain/invoices'
 
 export type DraftRow = {
   engagementId: number

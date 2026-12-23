@@ -19,8 +19,8 @@ export default function PaymentsMock({ kind, id, back, status, checkout, actions
     <AppLayout title={title}>
       <h1 className="mb-4 text-2xl font-semibold">{title}</h1>
       <Alert kind="info">
-        No money moves here. The app runs with PAYMENTS_PROVIDER=mock; choose what should happen. Open
-        this address again for what can happen later.
+        No money moves here. The app runs with PAYMENTS_PROVIDER=mock; choose what should happen.
+        Open this address again for what can happen later.
       </Alert>
       <Card className="mt-6 flex flex-col items-start gap-3">
         <p className="text-sm">

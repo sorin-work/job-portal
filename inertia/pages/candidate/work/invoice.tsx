@@ -1,12 +1,7 @@
 import { Link } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
 import { Alert } from '~/components/ui'
-import {
-  InvoiceNotes,
-  InvoicePaper,
-  PrintButton,
-  type InvoiceDetail,
-} from '~/components/invoice'
+import { InvoiceNotes, InvoicePaper, PrintButton, type InvoiceDetail } from '~/components/invoice'
 import { formatMoney } from '@domain/hourly_pay'
 
 export default function ContractorInvoice({ invoice }: { invoice: InvoiceDetail }) {

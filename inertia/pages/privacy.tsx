@@ -212,22 +212,41 @@ export default function Privacy() {
             contact details. The company may still know from its own papers whose they were.
           </li>
           <li>
+            An invoice for approved weeks shows your name, the details you entered for invoices, and
+            the hours, rates and sums. You and the company see it. Once issued it is never changed
+            and never deleted, because both of you have to keep such papers for years by law. So it
+            stays, with your name on it, when you delete your account; what goes is the link to your
+            account and the details you entered for further invoices. Our own ledger has sums and
+            numbers of invoices and no names. While money for you is on its way, your account cannot
+            be deleted, because we would no longer know where to send it.
+          </li>
+          <li>
+            If this site can pay you and you set up payouts, we send your email address and your
+            country to the payment provider, Stripe. Your bank details and whatever else it needs
+            you enter there. We never see them; we keep the number of your account there and whether
+            it is ready. The company sees whether you can be paid through this site, and nothing
+            more about it. The provider also gets the number and the sum of each invoice. The
+            account there is yours: deleting your account here removes its number from this site but
+            does not close it.
+          </li>
+          <li>
             Deleting your account removes your profile, skill tests, work preferences, CV files,
             saved jobs, alerts, general interviews and contact requests, with what you shared
             through them, and removes your details, the copy of your profile, CV, cover letter,
             answers, interviews with their recordings and scores, coding exercises with every run,
             answers on video, and preferences from every application. The company keeps only that an
-            anonymous application existed and how far it went, and the hours it approved. If you had
-            your identity checked, we also ask the provider to delete what it collected, and keep
-            the number of that check until the provider confirms.
+            anonymous application existed and how far it went, the hours it approved and the
+            invoices for them. If you had your identity checked, we also ask the provider to delete
+            what it collected, and keep the number of that check until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>
         <ul className="list-disc space-y-1 pl-6">
           <li>
-            What your team does in the company (adverts, moves of applicants, invitations, rates and
-            approvals of contractors) is recorded in the activity log, with the email of who did it.
-            So is every profile opened in the talent pool, with a random code instead of a name.
+            What your team does in the company (adverts, moves of applicants, invitations, rates,
+            approvals and invoices of contractors) is recorded in the activity log, with the email
+            of who did it. So is every profile opened in the talent pool, with a random code instead
+            of a name.
           </li>
           <li>
             CV links work for ten minutes and only for members of the company; for our own adverts
@@ -249,6 +268,13 @@ export default function Privacy() {
             nobody. It is deleted when you remove it or when the last person leaves the company.
             What candidates write in interviews then goes to the provider you chose, except for
             those who agreed to an interview before this page said so.
+          </li>
+          <li>
+            If you pay an invoice through this site, you do that on the pages of the payment
+            provider, Stripe. It learns the number and the sum of the invoice from us, and your card
+            or bank details from you. We keep the number of the payment, the sum, and whether it was
+            refunded or disputed. Messages from the provider are kept for 90 days, as numbers only.
+            What you enter for your invoices is printed on them and stays there.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Emails and other work in the background</h2>
