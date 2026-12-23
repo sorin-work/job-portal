@@ -1,0 +1,7 @@
+{{ weeks.length === 1 ? 'One week waits' : `${weeks.length} weeks wait` }} for somebody at {{ company }} to approve the hours:
+
+@each(week in weeks)
+- {{ week }}
+@end
+
+Look at the hours: {{ url }}

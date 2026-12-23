@@ -1,0 +1,14 @@
+@component('components/email_layout')
+  <p>
+    {{ weeks.length === 1 ? 'One week waits' : `${weeks.length} weeks wait` }}
+    for somebody at
+    {{ company }}
+    to approve the hours:
+  </p>
+  <ul>
+    @each(week in weeks)
+      <li>{{ week }}</li>
+    @end
+  </ul>
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Look at the hours</a></p>
+@end

@@ -1,0 +1,11 @@
+Hello {{ name }},
+
+@if(hours)
+You entered {{ hours }} hours for {{ company }} in the week {{ week }} and have not submitted them yet.
+@else
+There are no hours for {{ company }} in the week {{ week }} yet. If you did not work that week, there is nothing to do.
+@end
+
+This is the only reminder for this week.
+
+Open the week: {{ url }}

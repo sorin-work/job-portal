@@ -1,0 +1,19 @@
+Hello {{ name }},
+
+@if(what === 'removed')
+{{ company }} has removed the engagement for {{ title }}. No time was entered for it.
+@elseif(what === 'started')
+{{ company }} has started an engagement with you: {{ title }}.
+@else
+{{ company }} has changed your engagement {{ title }}. This is how it is now:
+@end
+
+@if(what !== 'removed')
+@each(line in terms)
+- {{ line }}
+@end
+
+If that is not what you agreed on, tell the company before you enter hours. Weeks that are approved do not change.
+
+@end
+Open your work: {{ url }}
