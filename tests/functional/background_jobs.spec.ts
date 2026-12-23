@@ -369,7 +369,7 @@ test.group('Background jobs: emails', (group) => {
   test('every email comes out of the queue as it went in, stored without personal data', async ({
     assert,
   }) => {
-    const { company, owner } = await createCompany({ name: 'Secretfirm' })
+    const { company, owner } = await createCompany({ name: "Secretfirm & O'Neill" })
     await addMember(company)
     const team = await db
       .from('users')
@@ -636,6 +636,8 @@ test.group('Background jobs: emails', (group) => {
       // The fake adds the sender of the config.
       again.message.nodeMailerMessage.from = undefined
       assert.equal(await written(again), await written(original))
+      // HTML has to be escaped, and plain text must not be.
+      assert.notMatch(String(original.message.toObject().message.text), /&(amp|lt|gt|quot|#\d+);/)
       mail.restore()
     }
   })

@@ -488,7 +488,7 @@ export async function askForOtherTimes(talkId: number, note: string | null) {
     if (talk.askedAt) throw new TalkRefused('The company knows already that no time suits you.')
     talk.merge({ askedAt: DateTime.now(), candidateNote: note })
     await talk.save()
-    const to = await TalkTimesWantedNotification.receivers(talk)
+    const to = await TalkTimesWantedNotification.receivers(talk, trx)
     if (to.length) await mail.sendLater(new TalkTimesWantedNotification(to, talk), { client: trx })
   })
 }

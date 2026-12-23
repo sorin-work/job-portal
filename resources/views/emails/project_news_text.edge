@@ -1,15 +1,15 @@
-Hello {{ name }},
+Hello {{{ name }}},
 
 @if(news === 'new_dates')
-{{ company }} has changed the dates of the project {{ project }}. It is now {{ period }}. If that does not suit you, you can say no or leave on its page.
+{{{ company }}} has changed the dates of the project {{{ project }}}. It is now {{{ period }}}. If that does not suit you, you can say no or leave on its page.
 @elseif(news === 'place_ended')
-{{ company }} has ended your place in the project {{ project }}.
+{{{ company }}} has ended your place in the project {{{ project }}}.
 @elseif(news === 'offer_ended')
-{{ company }} has taken back the offer of a place in the project {{ project }}. You do not have to do anything.
+{{{ company }}} has taken back the offer of a place in the project {{{ project }}}. You do not have to do anything.
 @elseif(news === 'list_ended')
-{{ company }} has taken you off the waiting list of the project {{ project }}.
+{{{ company }}} has taken you off the waiting list of the project {{{ project }}}.
 @else
-{{ company }} takes nobody else into the project {{ project }}. Your offer or your spot on the waiting list has ended with that.
+{{{ company }}} takes nobody else into the project {{{ project }}}. Your offer or your spot on the waiting list has ended with that.
 @end
 
-Open the page of the project: {{ url }}
+Open the page of the project: {{{ url }}}

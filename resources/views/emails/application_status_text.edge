@@ -1,15 +1,15 @@
-Hello {{ name }},
+Hello {{{ name }}},
 
 @if(status === 'interview')
-{{ company }} would like to talk to you about {{ job }}. They will contact you to arrange a time.
+{{{ company }}} would like to talk to you about {{{ job }}}. They will contact you to arrange a time.
 @elseif(status === 'offer')
-Good news: {{ company }} wants to make you an offer for {{ job }}.
+Good news: {{{ company }}} wants to make you an offer for {{{ job }}}.
 @elseif(status === 'hired')
-Congratulations on your new job as {{ job }} at {{ company }}.
+Congratulations on your new job as {{{ job }}} at {{{ company }}}.
 @elseif(status === 'rejected')
-Thank you for applying for {{ job }}. {{ company }} has decided not to take your application further this time.
+Thank you for applying for {{{ job }}}. {{{ company }}} has decided not to take your application further this time.
 @else
-There is news on your application for {{ job }} at {{ company }}.
+There is news on your application for {{{ job }}} at {{{ company }}}.
 @end
 
-See your applications: {{ url }}
+See your applications: {{{ url }}}

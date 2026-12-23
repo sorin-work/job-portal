@@ -1,13 +1,13 @@
 Hello,
 
 @if(event.kind === 'job_hidden')
-A moderator hid the advert "{{ event.job }}". It no longer shows in search and takes no applications. The reason given: {{ event.reason }}
+A moderator hid the advert "{{{ event.job }}}". It no longer shows in search and takes no applications. The reason given: {{{ event.reason }}}
 @elseif(event.kind === 'job_restored')
-The advert "{{ event.job }}" is visible again.
+The advert "{{{ event.job }}}" is visible again.
 @elseif(event.kind === 'company_suspended')
-{{ company }} is suspended. Its adverts are hidden and nothing new can be published. The reason given: {{ event.reason }}
+{{{ company }}} is suspended. Its adverts are hidden and nothing new can be published. The reason given: {{{ event.reason }}}
 @else
-{{ company }} is no longer suspended. Published adverts show again.
+{{{ company }}} is no longer suspended. Published adverts show again.
 @end
 
 Reply to this email if you think this is a mistake.

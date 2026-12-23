@@ -1,3 +1,4 @@
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type Talk from '#models/talk'
 import { isActive } from '#domain/pipeline'
 import { mailAddressesOf } from '#services/company_people'
@@ -22,9 +23,9 @@ export default class TalkTimesWantedNotification extends QueuedMail {
   }
 
   /** Those who take part; if none is left, whoever reads about interviews. */
-  static async receivers(talk: Talk) {
+  static async receivers(talk: Talk, trx?: TransactionClientContract) {
     if (talk.people.length) return talk.people.map((person) => person.email)
-    return mailAddressesOf(talk.application.job.companyId, 'interviews')
+    return mailAddressesOf(talk.application.job.companyId, 'interviews', { trx })
   }
 
   toQueue() {
