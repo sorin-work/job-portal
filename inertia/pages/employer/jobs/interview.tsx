@@ -1,5 +1,5 @@
 import { Link, useForm } from '@inertiajs/react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { Alert, Button, Card, Field, TextArea, TextInput } from '~/components/ui'
 import {
@@ -12,14 +12,21 @@ import {
 
 type Topic = { title: string; lookFor: string }
 
-/** Also on the admins' page of a general interview. */
-export function TopicsEditor(props: {
-  value: Topic[]
-  onChange: (value: Topic[]) => void
+/**
+ * Also on the admins' page of a general interview, and for the kits of people,
+ * whose topics have more to them: `blank` is a new one and `more` its fields.
+ */
+export function TopicsEditor<T extends Topic = Topic>(props: {
+  value: T[]
+  onChange: (value: T[]) => void
   errors: Record<string, string>
+  min?: number
+  blank?: T
+  more?: (topic: T, index: number, change: (patch: Partial<T>) => void) => ReactNode
 }) {
-  const { value, onChange, errors } = props
-  const set = (index: number, patch: Partial<Topic>) =>
+  const { value, onChange, errors, min = INTERVIEW_TOPICS.min } = props
+  const blank = props.blank ?? ({ title: '', lookFor: '' } as T)
+  const set = (index: number, patch: Partial<T>) =>
     onChange(value.map((topic, i) => (i === index ? { ...topic, ...patch } : topic)))
   const move = (index: number, by: number) => {
     const next = [...value]
@@ -41,7 +48,7 @@ export function TopicsEditor(props: {
               name={`topics.${index}.title`}
               maxLength={160}
               value={topic.title}
-              onChange={(e) => set(index, { title: e.target.value })}
+              onChange={(e) => set(index, { title: e.target.value } as Partial<T>)}
             />
           </Field>
           <Field
@@ -53,9 +60,10 @@ export function TopicsEditor(props: {
               name={`topics.${index}.lookFor`}
               maxLength={500}
               value={topic.lookFor}
-              onChange={(e) => set(index, { lookFor: e.target.value })}
+              onChange={(e) => set(index, { lookFor: e.target.value } as Partial<T>)}
             />
           </Field>
+          {props.more?.(topic, index, (patch) => set(index, patch))}
           <div className="space-x-3 text-right">
             {index > 0 ? (
               <Button
@@ -77,7 +85,7 @@ export function TopicsEditor(props: {
                 Down
               </Button>
             ) : null}
-            {value.length > INTERVIEW_TOPICS.min ? (
+            {value.length > min ? (
               <Button
                 type="button"
                 variant="link"
@@ -92,11 +100,7 @@ export function TopicsEditor(props: {
       ))}
       {errors.topics ? <p className="text-sm text-red-700">{errors.topics}</p> : null}
       {value.length < INTERVIEW_TOPICS.max ? (
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => onChange([...value, { title: '', lookFor: '' }])}
-        >
+        <Button type="button" variant="secondary" onClick={() => onChange([...value, blank])}>
           Add a topic
         </Button>
       ) : null}

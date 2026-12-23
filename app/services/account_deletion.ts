@@ -18,6 +18,7 @@ import { removeVideoRequests } from '#services/video_answer_service'
 import { closeProjectsOf, forgetPlacesOf } from '#services/project_places'
 import { recordApplicationEvent } from '#services/webhook_service'
 import { forgetOffersOf } from '#services/offer_service'
+import { dropDraftsOf, removeInterviewForms } from '#services/interview_form_service'
 import { cancelSessions, type SigningSessions } from '#services/signing/signing_service'
 
 export class DeletionRefused extends Error {}
@@ -46,6 +47,7 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * see forgetContractor.
  * Issued invoices stay as they are, and while money is on its way to somebody the
  * account stays as well; see moneyOnItsWay.
+ * What people of the company wrote into forms about talks with them goes as well.
  * Notes and ratings the company wrote are kept; they are the company's records
  * (see the roadmap).
  *
@@ -55,7 +57,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * of the company's own AI model is deleted; open projects are closed, and
  * whoever waits for a place in them is told. None of this is so for the house
  * company: its admins are always there. API tokens that
- * they made stop.
+ * they made stop. Their unfinished forms about talks with applicants go, those
+ * they sent stay without a name.
  */
 export async function deleteAccount(user: User) {
   if (user.isAdmin) {
@@ -89,6 +92,7 @@ export async function deleteAccount(user: User) {
         await removeTalks(ids, trx)
         recordings.push(...(await removeVideoRequests(ids, trx)))
         recordings.push(...(await recordingFilesOf(ids, trx)))
+        await removeInterviewForms(ids, trx)
         // With everything said in them.
         await trx.from('interviews').whereIn('application_id', ids).delete()
         await trx.from('application_general_interviews').whereIn('application_id', ids).delete()
@@ -168,6 +172,7 @@ export async function deleteAccount(user: User) {
       )
     }
     await forgetContractor(user.id, trx)
+    await dropDraftsOf(user.id, trx)
     await forgetJobsOf(user.id, trx)
     await trx.from('users').where('id', user.id).delete()
     await Tag.deleteUnused(skillTags, trx)

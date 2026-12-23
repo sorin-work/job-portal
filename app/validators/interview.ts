@@ -7,17 +7,18 @@ import {
   INTERVIEW_TOPICS,
 } from '#domain/interview'
 
+/** A topic, of a guide and of a kit for interviews by people. */
+export const topicFields = () => ({
+  title: vine.string().trim().minLength(3).maxLength(160),
+  lookFor: vine.string().trim().maxLength(500).optional(),
+})
+
 /** What every guide has, of an advert or of a general interview. */
 export const guideFields = () =>
   vine.object({
     introduction: vine.string().trim().maxLength(2000).optional(),
     topics: vine
-      .array(
-        vine.object({
-          title: vine.string().trim().minLength(3).maxLength(160),
-          lookFor: vine.string().trim().maxLength(500).optional(),
-        })
-      )
+      .array(vine.object(topicFields()))
       .minLength(INTERVIEW_TOPICS.min)
       .maxLength(INTERVIEW_TOPICS.max),
     minutes: vine.number().withoutDecimals().range([INTERVIEW_MINUTES.min, INTERVIEW_MINUTES.max]),

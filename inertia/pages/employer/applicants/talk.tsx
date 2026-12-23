@@ -2,6 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { whenOf, type Span } from '~/components/talk_card'
+import { FormLink } from '~/components/interview_forms'
 import TimesFields, { nextTime, timesAreClear, type TimesForm } from '~/components/talk_times'
 import { deviceZone } from '~/components/time_zone'
 import { Alert, Button, Card, Field, Select, TextArea, TextInput } from '~/components/ui'
@@ -424,6 +425,7 @@ export default function ApplicantTalk(props: Props) {
           </Alert>
         ) : null}
         {talk ? <TalkStatus talk={talk} name={application.name} zone={zone} /> : null}
+        <FormLink applicationId={application.id} talk={talk?.state} />
         {changeable ? (
           <>
             <MoreTimes

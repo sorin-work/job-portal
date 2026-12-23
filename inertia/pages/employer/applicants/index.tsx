@@ -5,6 +5,7 @@ import Pagination from '~/components/pagination'
 import { router } from '@inertiajs/react'
 import StatusBadge from '~/components/status_badge'
 import { ExerciseSetupLink } from '~/components/exercise_card'
+import { InterviewKitLink } from '~/components/interview_forms'
 import { AvailabilityFilters, AvailabilityNote } from '~/components/work_preferences'
 import {
   MatchLine,
@@ -114,7 +115,7 @@ export default function Applicants(props: Props) {
         >
           Video questions
         </Link>{' '}
-        ·{' '}
+        <InterviewKitLink jobId={props.job.id} />·{' '}
         <a
           href={`/employer/jobs/${props.job.id}/applicants.csv`}
           className="text-brand-700 hover:underline"
