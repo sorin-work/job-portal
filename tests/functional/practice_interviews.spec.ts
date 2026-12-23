@@ -10,15 +10,18 @@ import Interview from '#models/interview'
 import LlmCall from '#models/llm_call'
 import type User from '#models/user'
 import { deleteAccount } from '#services/account_deletion'
-import { LlmFailed, setLlmStandIn } from '#services/llm/index'
+import { JSON_RULE, LlmFailed, setLlmStandIn } from '#services/llm/index'
 import { forgetOldPractices, startPractice } from '#services/practice_interview_service'
 import { INTERVIEW_ANSWER_MAX } from '#domain/interview'
+import { interviewSystemPrompt } from '#domain/interview_prompt'
+import { UNTRUSTED_RULE } from '#domain/llm'
 import { DOLLAR } from '#domain/llm_usage'
 import {
   PRACTICE_ANY_TOPICS,
   PRACTICE_DOUBTFUL_MAX,
   PRACTICE_REQUESTS_MAX,
 } from '#domain/practice_interview'
+import { remarkSystemPrompt } from '#domain/practice_prompt'
 import {
   createApplication,
   createCompany,
@@ -189,7 +192,16 @@ test.group('Practice interviews', (group) => {
     const grown = Object.keys(after.counts).filter(
       (name) => after.counts[name] !== before.counts[name]
     )
-    assert.deepEqual(grown, ['llm_calls', 'practice_interviews'])
+    assert.deepEqual(grown, ['llm_calls', 'llm_instructions', 'practice_interviews'])
+    // What the app told the model, the same for everybody, and nothing of this talk.
+    const told = await db.from('llm_instructions').select('text')
+    assert.sameMembers(
+      told.map(({ text }) => text),
+      [
+        [interviewSystemPrompt(), UNTRUSTED_RULE].join('\n\n'),
+        [remarkSystemPrompt(), JSON_RULE, UNTRUSTED_RULE].join('\n\n'),
+      ]
+    )
     const [row, ...others] = await rows(user)
     assert.lengthOf(others, 0)
     assert.sameMembers(Object.keys(row), ['id', 'user_id', 'counts', 'requests', 'created_at'])

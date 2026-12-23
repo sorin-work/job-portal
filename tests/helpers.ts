@@ -234,6 +234,8 @@ export async function removeCommitted(companies: Company[], users: User[]) {
     await AuditLog.query({ client: trx }).whereIn('company_id', companyIds).delete()
     await trx.from('companies').whereIn('id', companyIds).delete()
     await trx.from('users').whereIn('id', userIds).delete()
+    // Belong to nobody. Kept again the next time a model is asked.
+    await trx.from('llm_instructions').delete()
     await Tag.deleteUnused(
       tags.map((row) => row.tag_id),
       trx
