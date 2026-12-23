@@ -1,4 +1,5 @@
 import AppLayout from '~/layouts/app_layout'
+import { EXPORT_KEEP_DAYS, INCLUDES_WHAT_WAS_WRITTEN } from '@domain/data_export'
 import { HOUSE_MARK } from '@domain/house'
 import { KEEP_ITEMS_DAYS } from '@domain/notification_kinds'
 
@@ -128,8 +129,11 @@ export default function Privacy() {
             entered one.
           </li>
           <li>
-            The company's team can write notes and give ratings. You do not see those, but they are
-            about you.
+            The company's team can write notes and give ratings. You do not see those on your pages
+            here, but they are about you{' '}
+            {INCLUDES_WHAT_WAS_WRITTEN
+              ? 'and in the file when you download your data, without the names of who wrote them.'
+              : 'so ask the company if you want to know what they say.'}
           </li>
           <li>
             If a company turns you down, it can add a reason and a text. You get both by email and
@@ -203,8 +207,12 @@ export default function Privacy() {
             stored with who made it. There is no score for the whole interview, and no score moves
             or rejects anyone. Once the company has decided, or earlier if it lets you, you can read
             in words how each topic was judged, with the quotes. You do not see the numbers and the
-            reasons here; ask the company if you want to know them. Interviews that started when
-            this page still said that no program scores you are not scored.
+            reasons on that page.{' '}
+            {INCLUDES_WHAT_WAS_WRITTEN
+              ? 'They are in the file when you download your data, from the same moment on, and you can ask the company about them.'
+              : 'Ask the company if you want to know them.'}{' '}
+            Interviews that started when this page still said that no program scores you are not
+            scored.
           </li>
           <li>
             For 30 days from the decision, or from the day the company lets you read it, you can ask
@@ -339,10 +347,12 @@ export default function Privacy() {
             People of the company who talk to you may fill in a form about it here: what they heard
             about each topic, in words and without points, what they recommend and why. The team
             reads the forms, each of them after writing their own or choosing to write none, and can
-            download them. You do not see them here, but they are about you, so ask the company if
-            you want to know what they say. No program reads or adds them up, and they move or
-            reject nobody. They are deleted when you delete your account; a file the company
-            downloaded before is not in our hands.
+            download them. You do not see them on your pages here, but they are about you.{' '}
+            {INCLUDES_WHAT_WAS_WRITTEN
+              ? 'Those that were sent are in the file when you download your data, without the names of who wrote them.'
+              : 'Ask the company if you want to know what they say.'}{' '}
+            No program reads or adds them up, and they move or reject nobody. They are deleted when
+            you delete your account; a file the company downloaded before is not in our hands.
           </li>
           <li>
             You can withdraw an application at any time before a decision. The company sees that you
@@ -362,7 +372,10 @@ export default function Privacy() {
             have stays until you give it up or the company ends it. A company is not told about your
             projects at other companies; if two overlap, only you see it. When the company takes you
             out it has to give a reason, which you can read. When it changes the order of a waiting
-            list it notes why, which only its team reads; ask them if you want to know.
+            list it notes why, for its team.{' '}
+            {INCLUDES_WHAT_WAS_WRITTEN
+              ? 'That is in the file when you download your data.'
+              : 'Ask them if you want to know.'}
           </li>
           <li>
             If this copy of the app offers identity checks, they are optional. An outside provider,
@@ -401,6 +414,18 @@ export default function Privacy() {
             more about it. The provider also gets the number and the sum of each invoice. The
             account there is yours: deleting your account here removes its number from this site but
             does not close it.
+          </li>
+          <li>
+            You can download what we have stored about you as one file, on the page{' '}
+            <a href="/account/export" className="text-brand-700 underline">
+              Download your data
+            </a>
+            , which you also find on your account page. You enter your password for it. We put the
+            file together, tell you by email, keep it for {EXPORT_KEEP_DAYS} days and then delete
+            it, or at once when you delete your account. Only you can download it. The page says
+            what is not in it and why. We store when you asked for it and when you downloaded it,
+            with your address on the internet at that moment, so that you can see if somebody else
+            did; the people who run this site can see that too, but not what was in the file.
           </li>
           <li>
             Deleting your account removes your profile, skill tests, work preferences, CV files,
@@ -463,10 +488,14 @@ export default function Privacy() {
             A form you fill in after a talk with an applicant is saved while you write, and your
             browser keeps what the server does not have yet. Until you send it nobody else in your
             company can see it. Your colleagues can read it with your name once it is sent, and the
-            applicant can ask your company for it. If you leave the company, a draft is deleted, and
-            what you sent stays with your name, or without it if you delete your account. The
-            activity log says that you sent a form and not what it says. If you choose to read the
-            forms without writing one, your team can see that.
+            applicant{' '}
+            {INCLUDES_WHAT_WAS_WRITTEN
+              ? 'gets it when they download their data, without your name. The same goes for notes, ratings and the reasons of corrected scores.'
+              : 'can ask your company for it.'}{' '}
+            If you leave the company, a draft is deleted, and what you sent stays with your name, or
+            without it if you delete your account. The activity log says that you sent a form and
+            not what it says. If you choose to read the forms without writing one, your team can see
+            that.
           </li>
           <li>
             CV links work for ten minutes and only for those of the company who may open the
@@ -537,6 +566,10 @@ export default function Privacy() {
             delete that after about two months.
           </li>
         </ul>
+        <p>
+          If you work for a company or run this site and want a copy of what is stored about you,
+          your account page says what that is and where to write.
+        </p>
         <h2 className="pt-2 text-lg font-semibold">Emails and other work in the background</h2>
         <p>
           Emails, reading a CV, scoring an interview and messages to webhooks wait in a list until

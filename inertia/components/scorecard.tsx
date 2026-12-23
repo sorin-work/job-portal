@@ -11,6 +11,7 @@ import {
   type ScorecardStatus,
   type TopicScore,
 } from '@domain/scorecard'
+import { TEAM_HINT } from '@domain/data_export'
 
 type Topic = TopicScore & {
   correction: {
@@ -101,7 +102,7 @@ function CorrectionForm(props: { url: string; place: number; topic: Topic; onClo
         label="Why"
         name={reasonName}
         error={form.errors.reason}
-        hint="Optional. Your team sees it, the candidate does not."
+        hint={`Optional. Your team sees it. ${TEAM_HINT}`}
       >
         <TextArea
           name={reasonName}

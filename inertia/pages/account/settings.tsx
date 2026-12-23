@@ -1,11 +1,14 @@
 import { useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import { YourData } from '~/components/data_export'
 import { ReferralsHint } from '~/components/referrals'
 import { Button, Card, Field, TextInput } from '~/components/ui'
 
 type Props = {
   account: { email: string; fullName: string; role: string; createdAt: string }
+  /** Where people write to who run this site. */
+  contact: string
 }
 
 function PasswordForm() {
@@ -111,7 +114,7 @@ function DeleteAccount(props: { role: string }) {
   )
 }
 
-export default function AccountSettings({ account }: Props) {
+export default function AccountSettings({ account, contact }: Props) {
   return (
     <AppLayout title="Account">
       <h1 className="mb-6 text-2xl font-semibold">Account</h1>
@@ -139,6 +142,7 @@ export default function AccountSettings({ account }: Props) {
         <PasswordForm />
       </Card>
       <ReferralsHint />
+      <YourData role={account.role} contact={contact} />
       {account.role !== 'admin' ? (
         <Card className="mt-6">
           <h2 className="mb-4 text-lg font-semibold">Delete the account</h2>

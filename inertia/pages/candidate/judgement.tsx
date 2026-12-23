@@ -9,6 +9,7 @@ import {
   type LookAgainState,
 } from '@domain/look_again'
 import { companyWithClient } from '@domain/house'
+import { INCLUDES_WHAT_WAS_WRITTEN } from '@domain/data_export'
 
 type Props = {
   interviewId: number
@@ -250,6 +251,16 @@ export default function Judgement(props: Props) {
               and was told what the company hopes to read. If you want to know these, ask{' '}
               <Website job={job} />
               {askUntil ? ', or write it into your request' : ''}.
+              {INCLUDES_WHAT_WAS_WRITTEN ? (
+                <>
+                  {' '}
+                  The number and the reason are also in the file when you{' '}
+                  <Link href="/account/export" className="text-brand-700 underline">
+                    download your data
+                  </Link>
+                  .
+                </>
+              ) : null}
             </li>
             <li>
               Notes and ratings of the team, and who in the team did what. How your answers were

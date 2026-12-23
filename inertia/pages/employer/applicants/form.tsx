@@ -26,6 +26,7 @@ import {
   type FormContent,
   type KitTopic,
 } from '@domain/interview_kit'
+import { TEAM_HINT } from '@domain/data_export'
 
 type OwnForm = StoredDraft & {
   id: number
@@ -526,8 +527,7 @@ export default function InterviewFormPage(props: Props) {
       <h1 className="text-2xl font-semibold">Your form about {application.name}</h1>
       <p className="mt-1 mb-6 text-sm text-slate-600">
         {sent ? null : 'Write down what you heard before you read or hear what the others think. '}
-        {application.name} does not see the forms here, but can ask your company for what is written
-        in them.
+        {TEAM_HINT}
       </p>
       <div className="max-w-3xl space-y-6">
         {!sent && !standing.mayRead && scoresExist ? (

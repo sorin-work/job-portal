@@ -2,6 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 import { Button, Card, Field, TextArea } from '~/components/ui'
 import { ASK_WITHIN_DAYS, LOOK_AGAIN_TEXT, type LookAgainState } from '@domain/look_again'
+import { INCLUDES_WHAT_WAS_WRITTEN } from '@domain/data_export'
 
 const time = (value: string) => new Date(value).toLocaleString()
 
@@ -53,8 +54,11 @@ export type TeamLookAgain = {
 
 type TeamProps = { applicationId: number; name: string; lookAgain: TeamLookAgain }
 
-const WHAT_THEY_READ =
-  'For each topic the words that stand for the score that counts, whether a person changed it, and the quotes. Not the number, the reasons, your notes and ratings, or any name.'
+const WHAT_THEY_READ = `On that page, for each topic: the words that stand for the score that counts, whether a person changed it, and the quotes. Not the number, the reasons, your notes and ratings, or any name.${
+  INCLUDES_WHAT_WAS_WRITTEN
+    ? ' From then on the numbers and reasons are in the file when they download their data, without names.'
+    : ''
+}`
 
 function Release({ applicationId, name }: { applicationId: number; name: string }) {
   const [sending, setSending] = useState(false)
