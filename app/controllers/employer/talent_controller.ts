@@ -8,6 +8,7 @@ import { audit } from '#services/audit'
 import { ContactRefused, askToTalk, openAdverts } from '#services/contact_request_service'
 import { llmAvailable } from '#services/llm/index'
 import { skillSuggestions } from '#services/profile_service'
+import { spaceInUse } from '#services/meaning/spaces'
 import { loadTalentSources, searchTalent, visibleTo } from '#services/talent_service'
 import { askValidator } from '#validators/talent'
 
@@ -23,7 +24,7 @@ export default class TalentController {
       return inertia.render('employer/talent/index', { allowed: false as const, search })
     }
 
-    const result = await searchTalent(company, search)
+    const { result, meaning } = await searchTalent(company, search)
     const rows = result.all()
     const sources = await loadTalentSources(rows)
     const asked = await ContactRequest.query()
@@ -43,6 +44,7 @@ export default class TalentController {
       candidates: sources.map((source, index) => ({
         ...talentCard(source, now),
         asked: lastAsked.get(rows[index].userId) ?? null,
+        ...(rows[index].$extras.by_meaning ? { byMeaning: true as const } : {}),
       })),
       meta: {
         total: result.total,
@@ -50,6 +52,8 @@ export default class TalentController {
         lastPage: result.lastPage,
       },
       suggestions: await skillSuggestions(),
+      meaning,
+      searchesByMeaning: (await spaceInUse()) !== null,
     })
   }
 

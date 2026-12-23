@@ -125,6 +125,20 @@ export default function Privacy() {
             you.
           </li>
           <li>
+            If this site is set up for it, you can agree to be matched by meaning, so that you and
+            an advert find each other although you use different words. It is off until you say yes.
+            Then your headline, your skills and the titles and descriptions of your jobs are sent to
+            an AI model, which may be run by another company, and again when they change. Names,
+            contact details, employers, and lines about age, nationality, gender or family are taken
+            out before, as far as the software recognises them; your text about yourself, places,
+            dates and education are not sent. The model answers with a row of numbers, which we
+            store. It puts adverts on your list of jobs for you, and you on the lists of companies
+            that can find you anyway, always marked and after everybody who fits by skills or words.
+            It changes no score. The numbers are deleted when you switch it off or delete your
+            account. If you only stop letting companies find you, no company finds you by them, and
+            they are kept for your own list.
+          </li>
+          <li>
             A company can invite you to a written interview in which an AI model asks the questions.
             You are told so and have to agree before it starts, and you can ask for a person
             instead. The questions, your answers and their times are stored. The company's team
@@ -349,6 +363,14 @@ export default function Privacy() {
             If this site has an AI model set up and you ask it to draft or check an advert, your
             notes and the company name, or the advert's text, go to whoever runs that model. That
             happens only when you press the button. The app does not store the notes or the answer.
+          </li>
+          <li>
+            If this site matches by meaning, the text of your open adverts goes to the AI model that
+            it uses for this, and so do the words you search the talent pool with, except words in
+            quotes. Email addresses, phone numbers and links are taken out as far as the software
+            recognises them. We store numbers that stand for an advert until it is closed. The words
+            of a search are not stored in the database; the numbers for the last ones stay in the
+            memory of the server for a while.
           </li>
           <li>
             For every call to an AI model the app counts what it was for, your company, the model,

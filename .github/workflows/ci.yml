@@ -9,9 +9,18 @@ jobs:
   check:
     runs-on: ubuntu-latest
 
+    # Most installations have no pgvector, and everything has to work there. The
+    # tests that compare vectors are skipped on the first and run on the second.
+    strategy:
+      fail-fast: false
+      matrix:
+        database:
+          - postgres:17-alpine
+          - pgvector/pgvector:1.0.0-pg17
+
     services:
       postgres:
-        image: postgres:17-alpine
+        image: ${{ matrix.database }}
         env:
           POSTGRES_USER: jobportal
           POSTGRES_PASSWORD: jobportal
@@ -67,6 +76,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t job-portal:ci .
+      - run: docker build -t job-portal-db:ci docker/db
 
   # The real sandbox, with programs that try to get out of it.
   code-runner:

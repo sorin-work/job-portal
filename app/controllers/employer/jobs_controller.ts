@@ -14,6 +14,7 @@ import { copiedTags, tagsWithRequirements } from '#services/match_service'
 import { serializeForForm, serializeForList } from '#presenters/employer_job_presenter'
 import { identityProvider } from '#services/identity/registry'
 import { copyGuide } from '#services/interview_service'
+import { advertChanged } from '#services/meaning/tracking'
 import { cleanClient } from '#domain/house'
 import { copyExercise } from '#services/exercise_service'
 import { codeRunner } from '#services/code_runner/registry'
@@ -145,6 +146,7 @@ export default class JobsController {
       await job.save()
       await job.related('tags').sync(tagsWithRequirements(tags, data.requirements))
       await this.saveQuestions(job, data.questions ?? [], trx)
+      await advertChanged(job.id, trx)
       return []
     })
     if (gaps.length > 0) {
@@ -206,6 +208,7 @@ export default class JobsController {
         if (found.length > 0) return found
       }
       await job.useTransaction(trx).save()
+      await advertChanged(job.id, trx)
       return []
     })
     if (gaps.length > 0) {

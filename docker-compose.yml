@@ -2,7 +2,10 @@ name: job-portal
 
 services:
   db:
-    image: postgres:17-alpine
+    # The image that was here before, postgres:17-alpine, with pgvector added.
+    # An existing volume works with it as it is, see docs/semantic-matching.md.
+    build: docker/db
+    image: job-portal-db:local
     restart: unless-stopped
     environment:
       POSTGRES_USER: jobportal

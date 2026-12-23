@@ -49,6 +49,7 @@ import { seedDemoHiring } from '#database/demo/demo_hiring'
 import { seedDemoOffer } from '#database/demo/demo_offers'
 import { seedDemoTalks } from '#database/demo/demo_talks'
 import { seedDemoWork } from '#database/demo/demo_work'
+import { seedMeaningConsents } from '#database/demo/meaning_data'
 
 export const DEMO_PASSWORD = 'demo-password'
 
@@ -313,6 +314,7 @@ export default class DemoSeeder extends BaseSeeder {
       await seedDemoOffer(jobsByTitle.get('Data Engineer')!, demo, trx)
       await seedDemoTalks(backend, demo, trx)
       await seedDemoWork(backend.companyId, casey, demo, trx)
+      await seedMeaningConsents(trx)
     })
   }
 }

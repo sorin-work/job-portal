@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import AdminNav from '~/components/admin_nav'
+import AdminVectors from '~/components/admin_vectors'
 import { Alert, Button, Card, Field, Select, TextInput } from '~/components/ui'
 import { PriceFields, priceText } from '~/components/llm_usage'
 import {
@@ -14,10 +15,12 @@ import {
   LLM_TIMEOUT,
   isAudioPurpose,
   kindServes,
+  needsOwnModel,
   type LlmKind,
   type LlmPageKind,
   type LlmPurpose,
 } from '@domain/llm'
+import type { VectorsOverview } from '@domain/meaning'
 
 type Connection = {
   id: number
@@ -53,6 +56,7 @@ type Props = {
   environment: Environment | null
   assignments: Partial<Record<LlmPurpose, string>>
   available: Record<LlmPurpose, boolean>
+  vectors: VectorsOverview
 }
 
 function keyText(connection: { hasKey: boolean; keyHint: string; keyUnreadable?: boolean }) {
@@ -303,6 +307,7 @@ function Assignments(props: Props) {
   function emptyLabel(purpose: LlmPurpose) {
     if (purpose === 'speech') return "None, the browser's own voice"
     if (purpose === 'transcription') return 'None, answers are typed'
+    if (purpose === 'embedding') return 'None, only skills and words count'
     if (purpose !== 'default') return `Same as "${LLM_PURPOSES.default}"`
     return props.environment ? 'Environment' : 'None'
   }
@@ -311,12 +316,15 @@ function Assignments(props: Props) {
     if (isAudioPurpose(purpose)) {
       return 'Needs a model for sound behind an OpenAI-compatible address, not a chat model.'
     }
+    if (purpose === 'embedding') {
+      return 'Needs a model for embeddings behind an OpenAI-compatible address, not a chat model. Anthropic has none.'
+    }
     return props.available[purpose] ? undefined : 'No model right now: hidden in the app.'
   }
 
   // The LLM_* variables name one model, and that one is for chat.
   const envServes = (purpose: LlmPurpose) =>
-    !!props.environment && (!isAudioPurpose(purpose) || props.environment.kind === 'fake')
+    !!props.environment && (!needsOwnModel(purpose) || props.environment.kind === 'fake')
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -458,6 +466,8 @@ export default function AdminLlm(props: Props) {
               Add a model
             </Button>
           )}
+
+          <AdminVectors vectors={props.vectors} />
         </div>
 
         <Card>

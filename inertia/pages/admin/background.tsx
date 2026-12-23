@@ -22,6 +22,7 @@ const KINDS: Record<string, string> = {
   github_import: 'Reading from GitHub',
   scoring: 'Scoring interviews',
   scoring_own: "Scoring with a company's own model",
+  vectors: 'Vectors for matching by meaning',
 }
 
 const words = (name: string) => name.replaceAll('_', ' ')
