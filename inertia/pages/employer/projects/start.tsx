@@ -103,7 +103,7 @@ function People({ project, steps, filter, counts, people, meta }: Props) {
       {people.length === 0 ? (
         <p className="text-sm text-slate-600">{NOBODY[filter]}</p>
       ) : (
-        <Card className="overflow-x-auto p-0">
+        <Card className="overflow-x-auto p-0!">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-slate-600">
               <tr>
@@ -166,6 +166,7 @@ function People({ project, steps, filter, counts, people, meta }: Props) {
       )}
       {people.length ? (
         <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600">
+          <li>The numbers are the steps in the list below.</li>
           {(Object.keys(STEP_MARKS) as StepState[])
             .filter((state) => used.has(state))
             .map((state) => (
@@ -233,7 +234,7 @@ function Steps({ project, steps }: Props) {
           before the first day. They see it on their page of the project.
         </p>
       ) : (
-        <Card className="p-0">
+        <Card className="p-0!">
           <ol className="divide-y divide-slate-100 text-sm">
             {steps.map((step, index) => (
               <li key={step.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 px-5 py-3">
@@ -253,6 +254,7 @@ function Steps({ project, steps }: Props) {
                     <Button
                       type="button"
                       variant="link"
+                      className="px-0!"
                       aria-label={`Move up: ${step.title}`}
                       disabled={busy || index === 0}
                       onClick={() =>
@@ -264,6 +266,7 @@ function Steps({ project, steps }: Props) {
                     <Button
                       type="button"
                       variant="link"
+                      className="px-0!"
                       aria-label={`Move down: ${step.title}`}
                       disabled={busy || index === steps.length - 1}
                       onClick={() =>
@@ -282,7 +285,7 @@ function Steps({ project, steps }: Props) {
                     <Button
                       type="button"
                       variant="link"
-                      className="text-red-700"
+                      className="px-0! text-red-700!"
                       aria-label={`Take off the list: ${step.title}`}
                       disabled={busy}
                       onClick={() => remove(step)}

@@ -54,7 +54,7 @@ export function StepMark({ state, step }: { state: StepState; step: string }) {
   const { sign, className } = STEP_MARKS[state]
   const label = `${step}: ${TEAM_STEP_LABELS[state]}`
   return (
-    <span title={label} className={className}>
+    <span title={label} className={cx('inline-block', className)}>
       <span aria-hidden="true">{sign}</span>
       <span className="sr-only">{label}</span>
     </span>
@@ -288,7 +288,7 @@ export function StartList({ start }: { start: MyStart }) {
                   {one.title}
                 </Link>{' '}
                 <span className="text-slate-600">
-                  on {new Date(one.signedAt).toLocaleDateString()}
+                  (version {one.version}) on {new Date(one.signedAt).toLocaleDateString()}
                 </span>
               </li>
             ))}

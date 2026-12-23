@@ -207,7 +207,7 @@ function HandIn({ place, step, document, onHold }: Props) {
               <Button
                 type="button"
                 variant="link"
-                className="mt-1"
+                className="mt-1 px-0!"
                 disabled={busy}
                 onClick={() => {
                   if (!confirm('Take your document back? The file is deleted.')) return
@@ -258,8 +258,8 @@ function HandIn({ place, step, document, onHold }: Props) {
             our hands.
           </p>
           <p>
-            You do not have to show a passport or an identity card here. If you are asked for one,
-            ask the company for the identity check instead.
+            Please do not hand in a passport or an identity card, also when you are asked for one.
+            No company may ask for that here.
           </p>
         </div>
       </Card>

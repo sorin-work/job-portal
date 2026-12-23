@@ -168,6 +168,7 @@ function StepOfPerson(props: Props & { step: Step }) {
               <Button
                 type="button"
                 variant={state === 'done' ? 'link' : 'secondary'}
+                className={state === 'done' ? 'px-0!' : undefined}
                 disabled={busy}
                 aria-label={`${state === 'done' ? 'Not done after all' : 'Done'}: ${step.title}`}
                 onClick={() => send('tick', { done: state !== 'done' })}
@@ -179,6 +180,7 @@ function StepOfPerson(props: Props & { step: Step }) {
               <Button
                 type="button"
                 variant="link"
+                className="px-0!"
                 disabled={busy}
                 aria-label={`Needed after all: ${step.title}`}
                 onClick={() => send('waive', { waived: false })}
@@ -189,6 +191,7 @@ function StepOfPerson(props: Props & { step: Step }) {
               <Button
                 type="button"
                 variant="link"
+                className="px-0!"
                 disabled={busy}
                 aria-label={`Not needed from ${person.name}: ${step.title}`}
                 onClick={() => {
@@ -284,7 +287,7 @@ export default function StartOfPerson(props: Props) {
         </div>
       ) : null}
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="p-0 lg:col-span-2">
+        <Card className="p-0! lg:col-span-2">
           {steps.length ? (
             <ol className="divide-y divide-slate-100">
               {steps.map((step) => (

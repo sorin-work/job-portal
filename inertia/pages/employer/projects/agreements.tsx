@@ -28,7 +28,7 @@ export default function Agreements({ project, agreements, meta }: Props) {
         deletes their account.
       </p>
       {agreements.length ? (
-        <Card className="p-0">
+        <Card className="p-0!">
           <ul className="divide-y divide-slate-100 text-sm">
             {agreements.map((one) => (
               <li key={one.id} className="px-5 py-3">
