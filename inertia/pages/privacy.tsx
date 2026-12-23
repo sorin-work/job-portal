@@ -193,6 +193,11 @@ export default function Privacy() {
             withdrew.
           </li>
           <li>
+            A company sees how long its applications stay in each stage, as numbers over all of
+            them, and which applicants have waited the longest, so that it notices when it keeps
+            people waiting. These numbers are not split by anything about you.
+          </li>
+          <li>
             If this copy of the app offers identity checks, they are optional. An outside provider,
             named on your profile before you start, takes the photos of your document and your face
             and keeps them. We store that you were checked, when, how it ended and whether the name
@@ -206,9 +211,9 @@ export default function Privacy() {
             through them, and removes your details, the copy of your profile, CV, cover letter,
             answers, interviews with their recordings and scores, coding exercises with every run,
             answers on video, and preferences from every application. The company keeps only that an
-            anonymous application existed and how far it went. If you had your identity checked, we
-            also ask the provider to delete what it collected, and keep the number of that check
-            until the provider confirms.
+            anonymous application existed, how far it went and when. If you had your identity
+            checked, we also ask the provider to delete what it collected, and keep the number of
+            that check until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>
