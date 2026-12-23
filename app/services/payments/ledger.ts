@@ -1,5 +1,5 @@
 import db from '@adonisjs/lucid/services/db'
-import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Invoice from '#models/invoice'
 import {
   LEDGER_ACCOUNT_KEYS,
@@ -104,48 +104,49 @@ const AT_ONCE = 500
  * account. Reads one snapshot, so a payment in the middle of it is no mistake.
  */
 export async function checkLedger(): Promise<{ transactions: number; problems: string[] }> {
-  return db.transaction(
-    async (trx) => {
-      const problems: string[] = []
-      const crooked = await trx
-        .from('ledger_transactions as t')
-        .leftJoin('ledger_entries as e', 'e.transaction_id', 't.id')
-        .groupBy('t.id', 't.key')
-        .havingRaw('coalesce(sum(e.amount), 0) <> 0 OR count(e.id) < 2')
-        .select('t.key')
-      problems.push(...crooked.map((row) => `The transaction ${row.key} does not add up to zero.`))
+  const client = db.connection()
+  const check = async (trx: QueryClientContract) => {
+    const problems: string[] = []
+    const crooked = await trx
+      .from('ledger_transactions as t')
+      .leftJoin('ledger_entries as e', 'e.transaction_id', 't.id')
+      .groupBy('t.id', 't.key')
+      .havingRaw('coalesce(sum(e.amount), 0) <> 0 OR count(e.id) < 2')
+      .select('t.key')
+    problems.push(...crooked.map((row) => `The transaction ${row.key} does not add up to zero.`))
 
-      for (let after = 0; ;) {
-        const invoices = await Invoice.query({ client: trx })
-          .where('id', '>', after)
-          .orderBy('id', 'asc')
-          .limit(AT_ONCE)
-          .preload('payments', (q) => q.preload('reversals'))
-          .preload('payouts')
-        if (!invoices.length) break
-        after = invoices.at(-1)!.id
-        const written = await writtenFor(
-          invoices.map(({ id }) => id),
-          trx
-        )
-        for (const invoice of invoices) {
-          const expected = expectedFor(invoice)
-          const found = written.get(invoice.id) ?? new Map<string, Postings>()
-          for (const currency of new Set([...expected.keys(), ...found.keys()])) {
-            const missing = change(found.get(currency) ?? {}, expected.get(currency) ?? {})
-            if (Object.keys(missing).length) {
-              problems.push(
-                `Invoice ${invoice.label} and the ledger differ in ${currency}: ${JSON.stringify(missing)}.`
-              )
-            }
+    for (let after = 0; ;) {
+      const invoices = await Invoice.query({ client: trx })
+        .where('id', '>', after)
+        .orderBy('id', 'asc')
+        .limit(AT_ONCE)
+        .preload('payments', (q) => q.preload('reversals'))
+        .preload('payouts')
+      if (!invoices.length) break
+      after = invoices.at(-1)!.id
+      const written = await writtenFor(
+        invoices.map(({ id }) => id),
+        trx
+      )
+      for (const invoice of invoices) {
+        const expected = expectedFor(invoice)
+        const found = written.get(invoice.id) ?? new Map<string, Postings>()
+        for (const currency of new Set([...expected.keys(), ...found.keys()])) {
+          const missing = change(found.get(currency) ?? {}, expected.get(currency) ?? {})
+          if (Object.keys(missing).length) {
+            problems.push(
+              `Invoice ${invoice.label} and the ledger differ in ${currency}: ${JSON.stringify(missing)}.`
+            )
           }
         }
       }
-      const [{ total }] = await trx.from('ledger_transactions').count('* as total')
-      return { transactions: Number(total), problems }
-    },
-    { isolationLevel: 'repeatable read' }
-  )
+    }
+    const [{ total }] = await trx.from('ledger_transactions').count('* as total')
+    return { transactions: Number(total), problems }
+  }
+  return client.isTransaction
+    ? check(client)
+    : client.transaction(check, { isolationLevel: 'repeatable read' })
 }
 
 /** What the ledger has to say about an invoice, by what the records say. */
@@ -173,7 +174,7 @@ function expectedFor(invoice: Invoice): Map<string, Postings> {
   return all
 }
 
-async function writtenFor(ids: number[], trx: TransactionClientContract) {
+async function writtenFor(ids: number[], trx: QueryClientContract) {
   const rows = await trx
     .from('ledger_entries as e')
     .join('ledger_transactions as t', 't.id', 'e.transaction_id')

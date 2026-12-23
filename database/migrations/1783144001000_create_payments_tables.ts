@@ -85,12 +85,7 @@ export default class extends BaseSchema {
     this.schema.createTable('payouts', (table) => {
       table.increments('id')
       table.integer('invoice_id').unsigned().notNullable().references('invoices.id').index()
-      table
-        .integer('payment_id')
-        .unsigned()
-        .notNullable()
-        .unique()
-        .references('invoice_payments.id')
+      table.integer('payment_id').unsigned().notNullable().references('invoice_payments.id')
       table.uuid('reference').notNullable().unique()
       table.string('status', 16).notNullable()
       table.string('problem', 16).nullable()
@@ -99,8 +94,6 @@ export default class extends BaseSchema {
       table.bigInteger('amount').notNullable()
       table.string('currency', 3).notNullable()
       table.bigInteger('reversed').notNullable().defaultTo(0)
-      // When the provider was first asked with this reference.
-      table.timestamp('asked_at', { useTz: true }).nullable()
       table.timestamp('sent_at', { useTz: true }).nullable()
       table.timestamp('created_at', { useTz: true }).notNullable()
       table.timestamp('updated_at', { useTz: true }).nullable()

@@ -122,7 +122,8 @@ export default class Invoice extends BaseModel {
   declare payouts: HasMany<typeof Payout>
 
   get isCreditNote() {
-    return this.creditsId !== null
+    // Undefined on a row that was just created.
+    return Boolean(this.creditsId)
   }
 
   get shares() {

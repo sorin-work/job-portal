@@ -1,7 +1,7 @@
 import type { JobDefinition } from '#services/background/queue'
 
 /** Every kind of job there is. The name is stored, so it stays once it is used. */
-export type JobKind = 'mail' | 'cv_import' | 'scoring' | 'scoring_own'
+export type JobKind = 'mail' | 'cv_import' | 'scoring' | 'scoring_own' | 'payment_event' | 'payout'
 
 /**
  * Where the kinds are defined. Loaded by the worker and not at the top, because
@@ -12,6 +12,8 @@ const KINDS: Record<JobKind, () => Promise<JobDefinition>> = {
   cv_import: () => import('#services/cv_import_service').then((file) => file.cvImportJob),
   scoring: () => import('#services/scorecard_service').then((file) => file.scoringJob),
   scoring_own: () => import('#services/scorecard_service').then((file) => file.ownScoringJob),
+  payment_event: () => import('#services/payments/events').then((file) => file.paymentEventJob),
+  payout: () => import('#services/payments/payout_queue').then((file) => file.payoutJob),
 }
 
 export async function loadKinds(): Promise<JobDefinition[]> {

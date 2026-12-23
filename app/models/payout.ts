@@ -44,9 +44,6 @@ export default class Payout extends BaseModel {
   declare reversed: number
 
   @column.dateTime()
-  declare askedAt: DateTime | null
-
-  @column.dateTime()
   declare sentAt: DateTime | null
 
   @column.dateTime({ autoCreate: true })

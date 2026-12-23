@@ -35,9 +35,11 @@ export type MailName =
   | 'exercise_update'
   | 'interview_invitation'
   | 'interview_update'
+  | 'invoice_update'
   | 'job_alert'
   | 'llm_budget'
   | 'moderation'
+  | 'money_problem'
   | 'new_application'
   | 'password_reset'
   | 'timesheet_decision'
@@ -60,9 +62,11 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   exercise_update: () => import('#mails/exercise_update_notification'),
   interview_invitation: () => import('#mails/interview_invitation_notification'),
   interview_update: () => import('#mails/interview_update_notification'),
+  invoice_update: () => import('#mails/invoice_update_notification'),
   job_alert: () => import('#mails/job_alert_digest'),
   llm_budget: () => import('#mails/llm_budget_notification'),
   moderation: () => import('#mails/moderation_notification'),
+  money_problem: () => import('#mails/money_problem_notification'),
   new_application: () => import('#mails/new_application_notification'),
   password_reset: () => import('#mails/password_reset_notification'),
   timesheet_decision: () => import('#mails/timesheet_decision_notification'),
