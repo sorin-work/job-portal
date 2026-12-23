@@ -29,6 +29,7 @@ import { calendarDate } from '#domain/availability'
 import { EMPLOYER_ROUTES } from '#domain/employer_routes'
 import { TEAM_RIGHTS, roleMay } from '#domain/team_rights'
 import { addDays, mondayOf } from '#domain/weeks'
+import { askTeam } from '#services/advert_question_service'
 import { deleteAccount, DeletionRefused } from '#services/account_deletion'
 import { mailAddressesOf, seatOf } from '#services/company_people'
 import { cvUrl } from '#services/cv_links'
@@ -265,6 +266,7 @@ async function hidden({ company, owner, job, recruiter }: Staffed) {
   const second = await fullApplicant(other, recruiter, 'Hidden Second')
   const working = await contractor(other, owner, 'Hidden Contractor')
   const draft = await createJob(company, { title: 'Hidden draft', status: 'draft' })
+  await askTeam(other.id, second.candidate, 'Is the Hidden office far away?')
   await db
     .from('jobs')
     .where('id', other.id)
@@ -320,6 +322,8 @@ function addresses(
         .replace(':slotId', '1')
         .replace(':topic', '1')
         .replace(':interview', '1')
+        .replace(':questionId', '1')
+        .replace(':answerId', '1')
       return [{ method: method.toLowerCase() as 'get', url, pattern }]
     })
 }

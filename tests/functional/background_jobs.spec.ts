@@ -22,6 +22,9 @@ import ProjectPerson from '#models/project_person'
 import LookAgainRequest from '#models/look_again_request'
 import Offer from '#models/offer'
 import UserToken from '#models/user_token'
+import AdvertQuestion from '#models/advert_question'
+import AdvertQuestionNotification from '#mails/advert_question_notification'
+import QuestionAnsweredNotification from '#mails/question_answered_notification'
 import AdvertEndingNotification from '#mails/advert_ending_notification'
 import ApplicationReceivedNotification from '#mails/application_received_notification'
 import ApplicationStatusNotification from '#mails/application_status_notification'
@@ -649,7 +652,22 @@ test.group('Background jobs: emails', (group) => {
       reference: 'one',
     })
 
+    const at = DateTime.now()
+    const [asked, answered] = await AdvertQuestion.createMany([
+      { jobId: job.id, askerId: candidate.id, question: 'Secret "tea" & <milk>?', askedAt: at },
+      {
+        jobId: job.id,
+        askerId: candidate.id,
+        question: 'Secret "tea"?',
+        askedAt: at,
+        answer: "Secret, isn't it & <so>.",
+        answeredAt: at,
+      },
+    ])
+
     const originals: QueuedMail[] = [
+      new AdvertQuestionNotification(everyone, job, asked),
+      new QuestionAnsweredNotification(candidate, job, answered),
       await EngagementUpdateNotification.about(engagement, 'started'),
       (await InvoiceUpdateNotification.about(invoice.id, 'issued'))!,
       (await MoneyProblemNotification.about(invoice.id, 'refund'))!,
