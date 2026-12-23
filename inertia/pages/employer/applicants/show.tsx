@@ -9,6 +9,7 @@ import { ApplicantPreferences } from '~/components/work_preferences'
 import InterviewCard, { InterviewTranscript, type Interviews } from '~/components/interview_card'
 import { ReferralNote, type TeamReferral } from '~/components/referrals'
 import InvitationNote, { type Invitation } from '~/components/invitation_note'
+import CaseCard, { type CaseState } from '~/components/case_card'
 import ExerciseCard, { type ExerciseState } from '~/components/exercise_card'
 import ScorecardCard, { type Scorecard } from '~/components/scorecard'
 import GeneralInterviews, { type TeamGeneralInterview } from '~/components/general_interviews_team'
@@ -164,6 +165,7 @@ type Props = {
   recordings: KeptRecording[]
   invitation: Invitation | null
   exercise: ExerciseState
+  writtenCase: CaseState
   generalInterviews: TeamGeneralInterview[]
   videoAnswers: VideoAnswersProps
   referral: TeamReferral | null
@@ -410,6 +412,12 @@ export default function ApplicantShow(props: Props) {
             jobId={job.id}
             name={application.name}
             exercise={exercise}
+          />
+          <CaseCard
+            applicationId={application.id}
+            jobId={job.id}
+            name={application.name}
+            state={props.writtenCase}
           />
           {application.anonymised ? null : (
             <ApplicantPreferences

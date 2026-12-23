@@ -189,13 +189,13 @@ export default function Privacy() {
             and nothing is noted about interviews that started before the page said so.
           </li>
           <li>
-            Before an interview, a skill test or a coding exercise you can choose more time, without
-            saying why, and you can take breaks. No company, no admin page, no AI model and no score
-            is told. How much time you have is kept while it runs and forgotten at the end. Only if
-            you say "every time" do we store your choice, without a date or a reason, until you
-            change it on your profile or delete your account. If you ask for a person instead of an
-            interview, the company is told that you would rather talk to a person and nothing else
-            about it. Its answer and the days of the request are deleted with the interview.
+            Before an interview, a skill test, a coding exercise or a case you can choose more time,
+            without saying why, and you can take breaks. No company, no admin page, no AI model and
+            no score is told. How much time you have is kept while it runs and forgotten at the end.
+            Only if you say "every time" do we store your choice, without a date or a reason, until
+            you change it on your profile or delete your account. If you ask for a person instead of
+            an interview, the company is told that you would rather talk to a person and nothing
+            else about it. Its answer and the days of the request are deleted with the interview.
           </li>
           <li>
             After the interview an AI model may suggest a score from 1 to 5 for each topic, with a
@@ -270,6 +270,20 @@ export default function Privacy() {
             well. If there are tests that you cannot see, you are told so. The code runs in a
             separate program on this site's side that has no network. No result decides about your
             application.
+          </li>
+          <li>
+            A company can send you a case to work through: a task, sometimes with documents to read,
+            that you answer in writing or with a PDF. Your text is saved while you write, and also
+            kept in your browser until the case is over and you have seen its page. Your file is
+            stored when you choose it, and only you and, once it is over, the company's team can
+            download it. The team reads your answer next to a list of what a good one shows and
+            notes a level for each point, but does not learn how long you took. Before you start,
+            the page says whether an AI model may read the answer too, which may be run by another
+            company. If so, the text of your answer and of your file goes to it, without your name
+            and contact details as far as we can find them, and it suggests a score for each point.
+            People can correct every one of them, and no score decides about your application. You
+            can say that you would rather show your work in another way. The company is told that
+            and nothing about why, and answers you.
           </li>
           <li>
             If this site is set up for it, you can speak an answer in an interview instead of typing
@@ -407,16 +421,16 @@ export default function Privacy() {
             saved jobs, alerts, general interviews, places in projects and contact requests, with
             what you shared through them, and removes your details, the copy of your profile, CV,
             cover letter, answers, interviews with their recordings and scores, coding exercises
-            with every run, answers on video, talks, and preferences from every application. On this
-            site the company keeps only that an anonymous application existed, how far it went and
-            when, and if it hired you through a referral link, also who sent it and whether a reward
-            was due. An offer that you accepted, the hours a company approved and the invoices for
-            them stay there as well, as described above. If it fetched your application into a
-            system of its own, we let that system know that you are gone, but we cannot delete the
-            copy there; only the company can. The same goes for messages with your name in a chat of
-            the company, which is not told. If you had your identity checked, we also ask the
-            provider to delete what it collected, and keep the number of that check until the
-            provider confirms.
+            with every run, cases with their files, answers on video, talks, and preferences from
+            every application. On this site the company keeps only that an anonymous application
+            existed, how far it went and when, and if it hired you through a referral link, also who
+            sent it and whether a reward was due. An offer that you accepted, the hours a company
+            approved and the invoices for them stay there as well, as described above. If it fetched
+            your application into a system of its own, we let that system know that you are gone,
+            but we cannot delete the copy there; only the company can. The same goes for messages
+            with your name in a chat of the company, which is not told. If you had your identity
+            checked, we also ask the provider to delete what it collected, and keep the number of
+            that check until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">If you refer somebody</h2>

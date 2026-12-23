@@ -4,6 +4,7 @@ import { Card, Select, cx } from '~/components/ui'
 import Pagination from '~/components/pagination'
 import { router } from '@inertiajs/react'
 import StatusBadge from '~/components/status_badge'
+import { CaseSetupLink } from '~/components/case_card'
 import { ExerciseSetupLink } from '~/components/exercise_card'
 import { InterviewKitLink } from '~/components/interview_forms'
 import { AvailabilityFilters, AvailabilityNote } from '~/components/work_preferences'
@@ -108,7 +109,8 @@ export default function Applicants(props: Props) {
             </Link>{' '}
           </>
         ) : null}
-        <ExerciseSetupLink jobId={props.job.id} available={props.exercisesAvailable} />·{' '}
+        <ExerciseSetupLink jobId={props.job.id} available={props.exercisesAvailable} />
+        <CaseSetupLink jobId={props.job.id} />·{' '}
         <Link
           href={`/employer/jobs/${props.job.id}/video-questions`}
           className="text-brand-700 hover:underline"
