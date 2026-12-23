@@ -14,6 +14,7 @@ export const TEAM_MAIL = {
   interviews:
     'Interviews, coding exercises and video questions: finished, or somebody would rather not',
   contacts: 'Somebody from the talent pool said yes to a request',
+  work: 'Weeks of contractors that wait for approval',
   adverts: 'Adverts that end soon, and adverts a moderator hid or showed again',
 } as const
 
