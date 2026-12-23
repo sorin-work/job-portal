@@ -31,6 +31,14 @@ const inertiaConfig = defineConfig({
         const row = await db.from('job_reports').where('status', 'open').count('* as total').first()
         return Number(row?.total ?? 0)
       }),
+    // The number at the bell. Not `always`: a page that asks for a part of its
+    // props every two seconds does not need it again.
+    unread: async (ctx) => {
+      const user = ctx.auth?.user
+      if (!user) return 0
+      const { unreadFor } = await import('#services/notification_bell')
+      return unreadFor(user.id, ctx.request.url())
+    },
     // Set by the employer middleware on employer pages only.
     companyNotice: (ctx) =>
       ctx.inertia.always(() =>

@@ -12,6 +12,7 @@ import Interview from '#models/interview'
 import InterviewMessage from '#models/interview_message'
 import InterviewScorecard from '#models/interview_scorecard'
 import LookAgainRequest from '#models/look_again_request'
+import Notification from '#models/notification'
 import type User from '#models/user'
 import Webhook from '#models/webhook'
 import { deleteAccount } from '#services/account_deletion'
@@ -584,6 +585,35 @@ test.group('Looking again', (group) => {
     const gone = await lookAgain()
     assert.isNull(gone)
     await drainJobs()
+  })
+
+  test('at the bell of the team until somebody opens the page, and gone with the account', async ({
+    client,
+    assert,
+  }) => {
+    const set = await judged()
+    const colleague = await addMember(set.company)
+    await decide(set, 'rejected')
+    await calls(client, set).ask()
+    await drainJobs()
+    const items = (user: User) =>
+      Notification.query().where({ user_id: user.id, mail: 'look_again' }).orderBy('id')
+    const [item] = await items(set.owner)
+    // A browser does not send what is after the #, and still it is this page.
+    assert.equal(item.path, `/employer/applications/${set.application.id}#look-again`)
+    const unread = async (path: string) => {
+      const page = await client.get(path).loginAs(set.owner).withInertia()
+      return (page.inertiaProps as any).unread
+    }
+    assert.equal(await unread('/employer'), 1)
+    assert.equal(await unread(`/employer/applications/${set.application.id}`), 0)
+    await item.refresh()
+    assert.isNotNull(item.readAt)
+    const [theirs] = await items(colleague)
+    assert.isNull(theirs.readAt)
+
+    await deleteAccount(set.candidate)
+    assert.lengthOf([...(await items(set.owner)), ...(await items(colleague))], 0)
   })
 
   test('the list, the CSV and the webhooks know nothing of it', async ({ client, assert }) => {

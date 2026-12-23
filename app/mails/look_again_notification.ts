@@ -53,7 +53,9 @@ export default class LookAgainNotification extends QueuedMail {
     if (state === 'answered' || state === 'ended') return null
     // The one after it says more.
     if (state === 'late' && event === 'soon') return null
-    const team = await mailAddressesOf(application.job.companyId, 'interviews')
+    const team = await mailAddressesOf(application.job.companyId, 'interviews', {
+      about: { applicationId: application.id },
+    })
     return team.length ? new LookAgainNotification(team, application, request, event) : null
   }
 

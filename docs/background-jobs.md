@@ -138,7 +138,9 @@ export default class SomethingNotification extends QueuedMail {
 }
 ```
 
-and add its name to `MailName` and `MAILS` in `app/services/mail_queue.ts`. A
+and add its name to `MailName` and `MAILS` in `app/services/mail_queue.ts`, and its
+kind to `MAIL_KINDS` in `app/domain/mail_kinds.ts`: whether people may switch it off,
+and whether it is at the bell, see [notifications.md](notifications.md). A
 class that still extends `BaseMail` is sent from memory, as before: it works,
 and a restart loses it. A test in `tests/functional/background_jobs.spec.ts`
 fails for those, and another one compares every email before and after the
@@ -212,6 +214,5 @@ in the audit log as `admin.background_retry`.
 
 Asking the identity provider after a webhook (`app/services/identity/background.ts`)
 still runs in memory. The scheduler finds what was lost, so nothing is missing.
-The receipt and the news about a new application are queued right after the
-application is stored, not in its transaction; a crash in that moment loses
-them.
+The receipt for a new application is queued right after the application is
+stored, not in its transaction; a crash in that moment loses it.

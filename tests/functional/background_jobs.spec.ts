@@ -63,6 +63,8 @@ import { budgetOf, setBudget } from '#services/llm/budget'
 import LookAgainNotification from '#mails/look_again_notification'
 import ModerationNotification from '#mails/moderation_notification'
 import NewApplicationNotification from '#mails/new_application_notification'
+import NotificationSummary from '#mails/notification_summary'
+import Notification from '#models/notification'
 import OfferAnswerNotification from '#mails/offer_answer_notification'
 import OfferNotification from '#mails/offer_notification'
 import PasswordResetNotification from '#mails/password_reset_notification'
@@ -73,6 +75,7 @@ import ProjectOfferNotification from '#mails/project_offer_notification'
 import ProjectTeamNotification from '#mails/project_team_notification'
 import VerifyEmailNotification from '#mails/verify_email_notification'
 import { CONTACT_LIMITS } from '#domain/contact_requests'
+import { isAtBell } from '#domain/mail_kinds'
 import { deleteAccount } from '#services/account_deletion'
 import { sendDueAlerts } from '#services/alert_service'
 import type { JobKind } from '#services/background/kinds'
@@ -620,6 +623,13 @@ test.group('Background jobs: emails', (group) => {
       scoresBefore: [],
       judgedBy: [],
     })
+    const item = await Notification.create({
+      userId: candidate.id,
+      mail: 'application_status',
+      data: { applicationId: application.id, status: 'interview' },
+      path: '/applications',
+      reference: 'one',
+    })
 
     const originals: QueuedMail[] = [
       await EngagementUpdateNotification.about(engagement, 'started'),
@@ -686,6 +696,7 @@ test.group('Background jobs: emails', (group) => {
       new LlmBudgetNotification([owner.email], company, budget),
       new ModerationNotification([owner.email], company, { kind: 'job_restored', job: 'Cook' }),
       new NewApplicationNotification(everyone, job, application.id),
+      (await NotificationSummary.about(candidate.id, [item.id]))!,
       new OfferAnswerNotification(everyone, job.title, declined),
       new OfferNotification(candidate.email, 'sent', sentOffer, application),
       new PasswordResetNotification(candidate, resetToken),
@@ -723,6 +734,15 @@ test.group('Background jobs: emails', (group) => {
       assert.equal(result.result, 'sent', original.queueName)
       mails.assertSentCount(1)
       const [again] = mails.sent()
+      // What belongs at the bell has a page to lead to, and only ids in it.
+      const path = (again as QueuedMail).path
+      const items = await Notification.query().where('mail', original.queueName).orderBy('id')
+      if (isAtBell(original.queueName)) {
+        assert.match(path ?? '', /^\/[\w/-]+(#[\w-]+)?$/, original.queueName)
+        assert.isNotEmpty(items, original.queueName)
+      } else {
+        assert.isEmpty(items, original.queueName)
+      }
       again.message.nodeMailerMessage.messageId = undefined
       // The fake adds the sender of the config.
       again.message.nodeMailerMessage.from = undefined

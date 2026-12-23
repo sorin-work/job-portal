@@ -201,7 +201,10 @@ async function tellTeam(
   event: 'asked' | 'soon' | 'late',
   trx: Trx
 ) {
-  const team = await mailAddressesOf(application.job.companyId, 'interviews', { trx })
+  const team = await mailAddressesOf(application.job.companyId, 'interviews', {
+    about: { applicationId: application.id },
+    trx,
+  })
   if (!team.length) return
   await mail.sendLater(new LookAgainNotification(team, application, request, event), {
     client: trx,

@@ -40,7 +40,9 @@ export default class InterviewUpdateNotification extends QueuedMail {
       .whereNull('anonymised_at')
       .preload('job')
       .first()
-    const team = application ? await mailAddressesOf(application.job.companyId, 'interviews') : []
+    const team = application
+      ? await mailAddressesOf(application.job.companyId, 'interviews', { about: { applicationId } })
+      : []
     if (!application || !team.length) return null
     return new InterviewUpdateNotification(team, application.job.title, applicationId, event)
   }

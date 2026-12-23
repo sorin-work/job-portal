@@ -480,6 +480,7 @@ test.group('Interview kits: hidden until sent', (group) => {
         '/employer/activity',
         '/employer/hiring',
         '/employer',
+        '/notifications',
       ]) {
         await look(path, viewer)
       }
@@ -501,7 +502,7 @@ test.group('Interview kits: hidden until sent', (group) => {
       response.assertStatus(200)
       seen.push([path, response.text()])
     }
-    for (const table of ['webhook_deliveries', 'background_jobs', 'audit_logs']) {
+    for (const table of ['webhook_deliveries', 'background_jobs', 'audit_logs', 'notifications']) {
       seen.push([table, JSON.stringify(await db.from(table).select('*'))])
     }
     for (const [path, text] of seen) {
@@ -521,6 +522,7 @@ test.group('Interview kits: hidden until sent', (group) => {
     assert.sameMembers(Object.keys(own), [
       'user',
       'openReports',
+      'unread',
       'companyNotice',
       'workingFor',
       'flash',
