@@ -12,6 +12,7 @@ import ExerciseCard, { type ExerciseState } from '~/components/exercise_card'
 import ScorecardCard, { type Scorecard } from '~/components/scorecard'
 import GeneralInterviews, { type TeamGeneralInterview } from '~/components/general_interviews_team'
 import VideoAnswers, { type VideoAnswersProps } from '~/components/video_answers'
+import TalkCard, { type ApplicantTalk } from '~/components/talk_card'
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
@@ -146,6 +147,7 @@ type Props = {
   exercise: ExerciseState
   generalInterviews: TeamGeneralInterview[]
   videoAnswers: VideoAnswersProps
+  talk: ApplicantTalk
 }
 
 export default function ApplicantShow(props: Props) {
@@ -290,6 +292,7 @@ export default function ApplicantShow(props: Props) {
             </Card>
           )}
           <InvitationNote invitation={invitation} />
+          <TalkCard applicationId={application.id} talk={props.talk} />
           <InterviewCard
             applicationId={application.id}
             jobId={job.id}

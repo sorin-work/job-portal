@@ -6,6 +6,7 @@ import StatusBadge from '~/components/status_badge'
 import { AttachedInterviews, type AttachedInterview } from '~/components/general_attachments'
 import { ExerciseNote, type ExerciseLink } from '~/components/exercise_card'
 import VideoRequestNote, { type VideoRequestSummary } from '~/components/video_request_note'
+import { TalkNote, type TalkSummary } from '~/components/talk_card'
 import { PreferenceList } from '~/components/work_preferences'
 import { companyWithClient } from '@domain/house'
 import type { SharedPreferences } from '@domain/availability'
@@ -34,6 +35,7 @@ type Props = {
   generalInterviews: AttachedInterview[]
   exercise: ExerciseLink
   videoRequest: VideoRequestSummary | null
+  talk: TalkSummary
 }
 
 function InterviewNote(props: { interview: NonNullable<Props['interview']>; closed: boolean }) {
@@ -123,6 +125,7 @@ export default function CandidateApplication(props: Props) {
           ) : null}
         </div>
         <aside className="space-y-6">
+          <TalkNote talk={props.talk} />
           {interview ? (
             <InterviewNote interview={interview} closed={!application.canWithdraw} />
           ) : null}
