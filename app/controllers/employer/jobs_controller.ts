@@ -190,6 +190,7 @@ export default class JobsController {
     if (action === 'publish' || action === 'reopen') {
       job.status = 'published'
       job.publishedAt = now
+      job.firstPublishedAt ??= now
       job.expiresAt = now.plus({ days: job.advertDays })
       job.closedAt = null
       job.reminderSentAt = null

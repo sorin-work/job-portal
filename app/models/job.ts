@@ -81,6 +81,10 @@ export default class Job extends BaseModel {
   @column.dateTime()
   declare publishedAt: DateTime | null
 
+  /** Stays when the advert is put back up, which sets publishedAt again. */
+  @column.dateTime({ serializeAs: null })
+  declare firstPublishedAt: DateTime | null
+
   @column.dateTime()
   declare expiresAt: DateTime | null
 
