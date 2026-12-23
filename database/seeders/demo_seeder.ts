@@ -54,6 +54,7 @@ import { seedMeaningConsents } from '#database/demo/meaning_data'
 import { seedDemoInvoices } from '#database/demo/demo_invoices'
 import { seedInterviewKit } from '#database/demo/demo_interview_kits'
 import { seedDemoNotifications } from '#database/demo/demo_notifications'
+import { seedDemoLabels } from '#database/demo/demo_labels'
 import { seedDemoRejection } from '#database/demo/demo_rejections'
 import { seedDemoTeam } from '#database/demo/team_data'
 
@@ -326,6 +327,7 @@ export default class DemoSeeder extends BaseSeeder {
       await seedInterviewKit(backend, colleague, trx)
       await seedDemoNotifications(casey, demo, backend.companyId, trx)
       await seedDemoRejection(trx)
+      await seedDemoLabels(backend.companyId, demo, trx)
       await seedDemoTeam(
         backend,
         {
