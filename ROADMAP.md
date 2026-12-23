@@ -59,6 +59,15 @@ file are not listed there; the bigger overlaps are mentioned in the items.
 | 58  | Asking a person to look again                    | Soon  | trust        | M    | 26         |
 | 59  | Something to learn from a rejection              | Soon  | applicants   | S    | -          |
 | 60  | Interview kits for people                        | Soon  | applicants   | M    | 26         |
+| 71  | Who may do what in a team                        | Soon  | companies    | M    | -          |
+| 72  | Labels and lists for applicants                  | Soon  | applicants   | S    | -          |
+| 73  | What is missing for this job                     | Soon  | matching     | S    | 27         |
+| 74  | A profile to share                               | Soon  | candidates   | M    | 23         |
+| 75  | Questions about an advert                        | Soon  | ai           | M    | 21         |
+| 76  | A case to work through                           | Soon  | ai           | M    | 26         |
+| 77  | Starting on a project                            | Soon  | work         | M    | 42, 46     |
+| 78  | Checking the work of a project                   | Soon  | work         | L    | 43, 46     |
+| 79  | A file for the auditor                           | Soon  | trust        | M    | 26, 38     |
 | 2   | One scheduler at a time, alerts in batches       | Next  | ops          | S    | -          |
 | 3   | Download my data                                 | Next  | privacy      | M    | -          |
 | 4   | Notes, ratings and the audit log after deletion  | Next  | privacy      | S    | -          |
@@ -67,6 +76,12 @@ file are not listed there; the bigger overlaps are mentioned in the items.
 | 7   | Reject several applicants at once                | Next  | applicants   | M    | -          |
 | 8   | Better search: prefixes, company names, synonyms | Next  | search       | M    | -          |
 | 9   | Salary filter across periods                     | Next  | search       | S    | -          |
+| 80  | Google and Microsoft calendars                   | Next  | integrations | M    | 41         |
+| 81  | Files outside of the server                      | Next  | ops          | M    | -          |
+| 82  | A backup that was restored once                  | Next  | ops          | S    | -          |
+| 83  | Numbers about the site itself                    | Next  | ops          | S    | -          |
+| 84  | Adverts that look like fraud                     | Next  | moderation   | M    | -          |
+| 85  | Signing in without a password                    | Next  | accounts     | M    | -          |
 | 10  | Database sessions and signing out everywhere     | Later | security     | M    | -          |
 | 11  | Two-step sign-in                                 | Later | security     | M    | 10         |
 | 12  | More than one company per account                | Later | companies    | L    | -          |
@@ -85,6 +100,11 @@ file are not listed there; the bigger overlaps are mentioned in the items.
 | 68  | What a role pays                                 | Later | analytics    | M    | -          |
 | 69  | Duplicate and made-up accounts                   | Later | moderation   | L    | 25         |
 | 70  | Background checks and work permits               | Later | trust        | L    | 25, 42     |
+| 86  | Role plays                                       | Later | ai           | M    | 33         |
+| 87  | Greenhouse, Lever and Ashby                      | Later | integrations | L    | 47         |
+| 88  | A second pair of eyes                            | Later | companies    | M    | 42, 71     |
+| 89  | Tax forms of contractors                         | Later | work         | L    | 44         |
+| 90  | On the phone                                     | Later | ui           | M    | 54         |
 | 18  | Messages between employer and candidate          | Maybe | applicants   | L    | 1          |
 | 19  | Scanning uploads and reading CV text             | Maybe | files        | L    | 1          |
 | 20  | Feeds for other job sites                        | Maybe | seo          | M    | -          |
@@ -363,6 +383,137 @@ something else.
 - Depends on 26.
 - Tests: hidden until sent, a member who left, the export.
 
+### 71. Who may do what in a team
+
+A company has owners and members (`company_members.role`), and a member sees
+every applicant of every advert, down to the minimum pay. A colleague who only
+helps with one interview should not.
+
+- Roles with a fixed list of rights: owner, recruiter, hiring manager for
+  some adverts, interviewer who sees only the applicants given to them.
+- One function answers "may this person do that", in `app/domain`, and the
+  routes ask it. No page compares role names.
+- Members of today become recruiters, so nothing changes for them by itself.
+- Tricky: mail to the team, exports, the API and the house company, where
+  every admin is an owner.
+- Tests: a table of every right for every role, a list that leaks no count of
+  hidden applicants.
+
+### 72. Labels and lists for applicants
+
+"Strong, but for the next opening" lives in somebody's head today.
+
+- Labels of the company on applicants, with a filter; lists across adverts,
+  such as "people to call in spring".
+- Only for applicants and accepted contacts, never for people the pool still
+  shows without a name.
+- The candidate can ask what is stored about them, so the form says that a
+  label is not a private note.
+- Ends with the application: an anonymised one loses its labels.
+- Tests: another company's labels, the filter with paging, deletion.
+
+### 73. What is missing for this job
+
+The match score tells the company why somebody fits. The candidate could use
+the same reasons before applying.
+
+- On an advert: which required skills the profile shows, which it does not,
+  and which only lack years or a test that could be taken here.
+- From the function of item 27, so both sides see the same reasons.
+- Says "not in your profile" and not "you cannot", and nothing stops anybody
+  from applying.
+- Over all saved adverts: the three skills that are missing most often.
+- Depends on 27.
+- Tests: the same reasons on both sides, an empty profile, no number that
+  looks like a chance.
+
+### 74. A profile to share
+
+Tests, an interview and a checked identity are worth something outside of
+this board too.
+
+- A link the candidate makes and can end, with a choice of what it shows:
+  skills, experience, passed tests, "identity checked in May".
+- With an end date, not found by search engines, and a count of visits
+  without saying who came.
+- Interview answers and scores are never on it.
+- Tricky: a printed or copied page outlives the link; the form says so.
+- Depends on 23.
+- Tests: an ended link, everything switched off, a deleted account.
+
+### 75. Questions about an advert
+
+"Is this remote from Spain?" is a reason not to apply when nobody answers.
+
+- A question box on the advert. A model answers from the advert and the
+  company page only, with the sentence it took the answer from.
+- What they do not say goes to the team, and the team's answer can be added
+  to the advert for everybody.
+- Never about pay that is not stated, chances, or other applicants.
+- A limit per visitor and the budget of item 37, since visitors cost money.
+- Depends on 21.
+- Tests: no answer without a quote, an instruction inside an advert, the
+  limit.
+
+### 76. A case to work through
+
+Coding exercises test developers. For support, finance or design there is no
+such thing yet.
+
+- A case with documents to read, a task and a time, answered in writing or
+  with a file.
+- A person reads it with a list of what a good answer shows; the model may
+  suggest scores with quotes, the way item 26 does.
+- Short on purpose: longer than two hours is work, and work is item 64.
+- Depends on 26.
+- Tests: the clock, a file that is not what it says, quotes only from the
+  answer.
+
+### 77. Starting on a project
+
+Between "yes" and the first day are a contract, a non-disclosure agreement, a
+training and three accounts, mostly tracked in a spreadsheet.
+
+- A checklist per project: something to read, to sign, a test to pass, a
+  document to hand in. Everybody sees their own, the company sees who is
+  where.
+- Signing through item 42, tests through item 36.
+- A place counts as ready when the list is done; a person starts the work.
+- Reminders to those who are late, one a week at most.
+- Depends on 42 and 46.
+- Tests: a step added while people are half way, a document refused, a person
+  who leaves.
+
+### 78. Checking the work of a project
+
+With forty people on one project, nobody knows how good the work is until the
+customer complains.
+
+- Pieces of work come in through the API or a file. A share of them, drawn by
+  chance, goes to a second person with a list of criteria.
+- How often two reviewers agree is shown next to every number, as in item 38.
+- The person sees the remarks on their work and can answer.
+- A low number suggests a talk. It never ends an engagement and never changes
+  the pay of approved hours.
+- Depends on 43 and 46.
+- Tests: the draw, nobody reviews their own work, agreement with few pieces.
+
+### 79. A file for the auditor
+
+The EU AI Act asks who runs a system that ranks applicants how it works and
+what people did with it. The answers are in the database, but not in one
+place.
+
+- An export per company and period: which model with which instructions
+  suggested what, what a person corrected or decided, the results of item 38.
+- Without names; an applicant is a number.
+- A page in plain words about what the models do here, always true for the
+  settings in use, because it is made from them.
+- Needs advice on what the law wants exactly.
+- Depends on 26 and 38.
+- Tests: no personal data in the export, a score without a decision, a model
+  that was replaced.
+
 ## Next
 
 ### 2. One scheduler at a time, alerts in batches
@@ -530,6 +681,85 @@ says so). Many contract and part-time adverts are exactly those.
 - Currencies stay separate. Converting needs exchange rates and a source
   for them; that is not worth it for a filter.
 - Tests: the equivalents, a monthly advert found by a yearly filter.
+
+### 80. Google and Microsoft calendars
+
+Item 41 lets people offer slots by hand. Their calendar knows better when
+they are free.
+
+- A team member connects a calendar. Only "free or busy" is read, no titles.
+- Suggests slots, writes booked talks into the calendar and moves them.
+- Tokens are stored encrypted and go when somebody leaves the company.
+- Tricky: a change made in the calendar has to come back here, and both
+  providers want to check the app before others may use it.
+- Depends on 41.
+- Tests: with stand-ins: a revoked token, a talk moved on both sides, busy
+  all day.
+
+### 81. Files outside of the server
+
+CVs, recordings and videos lie in one folder (`STORAGE_PATH`), and every
+instance and the scheduler have to share it. Videos make that folder large.
+
+- The storage services write through one interface with two versions: the
+  folder and anything that speaks S3.
+- Links stay signed by the app; the bucket is never public.
+- A command moves existing files and can be stopped and started again.
+- Tricky: videos arrive in parts, and `Range` has to work through it.
+- Tests: the same tests against both, a move interrupted half way.
+
+### 82. A backup that was restored once
+
+[docs/operations.md](docs/operations.md) describes how to make a backup.
+Nobody notices when it stops working.
+
+- A service in compose that dumps the database and the files every night,
+  keeps some, and can encrypt them for another place.
+- Once a week it restores the last one into an empty database and counts.
+- A warning on the admin page when the last good one is too old.
+- Tricky: deleted accounts come back with an old backup. A list of deleted
+  ids is applied after restoring.
+- Tests: the restore check notices a broken file, old ones are removed.
+
+### 83. Numbers about the site itself
+
+`/healthz` says that the database answers. Slow pages, a growing queue or a
+provider that fails every third call show up when somebody complains.
+
+- `/metrics` for Prometheus, behind a token: requests and times per route,
+  the queue, calls to providers by result.
+- Errors with a stack trace to an address of one's choice, without personal
+  data: ids, no bodies, no mail addresses.
+- An example dashboard and four alarms that mean something.
+- Tests: no personal data in either, the token.
+
+### 84. Adverts that look like fraud
+
+Fake adverts collect CVs and money for "training material". Reports come
+after somebody fell for it.
+
+- Hints for an admin before an advert of a new company goes live: a free mail
+  address, payment asked from the candidate, a chat number as the only
+  contact, a text used by another company.
+- Rules first, each with its reason. A model may add a remark for the admin,
+  not a decision.
+- The first advert of a company can wait for a look; the company is told how
+  long that takes.
+- Fits with item 13 (verified companies).
+- Tests: each hint, a good advert with one of them, no hint shown to the
+  company.
+
+### 85. Signing in without a password
+
+Candidates come back every few months, and by then the password is gone.
+
+- Passkeys, set up on the account page, several per account.
+- A sign-in link by mail for accounts without one: used once, for ten
+  minutes, and only in the browser that asked for it.
+- The password stays possible. Admin accounts need a passkey or item 11.
+- Tricky: mail scanners open links, so the link shows a button and does not
+  sign in by itself.
+- Tests: a link used twice, another browser, removing the last passkey.
 
 ## Later
 
@@ -794,6 +1024,77 @@ Some jobs need proof by law: a permit to work, a licence, a clean record.
 - Depends on 25 and 42.
 - Tests: not before the offer, unknown country, nothing about a finding is
   stored.
+
+### 86. Role plays
+
+An interview asks how someone would calm an angry customer. A role play shows
+it.
+
+- The model plays a customer or a patient from a script of the company, the
+  candidate talks or types, then the roles end and that is said clearly.
+- Scored like an interview, by topics with quotes, and only on what was said.
+- Built on spoken interviews, with a typed version that counts the same.
+- Tricky: the model must stay in its role without becoming abusive, and
+  before anybody is scored with it, item 38 has to cover it.
+- Depends on 33.
+- Tests: the end of the role, a script with instructions in it, typed and
+  spoken scored alike.
+
+### 87. Greenhouse, Lever and Ashby
+
+Larger companies will not move their hiring here. They want the interviews
+and the people, in the system they have.
+
+- Adverts come in from there, applicants and the state of interviews go back.
+- One adapter per system behind an interface, on top of item 47.
+- The other system decides about stages; here they are only shown.
+- Scores are not sent unless the company asks, and the candidate is told.
+- Undecided: which one first. Whichever a real company asks for.
+- Depends on 47.
+- Tests: with stand-ins: an applicant changed on both sides, a deleted one, a
+  limit on requests.
+
+### 88. A second pair of eyes
+
+In many companies nobody may send an offer or publish a salary alone.
+
+- The company picks what needs a second person: publishing an advert, sending
+  an offer, a rate above an amount.
+- The second one sees exactly what will be sent and approves that version. A
+  change asks again.
+- Nobody approves their own; with one person in the company the setting is
+  not offered.
+- Depends on 42 and 71.
+- Tests: a change after approval, the approver leaves, two approvals at once.
+
+### 89. Tax forms of contractors
+
+Paying people in other countries means forms, and every country has its own.
+
+- The forms a payer in the United States needs (W-9, W-8BEN) and the yearly
+  statement, through the payment provider where it offers that.
+- For other countries a list of what is needed, kept by the site's admin,
+  with a date and a source.
+- Tax numbers stay with the provider, not here.
+- Needs advice from someone who does this for a living, before the first
+  form.
+- Depends on 44.
+- Tests: no payout without a form where one is needed, a form that expired, no
+  number in the database or the log.
+
+### 90. On the phone
+
+Most candidates open the mail on a phone. The pages fit, but nothing more.
+
+- Installable, with messages through the browser for those who ask: a talk
+  tomorrow, an answer from a company.
+- An answer in an interview survives a lost connection and a locked screen.
+- What a message shows on a locked phone names no company, unless the person
+  wants it to.
+- No app in a store; that would be a second product.
+- Depends on 54.
+- Tests: a browser that was removed, no message after signing out, an answer
+  sent after an hour without a connection.
 
 ## Maybe
 
