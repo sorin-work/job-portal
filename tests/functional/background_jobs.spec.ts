@@ -36,6 +36,8 @@ import { budgetOf, setBudget } from '#services/llm/budget'
 import ModerationNotification from '#mails/moderation_notification'
 import NewApplicationNotification from '#mails/new_application_notification'
 import PasswordResetNotification from '#mails/password_reset_notification'
+import Referral from '#models/referral'
+import ReferralConfirmNotification from '#mails/referral_confirm_notification'
 import VerifyEmailNotification from '#mails/verify_email_notification'
 import { CONTACT_LIMITS } from '#domain/contact_requests'
 import { deleteAccount } from '#services/account_deletion'
@@ -416,6 +418,15 @@ test.group('Background jobs: emails', (group) => {
       questions: [{ prompt: 'Why this job?', seconds: 60 }],
       expiresAt: DateTime.now().plus({ days: 14 }),
     })
+    const referral = await Referral.create({
+      applicationId: application.id,
+      amount: 500,
+      currency: 'EUR',
+      stayDays: 90,
+      status: 'waiting',
+      hiredAt: DateTime.now().minus({ days: 91 }),
+      confirmFrom: DateTime.now().minus({ days: 1 }),
+    })
     await setBudget(company.id, 0)
     const budget = await budgetOf(company.id)
 
@@ -468,6 +479,11 @@ test.group('Background jobs: emails', (group) => {
       new ModerationNotification([owner.email], company, { kind: 'job_restored', job: 'Cook' }),
       new NewApplicationNotification(everyone, job, application.id),
       new PasswordResetNotification(candidate, resetToken),
+      new ReferralConfirmNotification(everyone, {
+        referralId: referral.id,
+        job: job.title,
+        stayDays: 90,
+      }),
       new VerifyEmailNotification(candidate),
     ]
     const files = await readdir(app.makePath('app/mails'))
