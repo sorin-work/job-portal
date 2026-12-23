@@ -13,6 +13,8 @@ import ContactRequest from '#models/contact_request'
 import Interview from '#models/interview'
 import InterviewGuide from '#models/interview_guide'
 import JobAlert from '#models/job_alert'
+import Project from '#models/project'
+import ProjectPerson from '#models/project_person'
 import UserToken from '#models/user_token'
 import AdvertEndingNotification from '#mails/advert_ending_notification'
 import ApplicationReceivedNotification from '#mails/application_received_notification'
@@ -36,6 +38,9 @@ import { budgetOf, setBudget } from '#services/llm/budget'
 import ModerationNotification from '#mails/moderation_notification'
 import NewApplicationNotification from '#mails/new_application_notification'
 import PasswordResetNotification from '#mails/password_reset_notification'
+import ProjectNewsNotification from '#mails/project_news_notification'
+import ProjectOfferNotification from '#mails/project_offer_notification'
+import ProjectTeamNotification from '#mails/project_team_notification'
 import VerifyEmailNotification from '#mails/verify_email_notification'
 import { CONTACT_LIMITS } from '#domain/contact_requests'
 import { deleteAccount } from '#services/account_deletion'
@@ -419,6 +424,26 @@ test.group('Background jobs: emails', (group) => {
     await setBudget(company.id, 0)
     const budget = await budgetOf(company.id)
 
+    const project = await Project.create({
+      companyId: company.id,
+      title: 'Secret project',
+      description: 'Move the secret harbour.',
+      places: 2,
+      startsOn: '2099-03-01',
+      endsOn: null,
+      skills: [],
+      revision: 1,
+    })
+    const person = await ProjectPerson.create({
+      projectId: project.id,
+      candidateId: candidate.id,
+      status: 'offered',
+      expiresAt: DateTime.now().plus({ days: 7 }),
+      offers: 1,
+      unanswered: 0,
+    })
+    const offer = { person, user: candidate, project, company }
+
     const originals: QueuedMail[] = [
       new AdvertEndingNotification(everyone, {
         id: job.id,
@@ -468,6 +493,9 @@ test.group('Background jobs: emails', (group) => {
       new ModerationNotification([owner.email], company, { kind: 'job_restored', job: 'Cook' }),
       new NewApplicationNotification(everyone, job, application.id),
       new PasswordResetNotification(candidate, resetToken),
+      new ProjectNewsNotification({ ...offer, news: 'new_dates' }),
+      new ProjectOfferNotification(offer),
+      new ProjectTeamNotification(everyone, project, 'place_open'),
       new VerifyEmailNotification(candidate),
     ]
     const files = await readdir(app.makePath('app/mails'))
