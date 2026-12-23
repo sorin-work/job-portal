@@ -132,6 +132,15 @@ export default function Privacy() {
             about you.
           </li>
           <li>
+            The team can also put short labels on you, such as "Java" or "to call in spring", with
+            the day and who did it, and list everybody with the same label. The app does not show
+            them to you, but they are about you: ask the company if you want to know them. They go
+            to no AI model and to no other system. A label on an application is deleted when you
+            withdraw it or delete your account. If you said yes to a company that found you in the
+            talent pool, it can put labels on you as well. They are deleted when you stop letting
+            companies find you, hide from that company or delete your account.
+          </li>
+          <li>
             If a company turns you down, it can add a reason and a text. You get both by email and
             see them on your application while it is rejected. If the company takes the decision
             back, they are gone from your page and its team can still read them. They are not in

@@ -23,6 +23,7 @@ import { EngagementNote, type EngagementNoteData } from '~/components/work'
 import type { ApplicationSource } from '@domain/embedded_jobs'
 import { LookAgainAnswer, LookAgainCard, type TeamLookAgain } from '~/components/look_again'
 import { RejectApplicant, ToldApplicant, type TeamRejections } from '~/components/rejection'
+import { LabelsCard, type LabelBoxData } from '~/components/labels'
 import { Interviewers, type Givable } from '~/components/team'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
@@ -174,6 +175,7 @@ type Props = {
   interviewForms: FormsStanding
   rejections: TeamRejections
   interviewers: Givable[]
+  labels: LabelBoxData
 }
 
 export default function ApplicantShow(props: Props) {
@@ -354,6 +356,7 @@ export default function ApplicantShow(props: Props) {
               </ul>
             ) : null}
           </Card>
+          <LabelsCard applicationId={application.id} box={props.labels} />
           {moves.length > 0 ? (
             <Card>
               <h2 className="mb-3 font-semibold">Move to</h2>

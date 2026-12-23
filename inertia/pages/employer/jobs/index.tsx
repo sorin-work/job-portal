@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
 import { Button, Card, cx } from '~/components/ui'
 import { ClientLine } from '~/components/house'
+import { LabelsLink } from '~/components/labels'
 import StatusBadge from '~/components/status_badge'
 import { useMay } from '~/lib/use_may'
 import { REMOTE_POLICIES, type RemotePolicy } from '@domain/job_options'
@@ -46,7 +47,10 @@ export default function EmployerJobs(props: {
   return (
     <AppLayout title="Your adverts" wide>
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Your adverts</h1>
+        <div className="flex flex-wrap items-baseline gap-4">
+          <h1 className="text-2xl font-semibold">Your adverts</h1>
+          <LabelsLink />
+        </div>
         {may('adverts.create') ? (
           <Link
             href="/employer/jobs/new"

@@ -14,6 +14,16 @@ import {
   UnknownHeading,
   type Ranking,
 } from '~/components/match_summary'
+import {
+  LabelChips,
+  LabelFilter,
+  LabelGone,
+  LabelTicked,
+  TickApplicant,
+  useTicked,
+  type LabelName,
+  type ListLabels,
+} from '~/components/labels'
 import { STAGE_LABELS, STAGES } from '@domain/pipeline'
 import { availabilityParams, type AvailabilityFilter } from '@domain/availability'
 import type { ApplicantSort, Match } from '@domain/matching'
@@ -29,6 +39,8 @@ type Row = {
   hoursPerWeek: number | null
   /** Only when the list is sorted by it. */
   match: Match | null
+  labels: LabelName[]
+  canHaveLabels: boolean
 }
 
 type Props = {
@@ -42,6 +54,7 @@ type Props = {
   meta: { currentPage: number; lastPage: number }
   counts: Record<string, number>
   ranking: Ranking | null
+  labels: ListLabels
   applications: Row[]
 }
 
@@ -52,13 +65,17 @@ export default function Applicants(props: Props) {
     ...STAGES.map((stage) => [stage, STAGE_LABELS[stage]] as [string, string]),
     ['withdrawn', STAGE_LABELS.withdrawn],
   ]
+  const ticked = useTicked(
+    props.applications.flatMap(({ id, canHaveLabels }) => (canHaveLabels ? [id] : []))
+  )
   const base = `/employer/jobs/${props.job.id}/applicants`
-  const href = (changes: Record<string, string | number | null>) => {
+  const href = (changes: Record<string, string | number | null>, path = base) => {
     const params = new URLSearchParams()
     const values = {
       stage: props.stage,
       sort: props.sort,
       q: props.q,
+      label: props.labels.filter,
       page: 1,
       ...availabilityParams(props.availability),
       ...changes,
@@ -66,12 +83,15 @@ export default function Applicants(props: Props) {
     if (values.stage) params.set('stage', String(values.stage))
     if (values.sort !== 'newest') params.set('sort', String(values.sort))
     if (values.q) params.set('q', String(values.q))
+    if (values.label) params.set('label', String(values.label))
     if (values.start_by) params.set('start_by', String(values.start_by))
     if (values.min_hours) params.set('min_hours', String(values.min_hours))
     if (Number(values.page) > 1) params.set('page', String(values.page))
     const query = params.toString()
-    return query ? `${base}?${query}` : base
+    return query ? `${path}?${query}` : path
   }
+  const filter = { sort: 'newest', page: 1 }
+  const isFiltered = href(filter) !== base
   const firstUnknown = props.ranking?.advertHasSkills
     ? props.applications.find((application) => application.match && !application.match.known)
     : null
@@ -116,11 +136,8 @@ export default function Applicants(props: Props) {
           Video questions
         </Link>{' '}
         <InterviewKitLink jobId={props.job.id} />·{' '}
-        <a
-          href={`/employer/jobs/${props.job.id}/applicants.csv`}
-          className="text-brand-700 hover:underline"
-        >
-          Download as CSV
+        <a href={href(filter, `${base}.csv`)} className="text-brand-700 hover:underline">
+          {isFiltered ? 'Download these as CSV' : 'Download as CSV'}
         </a>
       </p>
 
@@ -159,21 +176,25 @@ export default function Applicants(props: Props) {
             className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
           />
         </form>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
-          Sort by
-          <Select
-            name="sort"
-            className="w-52"
-            value={props.sort}
-            onChange={(e) => router.get(href({ sort: e.target.value }))}
-          >
-            <option value="newest">Newest first</option>
-            <option value="rating">Team rating</option>
-            <option value="match">Match with the advert</option>
-          </Select>
-        </label>
+        <div className="flex flex-wrap items-center gap-4">
+          <LabelFilter labels={props.labels} href={href} />
+          <label className="flex items-center gap-2 text-sm whitespace-nowrap text-slate-600">
+            Sort by
+            <Select
+              name="sort"
+              className="w-52"
+              value={props.sort}
+              onChange={(e) => router.get(href({ sort: e.target.value }))}
+            >
+              <option value="newest">Newest first</option>
+              <option value="rating">Team rating</option>
+              <option value="match">Match with the advert</option>
+            </Select>
+          </label>
+        </div>
       </div>
 
+      <LabelGone labels={props.labels} href={href} />
       <AvailabilityFilters filter={props.availability} href={href} />
       {props.ranking && props.applications.length > 0 ? (
         <RankingNote
@@ -189,35 +210,44 @@ export default function Applicants(props: Props) {
         </Card>
       ) : (
         <Card className="p-0">
+          <LabelTicked
+            jobId={props.job.id}
+            ticked={ticked}
+            suggestions={props.labels.suggestions}
+          />
           <ul className="divide-y divide-slate-100">
             {props.applications.map((application) => (
               <li key={application.id}>
                 {application === firstUnknown ? <UnknownHeading /> : null}
-                <Link
-                  href={`/employer/applications/${application.id}`}
-                  className="flex items-center justify-between gap-4 px-5 py-3 hover:bg-slate-50"
-                >
-                  <span>
-                    <span className="font-medium">{application.name}</span>
-                    {application.headline ? (
-                      <span className="block text-sm text-slate-600">{application.headline}</span>
-                    ) : null}
-                    <AvailabilityNote applicant={application} filter={props.availability} />
-                    {application.match ? <MatchLine match={application.match} /> : null}
-                  </span>
-                  <span className="flex shrink-0 flex-col items-end gap-x-4 gap-y-1 text-sm text-slate-500 sm:flex-row sm:items-center">
-                    {application.rating !== null ? (
-                      <span className="text-amber-600" title="Team average">
-                        ★ {application.rating}
-                      </span>
-                    ) : null}
-                    {new Date(application.createdAt).toLocaleDateString()}
-                    <StatusBadge
-                      status={application.status}
-                      label={STAGE_LABELS[application.status]}
-                    />
-                  </span>
-                </Link>
+                <div className="flex items-center pl-5 hover:bg-slate-50">
+                  <TickApplicant id={application.id} name={application.name} ticked={ticked} />
+                  <Link
+                    href={`/employer/applications/${application.id}`}
+                    className="flex min-w-0 grow items-center justify-between gap-4 py-3 pr-5 pl-4"
+                  >
+                    <span>
+                      <span className="font-medium">{application.name}</span>
+                      {application.headline ? (
+                        <span className="block text-sm text-slate-600">{application.headline}</span>
+                      ) : null}
+                      <AvailabilityNote applicant={application} filter={props.availability} />
+                      {application.match ? <MatchLine match={application.match} /> : null}
+                      <LabelChips labels={application.labels} />
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-x-4 gap-y-1 text-sm text-slate-500 sm:flex-row sm:items-center">
+                      {application.rating !== null ? (
+                        <span className="text-amber-600" title="Team average">
+                          ★ {application.rating}
+                        </span>
+                      ) : null}
+                      {new Date(application.createdAt).toLocaleDateString()}
+                      <StatusBadge
+                        status={application.status}
+                        label={STAGE_LABELS[application.status]}
+                      />
+                    </span>
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>
