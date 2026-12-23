@@ -8,6 +8,7 @@ import type Company from '#models/company'
 import ApplicationStatusNotification from '#mails/application_status_notification'
 import { referralAfterMove } from '#services/referral_service'
 import { canMove, notifiesCandidate } from '#domain/pipeline'
+import { placesAfterMove } from '#services/project_places'
 
 export class MoveRefused extends Error {}
 
@@ -44,6 +45,7 @@ export async function moveApplication(
       { client: trx }
     )
     await referralAfterMove(application.id, current, to, trx)
+    await placesAfterMove(application.id, to, trx)
     // Together with the move: nobody is rejected without being told.
     if (notifiesCandidate(current, to) && application.candidateEmail && !application.anonymisedAt) {
       await mail.sendLater(new ApplicationStatusNotification(application, company, to), {

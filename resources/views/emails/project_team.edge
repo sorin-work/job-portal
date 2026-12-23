@@ -1,0 +1,18 @@
+@component('components/email_layout')
+  @if(isFull)
+    <p>
+      All places in the project
+      <strong>{{ project }}</strong>
+      are taken. Whoever says yes from now on goes on the waiting list.
+    </p>
+  @else
+    <p>
+      Somebody has given up a place in the project
+      <strong>
+        {{ project }}
+      </strong>. It is open now. Nobody is asked by itself: the page shows who is next on the waiting list.
+    </p>
+  @end
+
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Open the project</a></p>
+@end

@@ -13,6 +13,7 @@ import ExerciseCard, { type ExerciseState } from '~/components/exercise_card'
 import ScorecardCard, { type Scorecard } from '~/components/scorecard'
 import GeneralInterviews, { type TeamGeneralInterview } from '~/components/general_interviews_team'
 import VideoAnswers, { type VideoAnswersProps } from '~/components/video_answers'
+import { ApplicantProjects, type ApplicantProject } from '~/components/project_places'
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
@@ -148,6 +149,7 @@ type Props = {
   generalInterviews: TeamGeneralInterview[]
   videoAnswers: VideoAnswersProps
   referral: TeamReferral | null
+  projects: ApplicantProject[]
 }
 
 export default function ApplicantShow(props: Props) {
@@ -293,6 +295,7 @@ export default function ApplicantShow(props: Props) {
           )}
           <InvitationNote invitation={invitation} />
           <ReferralNote referral={props.referral} invited={invitation !== null} />
+          <ApplicantProjects projects={props.projects} />
           <InterviewCard
             applicationId={application.id}
             jobId={job.id}

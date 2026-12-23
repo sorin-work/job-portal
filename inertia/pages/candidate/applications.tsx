@@ -3,6 +3,7 @@ import AppLayout from '~/layouts/app_layout'
 import { Card } from '~/components/ui'
 import StatusBadge from '~/components/status_badge'
 import { companyWithClient } from '@domain/house'
+import { MyPlaces, type MyPlace } from '~/components/project_places'
 import { VideoRequestLink } from '~/components/video_request_note'
 import { STAGE_LABELS } from '@domain/pipeline'
 
@@ -15,10 +16,11 @@ type Row = {
   job: { title: string; path: string; company: string; client: string | null; isOpen: boolean }
 }
 
-export default function MyApplications(props: { applications: Row[] }) {
+export default function MyApplications(props: { applications: Row[]; places: MyPlace[] }) {
   return (
     <AppLayout title="Your applications">
       <h1 className="mb-6 text-2xl font-semibold">Your applications</h1>
+      <MyPlaces places={props.places} />
       {props.applications.length === 0 ? (
         <Card>
           <p className="text-sm text-slate-600">

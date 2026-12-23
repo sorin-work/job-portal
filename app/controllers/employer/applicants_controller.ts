@@ -31,6 +31,7 @@ import { exerciseForEmployer } from '#presenters/exercise_presenter'
 import { codeRunner } from '#services/code_runner/registry'
 import { recordingsForEmployer } from '#presenters/recording_presenter'
 import { videoAnswersForEmployer } from '#presenters/video_answer_presenter'
+import { projectsOfApplicant } from '#presenters/project_presenter'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -161,6 +162,7 @@ export default class ApplicantsController {
       interviews: await interviewForEmployer(application),
       recordings: await recordingsForEmployer(application.id),
       videoAnswers: await videoAnswersForEmployer(application),
+      projects: await projectsOfApplicant(application.id),
       scorecard: await scorecardForEmployer(application),
       invitation: await invitationBehind(application.id),
       generalInterviews: await generalInterviewsForEmployer(application, company.id),

@@ -18,7 +18,7 @@ of a company are. Nothing else should read `company_members` to find out.
 - `peopleOf(companyId)`: everybody with id, email, name, role and `isAdmin`.
   For the house company that is every admin, as an owner, and the people who
   were invited.
-- `mailAddressesOf(companyId, topic, { ownersOnly })`: where a mail to the
+- `mailAddressesOf(companyId, topic, { ownersOnly, trx })`: where a mail to the
   company goes.
 - `seatOf(user)`: the company somebody works for in the employer area, and as
   what. `EmployerMiddleware` puts it on the context.
@@ -77,12 +77,12 @@ What the members of a company get by email goes to all admins and to the
 people who were invited. Each admin can turn off a kind for themselves on
 `/admin/house`:
 
-| `topic`        | What                                                              |
-| -------------- | ----------------------------------------------------------------- |
-| `applications` | New applications, withdrawn ones, referral rewards to confirm     |
-| `interviews`   | A written interview is over, or somebody asks for a person        |
-| `contacts`     | Somebody from the talent pool said yes                            |
-| `adverts`      | An advert ends soon; a moderator hid or showed one again (owners) |
+| `topic`        | What                                                                            |
+| -------------- | ------------------------------------------------------------------------------- |
+| `applications` | New and withdrawn applications, places in projects, referral rewards to confirm |
+| `interviews`   | A written interview is over, or somebody asks for a person                      |
+| `contacts`     | Somebody from the talent pool said yes                                          |
+| `adverts`      | An advert ends soon; a moderator hid or showed one again (owners)               |
 
 A row in `house_mail_mutes` means "not this one", so a new admin gets
 everything until they say otherwise. When a kind has nobody left, because all

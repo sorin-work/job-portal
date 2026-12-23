@@ -34,6 +34,8 @@ import { referralForCandidate, referralOnForm } from '#presenters/referral_prese
 import { forgetReferral } from '#services/referral_cookie'
 import { creditReferral } from '#services/referral_service'
 import { exerciseLinkForCandidate } from '#presenters/exercise_presenter'
+import { placeOnApplication, placesOfCandidate } from '#presenters/project_presenter'
+import { placesAfterWithdrawal } from '#services/project_places'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -46,6 +48,7 @@ export default class ApplicationsController {
     const videoRequests = await waitingVideoRequests(active)
 
     return inertia.render('candidate/applications', {
+      places: await placesOfCandidate(auth.user!.id),
       applications: applications.map((application) => ({
         id: application.id,
         status: application.status,
@@ -113,6 +116,7 @@ export default class ApplicationsController {
       exercise: await exerciseLinkForCandidate(application),
       videoRequest: await videoLinkForCandidate(application),
       referral: await referralForCandidate(application),
+      place: await placeOnApplication(application.id),
     })
   }
 
@@ -145,6 +149,7 @@ export default class ApplicationsController {
         },
         { client: trx }
       )
+      await placesAfterWithdrawal(application.id, trx)
       if (team.length) {
         await mail.sendLater(
           new ApplicationWithdrawnNotification(team, application.job, application.id),

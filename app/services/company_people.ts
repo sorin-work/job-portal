@@ -59,12 +59,12 @@ export async function peopleOf(
 export async function mailAddressesOf(
   companyId: number,
   topic: TeamMail,
-  options: { ownersOnly?: boolean } = {}
+  options: { ownersOnly?: boolean; trx?: TransactionClientContract } = {}
 ): Promise<string[]> {
-  const everybody = await peopleOf(companyId)
+  const everybody = await peopleOf(companyId, options.trx)
   const people = everybody.filter((person) => !options.ownersOnly || person.role === 'owner')
   const mutes = people.some((person) => person.isAdmin)
-    ? await db.from('house_mail_mutes').where('topic', topic).select('user_id')
+    ? await (options.trx ?? db).from('house_mail_mutes').where('topic', topic).select('user_id')
     : []
   const muted = new Set(mutes.map((row) => row.user_id as number))
   const wanting = people.filter((person) => !person.isAdmin || !muted.has(person.id))
