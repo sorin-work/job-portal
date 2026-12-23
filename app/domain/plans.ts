@@ -295,7 +295,7 @@ export type PriceState = {
   plusTax: boolean
 }
 
-/** "€49.00 a month plus tax", or null when we cannot say it for certain. */
+/** "€49.00 a month, tax may be added", or null when we cannot say it for certain. */
 export function priceText(price: PriceState | null): string | null {
   // Stripe counts some currencies in other units than the rest of the world.
   if (!price || !hasHundredths(price.currency) || ODD_CURRENCIES.includes(price.currency)) {
