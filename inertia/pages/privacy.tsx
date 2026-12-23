@@ -111,6 +111,18 @@ export default function Privacy() {
             about you.
           </li>
           <li>
+            If a company turns you down, it can add a reason and a text. You get both by email and
+            see them on your application while it is rejected. If the company takes the decision
+            back, they are gone from your page and its team can still read them. They are not in
+            what the company can download or fetch from this site, and they are deleted with your
+            account. If this site has an AI model set up, somebody of the team can have it draft
+            that text. The advert and the notes about you that they tick are sent to the model this
+            site is set up with, or to one the company has chosen itself, and either may be run by
+            another company. Your name, email address and phone number are taken out before, as far
+            as the software recognises them. A person has to read the draft before it can be sent to
+            you, and no model takes part in the decision.
+          </li>
+          <li>
             The app can compare the skills, years and passed skill tests on your application with
             what the advert asks for, and the company can sort its applicants by that. It is a fixed
             calculation that leaves out your name, age, location and gaps in your CV. It decides
@@ -382,6 +394,11 @@ export default function Privacy() {
             If this site has an AI model set up and you ask it to draft or check an advert, your
             notes and the company name, or the advert's text, go to whoever runs that model. That
             happens only when you press the button. The app does not store the notes or the answer.
+          </li>
+          <li>
+            If you ask it for a draft of what to tell somebody you turn down, the advert and the
+            notes you tick go there in the same way, without the names of your colleagues as far as
+            the software recognises them. The draft is not stored; what you send is.
           </li>
           <li>
             If this site matches by meaning, the text of your open adverts goes to the AI model that
