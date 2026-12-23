@@ -61,6 +61,7 @@ import VideoAnswersSentNotification from '#mails/video_answers_sent_notification
 import VideoInvitationNotification from '#mails/video_invitation_notification'
 import Webhook from '#models/webhook'
 import WebhookOffNotification from '#mails/webhook_off_notification'
+import WorkReviewsNotification from '#mails/work_reviews_notification'
 import LlmBudgetNotification from '#mails/llm_budget_notification'
 import { budgetOf, setBudget } from '#services/llm/budget'
 import LookAgainNotification from '#mails/look_again_notification'
@@ -736,6 +737,7 @@ test.group('Background jobs: emails', (group) => {
       new ProjectTeamNotification(everyone, project, 'place_open'),
       new VerifyEmailNotification(candidate),
       new WebhookOffNotification([owner.email], webhook),
+      new WorkReviewsNotification({ ...offer, news: 'reviewed' }),
     ]
     const files = await readdir(app.makePath('app/mails'))
     assert.lengthOf(originals, files.length)

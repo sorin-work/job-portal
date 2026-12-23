@@ -8,6 +8,7 @@ import type User from '#models/user'
 import { cleanClient } from '#domain/house'
 import type { JobSkill } from '#domain/matching'
 import { ProjectRefused, countsOf, lockProject, tellPeople } from '#services/project_places'
+import { copyWorkCheck } from '#services/work_check_service'
 
 /** The projects of a company themselves. Who is in them: project_places.ts. */
 
@@ -143,6 +144,7 @@ export async function copyProject(project: Project, actor: User) {
       project.adverts.map((job) => job.id),
       trx
     )
+    await copyWorkCheck(project.id, copy.id, trx)
     return copy
   })
 }

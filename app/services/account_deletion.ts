@@ -40,7 +40,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * alerts go with the account, and so do their general interviews and where those
  * were shown, the skill tests they took, the tags that only their skills used,
  * the entry in the talent pool, every contact request with the details a company
- * got through one, their places in projects, and the identity checks, which the
+ * got through one, their places in projects with the work that was checked there
+ * (what they wrote about the work of others stays without a name), and the identity checks, which the
  * provider is asked to delete as well. Emails and other work still waiting for
  * the account go too, and so does what the bells of the companies had about
  * them. Webhooks of the companies are told, so that copies fetched through the

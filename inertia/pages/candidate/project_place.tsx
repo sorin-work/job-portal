@@ -4,6 +4,7 @@ import AppLayout from '~/layouts/app_layout'
 import { HouseMark } from '~/components/house'
 import { PlaceBadge } from '~/components/project_places'
 import { Alert, Button, Card } from '~/components/ui'
+import { OwnWorkCard, type OwnWorkSummary } from '~/components/work_checks'
 import { formatCalendarDate } from '@domain/availability'
 import { clientLine } from '@domain/house'
 import {
@@ -161,7 +162,9 @@ function Ended({ place }: { place: Place }) {
   )
 }
 
-export default function ProjectPlace({ place }: { place: Place }) {
+type Props = { place: Place; workCheck: OwnWorkSummary | null }
+
+export default function ProjectPlace({ place, workCheck }: Props) {
   const isInside = place.status === 'placed' || place.status === 'waiting'
   return (
     <AppLayout title={`${place.title}: ${place.company.name}`}>
@@ -225,6 +228,7 @@ export default function ProjectPlace({ place }: { place: Place }) {
         ) : (
           <Ended place={place} />
         )}
+        <OwnWorkCard placeId={place.id} check={workCheck} />
       </div>
     </AppLayout>
   )

@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { serializePlace } from '#presenters/project_presenter'
+import { ownWorkCard } from '#presenters/work_check_presenter'
 import {
   ProjectRefused,
   acceptPlace,
@@ -13,7 +14,10 @@ export default class ProjectPlacesController {
   async show({ inertia, params, auth }: HttpContext) {
     const user = auth.getUserOrFail()
     const person = await findPlace(user.id, params.id)
-    return inertia.render('candidate/project_place', { place: await serializePlace(person, user) })
+    return inertia.render('candidate/project_place', {
+      place: await serializePlace(person, user),
+      workCheck: await ownWorkCard(person),
+    })
   }
 
   async accept(ctx: HttpContext) {

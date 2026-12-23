@@ -41,8 +41,9 @@ const bodyParserConfig = defineConfig({
      */
     autoProcess: true,
     convertEmptyStringsToNull: true,
-    // Read in memory by its controller, so that the file never is on the disk.
-    processManually: ['/profile/linkedin'],
+    // Read in memory by its controller, so that the file never is on the disk;
+    // and an address of the API that takes no files, asked before the token is.
+    processManually: ['/profile/linkedin', '/api/v1/projects/:id/pieces'],
 
     /**
      * Maximum limit of data to parse including all files

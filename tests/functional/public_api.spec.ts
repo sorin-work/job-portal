@@ -198,10 +198,11 @@ function matches(schema: any, value: unknown, at: string): string[] {
 function assertDescribed(
   assert: Assert,
   path: string,
-  response: { status(): number; body(): any }
+  response: { status(): number; body(): any },
+  method: 'get' | 'post' = 'get'
 ) {
   const { paths, components } = openApi() as any
-  let answer = paths[path].get.responses[response.status()]
+  let answer = paths[path][method].responses[response.status()]
   assert.exists(answer, `${path} does not describe ${response.status()}`)
   if (answer.$ref) answer = components.responses[answer.$ref.split('/').at(-1)]
   const { schema } = answer.content['application/json']
@@ -215,14 +216,21 @@ test.group('Public API: reading', (group) => {
     const routes = Object.values(router.toJSON())
       .flat()
       .filter((route) => route.pattern.startsWith('/api/'))
-    for (const route of routes) assert.sameMembers(route.methods, ['GET', 'HEAD'], route.pattern)
-    const described = Object.keys(openApi().paths).map(
-      (path) => `${API}${path.replace(/\{(\w+)\}/g, ':$1')}`
+    // One address writes, and all the others only read.
+    const writing = `${API}/projects/:id/pieces`
+    for (const route of routes) {
+      const methods = route.pattern === writing ? ['POST'] : ['GET', 'HEAD']
+      assert.sameMembers(route.methods, methods, route.pattern)
+    }
+    const described = Object.entries(openApi().paths).flatMap(([path, operations]) =>
+      Object.keys(operations).map(
+        (method) => `${method.toUpperCase()} ${API}${path.replace(/\{(\w+)\}/g, ':$1')}`
+      )
     )
     assert.sameMembers(
-      routes.map(({ pattern }) => pattern),
+      routes.map(({ pattern, methods }) => `${methods[0]} ${pattern}`),
       // Reached through a link from an answer, never put together by hand.
-      [...described, `${API}/cv-files/:id`]
+      [...described, `GET ${API}/cv-files/:id`]
     )
   })
 
@@ -234,7 +242,9 @@ test.group('Public API: reading', (group) => {
     response.assertStatus(200)
     assert.equal(response.body().openapi, '3.1.0')
     const scopes = Object.values(response.body().paths).flatMap((path: any) =>
-      path.get.security.flatMap((entry: any) => entry.token)
+      Object.values(path).flatMap((operation: any) =>
+        operation.security.flatMap((entry: any) => entry.token)
+      )
     )
     assert.sameMembers([...new Set(scopes)], [...API_SCOPE_KEYS])
   })

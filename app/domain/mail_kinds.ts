@@ -61,6 +61,7 @@ export const MAIL_KINDS: Record<MailName, NotificationKind | 'always_and_bell' |
   video_answers_sent: 'interviews',
   video_invitation: 'invitations',
   webhook_off: 'always_and_bell',
+  work_reviews: 'places',
 }
 
 /** The kind somebody can choose for, or null when there is no choice. */

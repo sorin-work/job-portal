@@ -137,6 +137,14 @@ export const EMPLOYER_ROUTES: Record<string, TeamRight> = {
   'POST /employer/projects/:id/next': 'projects.manage',
   'POST /employer/projects/:id/take-out': 'projects.manage',
   'POST /employer/projects/:id/people/:personId/position': 'projects.manage',
+  'GET /employer/projects/:id/work': 'projects.manage',
+  'GET /employer/projects/:id/work/settings': 'projects.manage',
+  'PUT /employer/projects/:id/work/settings': 'projects.manage',
+  'GET /employer/projects/:id/work/people.csv': 'projects.manage',
+  'POST /employer/projects/:id/work/file': 'projects.manage',
+  'GET /employer/projects/:id/work/people/:personId': 'projects.manage',
+  'GET /employer/projects/:id/work/reviews/:reviewId': 'projects.manage',
+  'POST /employer/projects/:id/work/reviews/:reviewId': 'projects.manage',
 
   // Contractors and their hours
   'GET /employer/work': 'work.view',
