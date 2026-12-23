@@ -80,7 +80,13 @@ export function budgetLevel(spent: number, amount: number | null): BudgetLevel {
  * always goes to the site's: reading CVs belongs to no company, and a new
  * purpose may need another kind of model than the one a company brought.
  */
-export const OWN_MODEL_PURPOSES: LlmPurpose[] = ['interview', 'scoring', 'drafting', 'rejection']
+export const OWN_MODEL_PURPOSES: LlmPurpose[] = [
+  'interview',
+  'scoring',
+  'drafting',
+  'rejection',
+  'advert_question',
+]
 
 /** Seconds that the site waits for a company's own model. */
 export const OWN_TIMEOUT_MAX = 120

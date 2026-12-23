@@ -32,6 +32,7 @@ type QueueableMail = {
 /** The names emails are stored with. One that is in use stays. */
 export type MailName =
   | 'advert_ending'
+  | 'advert_question'
   | 'application_received'
   | 'application_status'
   | 'application_withdrawn'
@@ -60,6 +61,7 @@ export type MailName =
   | 'project_news'
   | 'project_offer'
   | 'project_team'
+  | 'question_answered'
   | 'referral_confirm'
   | 'talk_booked'
   | 'talk_cancelled'
@@ -76,6 +78,7 @@ export type MailName =
 
 const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   advert_ending: () => import('#mails/advert_ending_notification'),
+  advert_question: () => import('#mails/advert_question_notification'),
   application_received: () => import('#mails/application_received_notification'),
   application_status: () => import('#mails/application_status_notification'),
   application_withdrawn: () => import('#mails/application_withdrawn_notification'),
@@ -104,6 +107,7 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   project_news: () => import('#mails/project_news_notification'),
   project_offer: () => import('#mails/project_offer_notification'),
   project_team: () => import('#mails/project_team_notification'),
+  question_answered: () => import('#mails/question_answered_notification'),
   referral_confirm: () => import('#mails/referral_confirm_notification'),
   talk_booked: () => import('#mails/talk_booked_notification'),
   talk_cancelled: () => import('#mails/talk_cancelled_notification'),

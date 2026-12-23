@@ -6,6 +6,7 @@ import { router } from '@inertiajs/react'
 import StatusBadge from '~/components/status_badge'
 import { ExerciseSetupLink } from '~/components/exercise_card'
 import { InterviewKitLink } from '~/components/interview_forms'
+import { AdvertQuestionsLink } from '~/components/team_questions'
 import { AvailabilityFilters, AvailabilityNote } from '~/components/work_preferences'
 import {
   MatchLine,
@@ -35,6 +36,7 @@ type Props = {
   job: { id: number; title: string; status: string; path: string }
   interviewsAvailable: boolean
   exercisesAvailable: boolean
+  openQuestions: number
   stage: string | null
   sort: ApplicantSort
   q: string
@@ -115,6 +117,7 @@ export default function Applicants(props: Props) {
         >
           Video questions
         </Link>{' '}
+        <AdvertQuestionsLink jobId={props.job.id} open={props.openQuestions} />
         <InterviewKitLink jobId={props.job.id} />·{' '}
         <a
           href={`/employer/jobs/${props.job.id}/applicants.csv`}

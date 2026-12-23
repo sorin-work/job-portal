@@ -16,7 +16,8 @@ export const TEAM_MAIL = {
     'Interviews, coding exercises and video questions: finished, or somebody would rather not. Requests to look at an interview again',
   contacts: 'Somebody from the talent pool said yes to a request',
   work: 'Weeks of contractors that wait for approval',
-  adverts: 'Adverts that end soon, and adverts a moderator hid or showed again',
+  adverts:
+    'Adverts that end soon, questions about adverts, and adverts a moderator hid or showed again',
 } as const
 
 export type TeamMail = keyof typeof TEAM_MAIL

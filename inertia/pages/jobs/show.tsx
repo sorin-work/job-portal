@@ -6,6 +6,7 @@ import { ClientLine, ClientNote, HouseMark } from '~/components/house'
 import { YourMatch } from '~/components/match_summary'
 import { ReferralCard, type AdvertReferral } from '~/components/referrals'
 import SkillList from '~/components/skill_list'
+import { AdvertQuestions, type Questions } from '~/components/advert_questions'
 import type { JobSkill, Match } from '@domain/matching'
 import { REPORT_REASONS } from '@domain/reports'
 import { useState, type FormEvent } from 'react'
@@ -35,6 +36,7 @@ type Props = {
     }
   }
   referral: AdvertReferral | null
+  questions: Questions
 }
 
 function ReportForm(props: { path: string }) {
@@ -98,7 +100,7 @@ function ReportForm(props: { path: string }) {
   )
 }
 
-export default function JobShow({ job, referral }: Props) {
+export default function JobShow({ job, referral, questions }: Props) {
   const { url, props } = usePage<PageProps>()
   const { user } = props
   return (
@@ -140,6 +142,8 @@ export default function JobShow({ job, referral }: Props) {
           />
 
           <SkillList skills={job.skills} />
+
+          <AdvertQuestions key={job.id} job={job} questions={questions} />
 
           {job.similar.length > 0 ? (
             <section className="mt-10">

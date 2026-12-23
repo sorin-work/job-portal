@@ -22,6 +22,7 @@ import { closeProjectsOf, forgetPlacesOf } from '#services/project_places'
 import { recordApplicationEvent } from '#services/webhook_service'
 import { forgetOffersOf } from '#services/offer_service'
 import { dropDraftsOf, removeInterviewForms } from '#services/interview_form_service'
+import { forgetQuestionsOf } from '#services/advert_question_service'
 import { forgetRejectionsOf } from '#services/rejection_service'
 import { cancelSessions, type SigningSessions } from '#services/signing/signing_service'
 
@@ -45,6 +46,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * the account go too, and so does what the bells of the companies had about
  * them. Webhooks of the companies are told, so that copies fetched through the
  * API can be deleted there.
+ * Questions they asked teams about adverts go; what a company published of them
+ * stays on the advert and names nobody.
  * An offer they accepted stays with the company, with their name in it, because
  * it is an agreement between the two; all other offers are deleted.
  * What becomes of referrals, on both sides, is at `forgetReferralsOf`.
@@ -83,6 +86,7 @@ export async function deleteAccount(user: User) {
       // its tag is being cleaned up.
       await trx.from('users').where('id', user.id).forUpdate().select('id')
       await forgetItemsAbout(user.id, trx)
+      await forgetQuestionsOf(user.id, trx)
       const applications = await trx
         .from('applications')
         .where('candidate_id', user.id)

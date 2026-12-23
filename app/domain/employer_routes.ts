@@ -51,6 +51,12 @@ export const EMPLOYER_ROUTES: Record<string, TeamRight> = {
   'PUT /employer/jobs/:id/interview-kit': 'adverts.edit',
   'GET /employer/jobs/:id/video-questions': 'adverts.edit',
   'PUT /employer/jobs/:id/video-questions': 'adverts.edit',
+  'GET /employer/jobs/:id/questions': 'adverts.edit',
+  'PUT /employer/jobs/:id/questions/ai': 'adverts.edit',
+  'POST /employer/jobs/:id/questions/:questionId/answer': 'adverts.edit',
+  'POST /employer/jobs/:id/questions/:questionId/set-aside': 'adverts.edit',
+  'PUT /employer/jobs/:id/answers/:answerId': 'adverts.edit',
+  'DELETE /employer/jobs/:id/answers/:answerId': 'adverts.edit',
   'GET /employer/embed': 'adverts.embed',
 
   // Applicants

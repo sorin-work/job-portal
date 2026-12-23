@@ -274,6 +274,7 @@ export default class JobsController {
           tagsText: original.tagsText,
           advertDays: original.advertDays,
           asksIdentity: original.asksIdentity,
+          aiAnswers: original.aiAnswers,
           client: original.client,
           status: 'draft',
         },

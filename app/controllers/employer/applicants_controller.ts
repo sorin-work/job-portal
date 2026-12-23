@@ -41,6 +41,7 @@ import { engagementNote } from '#presenters/work_presenter'
 import { formsForApplicant } from '#presenters/interview_form_presenter'
 import { rejectionsForEmployer } from '#presenters/rejection_presenter'
 import { readExplanation } from '#services/rejection_drafting'
+import { countOpenQuestions } from '#services/advert_question_service'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -84,6 +85,7 @@ export default class ApplicantsController {
       job: { id: job.id, title: job.title, status: job.status, path: job.path },
       interviewsAvailable: await llmAvailable('interview', { companyId: company.id }),
       exercisesAvailable: codeRunner() !== null,
+      openQuestions: await countOpenQuestions(job),
       stage: stage ?? null,
       sort,
       q: name,

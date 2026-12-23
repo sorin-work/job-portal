@@ -74,6 +74,10 @@ export default class Job extends BaseModel {
   @column()
   declare asksIdentity: boolean
 
+  /** Whether a model answers questions about the advert before the team does. */
+  @column()
+  declare aiAnswers: boolean
+
   /** For whom the house company looks, "a logistics company in Rotterdam". */
   @column()
   declare client: string | null
