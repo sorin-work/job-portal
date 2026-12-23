@@ -7,6 +7,7 @@ import { AttachedInterviews, type AttachedInterview } from '~/components/general
 import { ExerciseNote, type ExerciseLink } from '~/components/exercise_card'
 import VideoRequestNote, { type VideoRequestSummary } from '~/components/video_request_note'
 import { OwnReferral, type OwnReferralData } from '~/components/referrals'
+import { OwnSource } from '~/components/embedded_jobs'
 import { PlaceNote, type PlaceLink } from '~/components/project_places'
 import { OfferNote, type OfferLine } from '~/components/offer'
 import { TalkNote, type TalkSummary } from '~/components/talk_card'
@@ -14,6 +15,7 @@ import { EngagementNote, type EngagementNoteData } from '~/components/work'
 import { PreferenceList } from '~/components/work_preferences'
 import { companyWithClient } from '@domain/house'
 import type { SharedPreferences } from '@domain/availability'
+import type { ApplicationSource } from '@domain/embedded_jobs'
 
 type Props = {
   application: {
@@ -40,6 +42,7 @@ type Props = {
   exercise: ExerciseLink
   videoRequest: VideoRequestSummary | null
   referral: OwnReferralData | null
+  source: ApplicationSource | null
   place: PlaceLink
   offer: OfferLine | null
   talk: TalkSummary
@@ -147,6 +150,7 @@ export default function CandidateApplication(props: Props) {
           <ExerciseNote exercise={exercise} closed={!application.canWithdraw} />
           <VideoRequestNote request={videoRequest} />
           <OwnReferral referral={props.referral} company={application.job.company} />
+          <OwnSource source={props.source} company={application.job.company} />
           <PlaceNote place={props.place} />
           <Card>
             <h2 className="mb-3 font-semibold">Progress</h2>

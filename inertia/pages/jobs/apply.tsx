@@ -13,6 +13,7 @@ import {
 } from '~/components/work_preferences'
 import { AttachInterviews, type AttachableInterview } from '~/components/general_attachments'
 import { FormReferral, type FormReferralData } from '~/components/referrals'
+import { FormSource } from '~/components/embedded_jobs'
 import type { PreferenceAnswers } from '@domain/availability'
 import type { SalaryRange } from '@domain/salary'
 import type { QuestionSpec } from '@domain/screening'
@@ -35,6 +36,7 @@ type Props = {
   identity: { asked: boolean; verified: boolean } | null
   generalInterviews: AttachableInterview[]
   referral: FormReferralData | null
+  fromSite: boolean
 }
 
 export default function Apply(props: Props) {
@@ -47,6 +49,7 @@ export default function Apply(props: Props) {
     preferences: PreferencesForm
     generalInterviews: string[]
     referral: boolean
+    fromSite: boolean
   }>({
     coverLetter: '',
     useProfileCv: !!profileCv,
@@ -55,6 +58,7 @@ export default function Apply(props: Props) {
     preferences: preferencesForm(preferences),
     generalInterviews: [],
     referral: props.referral !== null && props.referral.problem === null,
+    fromSite: props.fromSite,
   })
   const errors = form.errors as Record<string, string>
 
@@ -68,6 +72,7 @@ export default function Apply(props: Props) {
       preferences: applicationPreferencesPayload(data.preferences),
       generalInterviews: data.generalInterviews,
       referral: data.referral,
+      fromSite: data.fromSite,
     }))
     form.post(`${job.path}/apply`, { forceFormData: true })
   }
@@ -182,6 +187,12 @@ export default function Apply(props: Props) {
           referral={props.referral}
           value={form.data.referral}
           onChange={(value) => form.setData('referral', value)}
+        />
+        <FormSource
+          company={job.company}
+          asked={props.fromSite}
+          value={form.data.fromSite}
+          onChange={(value) => form.setData('fromSite', value)}
         />
 
         <p className="text-xs text-slate-500">
