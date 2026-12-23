@@ -1,0 +1,19 @@
+Hello {{ name }},
+
+@if(approved)
+{{ company }} has approved your {{ what }} for {{ week }}: {{ hours }} hours, {{ amount }}.
+@elseif(asked)
+{{ company }} asks you to correct the approved week {{ week }}. They write:
+
+{{ reason }}
+
+The approved hours count until a correction is approved.
+@else
+{{ company }} has sent back your {{ what }} for {{ week }}. They write:
+
+{{ reason }}
+
+Change what is wrong and submit it again.
+@end
+
+Open the week: {{ url }}

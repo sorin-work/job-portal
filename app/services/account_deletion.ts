@@ -9,6 +9,7 @@ import { inBackground } from '#services/identity/background'
 import { forgetJobsOf } from '#services/background/queue'
 import { forgetOwnConnection } from '#services/llm/company_connection'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
+import { forgetContractor } from '#services/engagement_service'
 import { deleteFiles, recordingFilesOf } from '#services/recording_service'
 import { removeVideoRequests } from '#services/video_answer_service'
 
@@ -29,6 +30,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * request with the details a company got through one, and the identity checks,
  * which the provider is asked to delete as well. Emails and other work still
  * waiting for the account go too.
+ * Hours a company approved are kept without name or notes, all other weeks go;
+ * see forgetContractor.
  * Notes and ratings the company wrote are kept; they are the company's records
  * (see the roadmap).
  *
@@ -130,6 +133,7 @@ export async function deleteAccount(user: User) {
       }
     }
 
+    await forgetContractor(user.id, trx)
     await forgetJobsOf(user.id, trx)
     await trx.from('users').where('id', user.id).delete()
     await Tag.deleteUnused(skillTags, trx)
