@@ -23,6 +23,7 @@ import type { TalentSearch } from '#domain/talent_search'
 import { validFieldsOf } from '#services/general_interview_service'
 import { PER_PAGE } from '#services/job_search_service'
 import { loadStructuredProfile, loadStructuredProfiles } from '#services/profile_service'
+import { placesAfterHiding } from '#services/project_places'
 
 /**
  * The talent pool: who is in it, who may see them, and keeping what the
@@ -64,6 +65,10 @@ export function visibleTo(
     )
   }
   return query
+}
+
+async function isInPoolOf(company: Company, userId: number, trx: TransactionClientContract) {
+  return (await visibleTo(company, trx).where('user_id', userId).first()) !== null
 }
 
 export async function searchTalent(company: Company, search: TalentSearch) {
@@ -166,6 +171,7 @@ export async function refreshTalentProfile(userId: number, trx?: TransactionClie
       hidden.map((request) => request.id),
       client
     )
+    await placesAfterHiding(userId, (company) => isInPoolOf(company, userId, client), client)
   })
 }
 
@@ -259,6 +265,7 @@ export async function switchOff(user: User) {
       open.map((row) => row.id as number),
       trx
     )
+    await placesAfterHiding(user.id, async () => false, trx)
   })
 }
 

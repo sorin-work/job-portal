@@ -11,6 +11,7 @@ import { forgetOwnConnection } from '#services/llm/company_connection'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
 import { deleteFiles, recordingFilesOf } from '#services/recording_service'
 import { removeVideoRequests } from '#services/video_answer_service'
+import { closeProjectsOf, forgetPlacesOf } from '#services/project_places'
 
 export class DeletionRefused extends Error {}
 
@@ -26,16 +27,17 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * preferences, saved jobs and alerts go with the account, and so do their
  * general interviews and where those were shown, the skill tests they took, the
  * tags that only their skills used, the entry in the talent pool, every contact
- * request with the details a company got through one, and the identity checks,
- * which the provider is asked to delete as well. Emails and other work still
- * waiting for the account go too.
+ * request with the details a company got through one, their places in projects,
+ * and the identity checks, which the provider is asked to delete as well. Emails
+ * and other work still waiting for the account go too.
  * Notes and ratings the company wrote are kept; they are the company's records
  * (see the roadmap).
  *
  * Employers: the company stays with its other members. The last owner of a
  * company with other members has to hand over first. If nobody is left,
  * published adverts are closed so they stop taking applications, and the key
- * of the company's own AI model is deleted. Neither is so for the house
+ * of the company's own AI model is deleted; open projects are closed, and
+ * whoever waits for a place in them is told. None of this is so for the house
  * company: its admins are always there.
  */
 export async function deleteAccount(user: User) {
@@ -86,6 +88,9 @@ export async function deleteAccount(user: User) {
         })
       }
 
+      // After the applications, which are locked before projects everywhere.
+      await forgetPlacesOf(user.id, trx)
+
       // With the scores, and every company's corrections of them.
       await trx.from('interviews').where('candidate_id', user.id).delete()
 
@@ -126,6 +131,7 @@ export async function deleteAccount(user: User) {
             .where('status', 'published')
             .update({ status: 'closed', closed_at: DateTime.now().toJSDate() })
           await forgetOwnConnection(membership.companyId, trx)
+          await closeProjectsOf(membership.companyId, trx)
         }
       }
     }
