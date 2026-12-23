@@ -410,6 +410,16 @@ export default function Privacy() {
             refunded or disputed. Messages from the provider are kept for 90 days, as numbers only.
             What you enter for your invoices is printed on them and stays there.
           </li>
+          <li>
+            If this site has plans and your company pays for one, an owner does that on the pages of
+            the payment provider, Stripe. It learns the name of the company from us, and an email
+            address for the bills and the card or bank details from you. We keep which plan it is,
+            until when it is paid, whether a payment is missing, and the numbers Stripe has for it.
+            When the last person leaves the company, the plan ends and we have the customer deleted
+            there; bills that were issued stay with Stripe. Where searches in the talent pool have a
+            limit, we count different ones by a code that does not say what was searched for, and
+            delete that after about two months.
+          </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Emails and other work in the background</h2>
         <p>

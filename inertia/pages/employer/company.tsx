@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { AdminsAreOwners } from '~/components/house'
+import { PlanLink } from '~/components/plan'
 import { OfferTemplatesLink } from '~/components/offer'
 import { Button, Card, Field, Select, TextArea, TextInput } from '~/components/ui'
 
@@ -16,6 +17,7 @@ type Props = {
     isHouse: boolean
   }
   canManage: boolean
+  hasPlans: boolean
   members: Array<{ id: number; role: string; fullName: string; email: string; isYou: boolean }>
   invitations: Array<{ id: number; email: string; role: string; expiresAt: string }>
 }
@@ -55,6 +57,7 @@ export default function CompanyPage(props: Props) {
         <span className="flex gap-4 text-sm text-brand-700">
           {props.canManage ? (
             <>
+              {props.hasPlans ? <PlanLink /> : null}
               <a href="/employer/usage" className="hover:underline">
                 AI usage
               </a>

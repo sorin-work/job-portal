@@ -4,6 +4,7 @@ import CompanyMember from '#models/company_member'
 import CompanyInvitation from '#models/company_invitation'
 import { companyValidator } from '#validators/company'
 import { DateTime } from 'luxon'
+import { billing } from '#services/billing/registry'
 
 export default class CompanyController {
   async show({ inertia, company, membership }: HttpContext) {
@@ -28,6 +29,7 @@ export default class CompanyController {
         isHouse: company.isHouse,
       },
       canManage: membership.isOwner,
+      hasPlans: billing() !== null && !company.isHouse,
       members: members.map((m) => ({
         id: m.id,
         role: m.role,
