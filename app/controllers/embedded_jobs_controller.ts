@@ -32,8 +32,10 @@ export default class EmbeddedJobsController {
         list.total > MAX_LISTED
           ? { total: list.total, url: absoluteUrl(`/companies/${list.company.slug}`) }
           : null,
-      css: css.text,
-      script: script.text,
+      // With their tags, so that nothing comes between them and the text: the
+      // policy allows exactly this text.
+      style: `<style>${css.text}</style>`,
+      script: `<script>${script.text}</script>`,
     })
   }
 

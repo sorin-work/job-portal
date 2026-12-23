@@ -1,38 +1,39 @@
 <!DOCTYPE html>
 <html lang="en" class="{{ theme }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open jobs</title>
+    {{{ style }}}
+  </head>
 
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Open jobs</title>
-  <style>{{{ css }}}</style>
-</head>
+  <body>
+    <main>
+      @if(jobs.length)
+        <ul>
+          @each(job in jobs)
+            <li>
+              <a class="title" href="{{ job.url }}" target="_top">{{ job.title }}</a>
+              @if(job.client)
+                <p>{{ job.client }}</p>
+              @end
 
-<body>
-  <main>
-    @if(jobs.length)
-      <ul>
-        @each(job in jobs)
-          <li>
-            <a class="title" href="{{ job.url }}" target="_top">{{ job.title }}</a>
-            @if(job.client)
-              <p>{{ job.client }}</p>
-            @end
-            <p>{{ job.facts }}</p>
-            @if(job.salary)
-              <p class="pay">{{ job.salary }}</p>
-            @end
-          </li>
+              <p>{{ job.facts }}</p>
+              @if(job.salary)
+                <p class="pay">{{ job.salary }}</p>
+              @end
+            </li>
+          @end
+        </ul>
+        @if(more)
+          <p class="more">
+            <a href="{{ more.url }}" target="_top">See all {{ more.total }} open jobs</a>
+          </p>
         @end
-      </ul>
-      @if(more)
-        <p class="more"><a href="{{ more.url }}" target="_top">See all {{ more.total }} open jobs</a></p>
+      @else
+        <p class="none">There are no open jobs at the moment.</p>
       @end
-    @else
-      <p class="none">There are no open jobs at the moment.</p>
-    @end
-  </main>
-  <script>{{{ script }}}</script>
-</body>
-
+    </main>
+    {{{ script }}}
+  </body>
 </html>
