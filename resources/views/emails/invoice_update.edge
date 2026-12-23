@@ -1,0 +1,65 @@
+@component('components/email_layout')
+  @if(test)
+    <p><strong>This is a test. No real money moves.</strong></p>
+  @end
+  @if(news === 'issued')
+    <p>There is a new invoice for <strong>{{ title }}</strong>, over {{ amount }}.</p>
+    <p>
+      {{
+        side === 'company'
+          ? 'The contractor made it from the weeks you approved.'
+          : `${company} made it from your approved weeks.`
+      }}
+    </p>
+  @elseif(news === 'credited')
+    <p>
+      {{ company }}
+      has taken back an invoice for
+      <strong>{{ title }}</strong>, over
+      {{ amount }}. The credit note says why. The weeks can go on a new invoice.
+    </p>
+  @elseif(news === 'paid_outside')
+    <p>
+      {{ company }}
+      says that it has paid invoice
+      {{ label }}
+      by itself, outside this site. We cannot check that. If the money does not arrive, ask them.
+    </p>
+  @elseif(news === 'paid_outside_undone')
+    <p>
+      {{ company }}
+      had marked invoice
+      {{ label }}
+      as paid and has taken that back. It is open again.
+    </p>
+  @elseif(news === 'payment_failed')
+    <p>
+      The bank has not paid the
+      {{ amount }}
+      for invoice
+      {{ label }}. The invoice is still open: please pay it again.
+    </p>
+  @elseif(news === 'payout_sent')
+    <p>
+      {{ company }}
+      has paid invoice
+      {{ label }}, and
+      {{ amount }}
+      went to your payout account. From there it goes to your bank, which takes a few days.
+    </p>
+  @elseif(news === 'payout_waiting')
+    <p>
+      {{ company }}
+      has paid invoice
+      {{ label }}, but we cannot send you the
+      {{ amount }}
+      yet. We need your confirmed identity and a payout account that is ready.
+    </p>
+  @end
+
+  <p>
+    <a href="{{ url }}" style="color:#1f5fbf;">
+      {{ news === 'payout_waiting' ? 'See what is missing' : `Open ${label}` }}
+    </a>
+  </p>
+@end

@@ -41,9 +41,12 @@ import TalkReminderNotification from '#mails/talk_reminder_notification'
 import TalkTimesWantedNotification from '#mails/talk_times_wanted_notification'
 import { talkQuery, viewOf } from '#services/talk_facts'
 import Engagement from '#models/engagement'
+import Invoice from '#models/invoice'
 import EngagementRate from '#models/engagement_rate'
 import Timesheet from '#models/timesheet'
 import EngagementUpdateNotification from '#mails/engagement_update_notification'
+import InvoiceUpdateNotification from '#mails/invoice_update_notification'
+import MoneyProblemNotification from '#mails/money_problem_notification'
 import TimesheetDecisionNotification from '#mails/timesheet_decision_notification'
 import TimesheetReminderNotification from '#mails/timesheet_reminder_notification'
 import TimesheetsWaitingNotification from '#mails/timesheets_waiting_notification'
@@ -565,9 +568,33 @@ test.group('Background jobs: emails', (group) => {
       status: 'returned',
       returnReason: 'Not in secret, please.',
     })
+    await createUser({ role: 'admin' })
+    const invoice = await Invoice.create({
+      companyId: company.id,
+      engagementId: engagement.id,
+      contractorId: candidate.id,
+      issuedById: owner.id,
+      test: false,
+      number: 1,
+      label: 'C1-0001',
+      companyName: company.name,
+      companyDetails: 'Secret Street 1',
+      contractorName: candidate.fullName,
+      contractorDetails: '',
+      title: 'Secret Writer',
+      currency: 'EUR',
+      subtotal: 68_000,
+      fee: 0,
+      total: 68_000,
+      feeBasisPoints: 0,
+      issuedAt: DateTime.now(),
+      status: 'open',
+    })
 
     const originals: QueuedMail[] = [
       await EngagementUpdateNotification.about(engagement, 'started'),
+      (await InvoiceUpdateNotification.about(invoice.id, 'issued'))!,
+      (await MoneyProblemNotification.about(invoice.id, 'refund'))!,
       (await TimesheetDecisionNotification.about(returned.id))!,
       (await TimesheetReminderNotification.forWeek(engagement.id, '2027-03-15'))!,
       (await TimesheetsWaitingNotification.forCompany(company.id))!,

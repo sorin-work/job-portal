@@ -1,3 +1,4 @@
+import { divideRounded } from './money.js'
 import { parseAmount } from './offer.js'
 
 /**
@@ -71,5 +72,5 @@ export function amountOf(rows: PaidTime[]): number {
 }
 
 export function lineAmount(minutes: number, rate: number) {
-  return Math.floor((minutes * rate + 30) / 60)
+  return divideRounded(BigInt(minutes) * BigInt(rate), 60n)
 }

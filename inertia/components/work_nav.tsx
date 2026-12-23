@@ -3,8 +3,14 @@ import { cx } from '~/components/ui'
 
 /** Below "Work" in the navigation; a side with one page shows no tabs. */
 const tabs: Record<'contractor' | 'company', Array<{ href: string; label: string }>> = {
-  contractor: [{ href: '/work', label: 'Hours' }],
-  company: [{ href: '/employer/work', label: 'Contractors' }],
+  contractor: [
+    { href: '/work', label: 'Hours' },
+    { href: '/work/invoices', label: 'Invoices' },
+  ],
+  company: [
+    { href: '/employer/work', label: 'Contractors' },
+    { href: '/employer/work/invoices', label: 'Invoices' },
+  ],
 }
 
 export default function WorkTabs(props: { side: 'contractor' | 'company' }) {

@@ -299,8 +299,26 @@ export default function Privacy() {
             that are not approved are deleted, and so are all your notes and reasons. The approved
             ones stay with the company, because its accounts are made of them: the days, hours,
             rates and sums with the title and the dates of the engagement. Your name and contact
-            details are not in them, but an offer you accepted here has your name, and so may the
-            company's own papers, so it can still tell whose hours they were.
+            details are not in them, but an offer you accepted and the invoices here have your name,
+            and so may the company's own papers, so it can still tell whose hours they were.
+          </li>
+          <li>
+            An invoice for approved weeks shows your name, the details you entered for invoices, and
+            the hours, rates and sums. You and the company see it. Once issued it is never changed
+            and never deleted, because both of you have to keep such papers for years by law. So it
+            stays, with your name on it, when you delete your account; what goes is the link to your
+            account and the details you entered for further invoices. Our own ledger has sums and
+            numbers of invoices and no names. While money for you is on its way, your account cannot
+            be deleted, because we would no longer know where to send it.
+          </li>
+          <li>
+            If this site can pay you and you set up payouts, we send your email address and your
+            country to the payment provider, Stripe. Your bank details and whatever else it needs
+            you enter there. We never see them; we keep the number of your account there and whether
+            it is ready. The company sees whether you can be paid through this site, and nothing
+            more about it. The provider also gets the number and the sum of each invoice. The
+            account there is yours: deleting your account here removes its number from this site but
+            does not close it.
           </li>
           <li>
             Deleting your account removes your profile, skill tests, work preferences, CV files,
@@ -310,11 +328,12 @@ export default function Privacy() {
             with every run, answers on video, talks, and preferences from every application. On this
             site the company keeps only that an anonymous application existed, how far it went and
             when, and if it hired you through a referral link, also who sent it and whether a reward
-            was due. An offer that you accepted and the hours a company approved stay there as well,
-            as described above. If it fetched your application into a system of its own, we let that
-            system know that you are gone, but we cannot delete the copy there; only the company
-            can. If you had your identity checked, we also ask the provider to delete what it
-            collected, and keep the number of that check until the provider confirms.
+            was due. An offer that you accepted, the hours a company approved and the invoices for
+            them stay there as well, as described above. If it fetched your application into a
+            system of its own, we let that system know that you are gone, but we cannot delete the
+            copy there; only the company can. If you had your identity checked, we also ask the
+            provider to delete what it collected, and keep the number of that check until the
+            provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">If you refer somebody</h2>
@@ -338,9 +357,9 @@ export default function Privacy() {
         <ul className="list-disc space-y-1 pl-6">
           <li>
             What your team does in the company (adverts, moves of applicants, invitations, offers of
-            places in projects, rates and approvals of contractors) is recorded in the activity log,
-            with the email of who did it. So is every profile opened in the talent pool, with a
-            random code instead of a name.
+            places in projects, rates, approvals and invoices of contractors) is recorded in the
+            activity log, with the email of who did it. So is every profile opened in the talent
+            pool, with a random code instead of a name.
           </li>
           <li>
             An offer you send carries your name, and the candidate can read it. It keeps your name
@@ -383,6 +402,13 @@ export default function Privacy() {
             nobody. It is deleted when you remove it or when the last person leaves the company.
             What candidates write in interviews then goes to the provider you chose, except for
             those who agreed to an interview before this page said so.
+          </li>
+          <li>
+            If you pay an invoice through this site, you do that on the pages of the payment
+            provider, Stripe. It learns the number and the sum of the invoice from us, and your card
+            or bank details from you. We keep the number of the payment, the sum, and whether it was
+            refunded or disputed. Messages from the provider are kept for 90 days, as numbers only.
+            What you enter for your invoices is printed on them and stays there.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Emails and other work in the background</h2>

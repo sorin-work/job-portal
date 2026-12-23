@@ -10,6 +10,7 @@ import { forgetJobsOf } from '#services/background/queue'
 import { forgetOwnConnection } from '#services/llm/company_connection'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
 import { forgetContractor } from '#services/engagement_service'
+import { moneyOnItsWay } from '#services/payments/payee_deletion'
 import { deleteFiles, recordingFilesOf } from '#services/recording_service'
 import { forgetReferralsOf } from '#services/referral_service'
 import { releaseAbsentPeople, removeTalks } from '#services/talk_service'
@@ -43,6 +44,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * What becomes of referrals, on both sides, is at `forgetReferralsOf`.
  * Hours a company approved are kept without name or notes, all other weeks go;
  * see forgetContractor.
+ * Issued invoices stay as they are, and while money is on its way to somebody the
+ * account stays as well; see moneyOnItsWay.
  * Notes and ratings the company wrote are kept; they are the company's records
  * (see the roadmap).
  *
@@ -158,6 +161,11 @@ export async function deleteAccount(user: User) {
       }
     }
 
+    if (await moneyOnItsWay(user.id, trx)) {
+      throw new DeletionRefused(
+        'Money for one of your invoices is still on its way to you. Wait until it is there, then delete your account. Your invoices show what is missing.'
+      )
+    }
     await forgetContractor(user.id, trx)
     await forgetJobsOf(user.id, trx)
     await trx.from('users').where('id', user.id).delete()

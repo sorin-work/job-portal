@@ -124,4 +124,18 @@ export default await Env.create(new URL('../', import.meta.url), {
   // Only for a GitHub Enterprise Server, or a stand-in.
   GITHUB_URL: Env.schema.string.optional(),
   GITHUB_API_URL: Env.schema.string.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Paying invoices of contractors: off without a provider.
+  | See docs/payments.md and app/services/payments/registry.ts
+  |----------------------------------------------------------
+  */
+  PAYMENTS_PROVIDER: Env.schema.string.optional(),
+  PAYMENTS_MOCK_IN_PRODUCTION: Env.schema.boolean.optional(),
+  STRIPE_PAYMENTS_SECRET_KEY: Env.schema.string.optional(),
+  STRIPE_PAYMENTS_WEBHOOK_SECRET: Env.schema.string.optional(),
+  STRIPE_ACCOUNTS_WEBHOOK_SECRET: Env.schema.string.optional(),
+  PAYMENTS_CURRENCIES: Env.schema.string.optional(),
+  PLATFORM_FEE_PERCENT: Env.schema.string.optional(),
 })

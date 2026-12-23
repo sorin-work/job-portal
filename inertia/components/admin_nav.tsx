@@ -13,6 +13,7 @@ const links = [
   { href: '/admin/audit', label: 'Audit log' },
   { href: '/admin/house', label: 'Our own company' },
   { href: '/admin/background', label: 'Background work' },
+  { href: '/admin/money', label: 'Money' },
 ]
 
 export default function AdminNav() {

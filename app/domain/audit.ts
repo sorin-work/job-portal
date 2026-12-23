@@ -59,6 +59,12 @@ export const AUDIT_ACTIONS = {
   'work.week_approve': 'approved the hours of a week',
   'work.week_return': 'sent the hours of a week back',
   'work.correction_ask': 'asked for a correction of an approved week',
+  'work.invoice_issue': 'issued an invoice',
+  'work.invoice_credit': 'took back an invoice with a credit note',
+  'work.invoice_pay': 'went to pay an invoice',
+  'work.invoice_outside': 'marked an invoice as paid outside this site',
+  'work.invoice_outside_undo': 'marked an invoice as not paid after all',
+  'work.billing_details': "changed the company's details on invoices",
   'interview.score': 'asked the AI model to score an interview',
   'interview.score_correct': 'corrected a score of an interview',
   'interview.score_restore': 'took back a corrected score',
@@ -111,6 +117,8 @@ export const AUDIT_ACTIONS = {
   'admin.skill_question_restore': 'brought back a question of a skill test',
   'admin.skill_question_import': 'imported questions for a skill test',
   'admin.background_retry': 'had failed background work tried again',
+  'admin.invoice_release': 'released the money for an invoice',
+  'admin.payout_retry': 'sent a payout to a contractor again',
   'admin.llm_budget': 'changed an AI budget',
 } as const
 
