@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon'
+import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -409,7 +410,7 @@ export async function announceWaitingWeeks(now = DateTime.now()) {
     .select('e.company_id')
   let sent = 0
   for (const { company_id: companyId } of due) {
-    sent += await db.transaction(async (trx) => {
+    const telling = db.transaction(async (trx) => {
       const claimed = await trx
         .from('timesheets')
         .where('status', 'submitted')
@@ -425,6 +426,10 @@ export async function announceWaitingWeeks(now = DateTime.now()) {
       const messages = await TimesheetsWaitingNotification.forTeam(companyId, trx)
       for (const message of messages) await mail.sendLater(message, { client: trx })
       return messages.length
+    })
+    sent += await telling.catch((error) => {
+      logger.error({ err: error, companyId }, 'could not tell a company about hours')
+      return 0
     })
   }
   return sent

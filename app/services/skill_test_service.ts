@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon'
+import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import SkillTest from '#models/skill_test'
@@ -201,7 +202,8 @@ export async function closeOverdueAttempts() {
   for (const row of rows) {
     // The account may be deleted in between.
     await changeAttempt(row.userId, row.id, () => {}).catch((error) => {
-      if ((error as { code?: string }).code !== 'E_ROW_NOT_FOUND') throw error
+      if ((error as { code?: string }).code === 'E_ROW_NOT_FOUND') return
+      logger.error({ err: error, attempt: row.id }, 'could not close a skill test')
     })
   }
   return rows.length

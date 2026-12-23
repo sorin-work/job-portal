@@ -1,3 +1,4 @@
+import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import mail from '@adonisjs/mail/services/main'
@@ -43,7 +44,7 @@ export async function remindEndingJobs(now = DateTime.now()) {
       .where('job_id', job.id)
       .count('* as total')
       .first()
-    await db.transaction(async (trx) => {
+    const reminding = db.transaction(async (trx) => {
       const claimed = await trx
         .from('jobs')
         .where('id', job.id)
@@ -61,6 +62,9 @@ export async function remindEndingJobs(now = DateTime.now()) {
         { client: trx }
       )
     })
+    await reminding.catch((error) =>
+      logger.error({ err: error, job: job.id }, 'could not remind of an advert')
+    )
   }
   return jobs.length
 }

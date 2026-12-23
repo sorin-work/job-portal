@@ -15,6 +15,7 @@ export const MEDIA_FOLDERS = ['recordings', 'videos'] as const
 export type MediaFolder = (typeof MEDIA_FOLDERS)[number]
 
 const KEY = new RegExp(`^(${MEDIA_FOLDERS.join('|')})/[0-9a-f-]{36}\\.(webm|ogg|mp4)$`)
+const KEYS_AT_ONCE = 1000
 
 function absolute(key: string) {
   if (!KEY.test(key)) throw new Error(`Refusing an unexpected storage key: ${key}`)
@@ -110,9 +111,16 @@ export async function deleteUnknownMedia(
     const info = await stat(absolute(key)).catch(() => null)
     if (info && info.mtime < olderThan) old.push(key)
   }
-  if (old.length === 0) return 0
-  const known = new Set(await knownKeys(old))
-  const unknown = old.filter((key) => !known.has(key))
-  for (const key of unknown) await deleteMedia(key)
-  return unknown.length
+  let deleted = 0
+  // In parts: a query takes 65,535 values at most.
+  for (let at = 0; at < old.length; at += KEYS_AT_ONCE) {
+    const keys = old.slice(at, at + KEYS_AT_ONCE)
+    const known = new Set(await knownKeys(keys))
+    for (const key of keys) {
+      if (known.has(key)) continue
+      await deleteMedia(key)
+      deleted += 1
+    }
+  }
+  return deleted
 }

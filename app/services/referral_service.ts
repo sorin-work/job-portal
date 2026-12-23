@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { DateTime } from 'luxon'
 import type { HttpContext } from '@adonisjs/core/http'
+import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -323,7 +324,7 @@ export async function askAboutRewards(now = DateTime.now()) {
     const team = await mailAddressesOf(row.companyId, 'applications', about, {
       needs: 'rewards.manage',
     })
-    await db.transaction(async (trx) => {
+    const asking = db.transaction(async (trx) => {
       const claimed = await trx
         .from('referrals')
         .where('id', row.id)
@@ -342,6 +343,9 @@ export async function askAboutRewards(now = DateTime.now()) {
       )
       asked += 1
     })
+    await asking.catch((error) =>
+      logger.error({ err: error, referral: row.id }, 'could not ask about a reward')
+    )
   }
   return asked
 }

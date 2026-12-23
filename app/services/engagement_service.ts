@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon'
+import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -378,8 +379,10 @@ function remindOf(id: number, week: string, now: Date) {
     return true
   }).catch((error) => {
     // Removed since the list was made.
-    if (error instanceof WorkRefused) return false
-    throw error
+    if (!(error instanceof WorkRefused)) {
+      logger.error({ err: error, engagement: id }, 'could not remind of a week')
+    }
+    return false
   })
 }
 

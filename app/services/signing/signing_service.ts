@@ -21,6 +21,9 @@ import { signingProviderNamed } from '#services/signing/registry'
 
 const UNAVAILABLE = 'This offer cannot be signed at the moment. Please try again later.'
 
+/** Signings that one round of the scheduler asks the provider about. */
+const REFRESHED_AT_ONCE = 50
+
 function providerOf(offer: Offer): SigningProvider {
   const provider = offer.signing === SIGNING_TYPED ? null : signingProviderNamed(offer.signing!)
   if (!provider) throw new OfferRefused(UNAVAILABLE)
@@ -182,8 +185,11 @@ export async function refreshSignings() {
     .where('status', 'pending')
     .whereNotNull('session_id')
     .preload('offer')
-    .orderBy('id')
+    .orderByRaw('updated_at ASC NULLS FIRST, id ASC')
+    .limit(REFRESHED_AT_ONCE)
   for (const signing of pending) {
+    // Goes to the end of the line, so that the others get their turn.
+    await OfferSigning.query().where('id', signing.id).update({ updated_at: new Date() })
     const provider = signingProviderNamed(signing.provider)
     if (!provider) continue
     try {

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { DateTime } from 'luxon'
+import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -585,8 +586,10 @@ async function eachSent(
       // Answered while the others were being looked at.
       locked.row.status === 'sent' ? work({ ...locked, team }) : false
     ).catch((error) => {
-      if (error instanceof OfferRefused) return false
-      throw error
+      if (!(error instanceof OfferRefused)) {
+        logger.error({ err: error, offer: offer.id }, 'could not work on an offer')
+      }
+      return false
     })
     if (changed) done += 1
   }
