@@ -17,8 +17,10 @@ import { copyGuide } from '#services/interview_service'
 import { copyKit } from '#services/interview_form_service'
 import { advertChanged } from '#services/meaning/tracking'
 import { cleanClient } from '#domain/house'
+import { caseFilesOfAdvert, copyCase } from '#services/case_files'
 import { copyExercise } from '#services/exercise_service'
 import { codeRunner } from '#services/code_runner/registry'
+import { deleteFiles } from '#services/recording_service'
 import { copyVideoQuestions } from '#services/video_answer_service'
 import { ADVERT_DAYS, JOB_STATUSES, type JobStatus } from '#domain/job_options'
 import { gapsInAdvert, gapsMessage, newGaps, type AdvertText } from '#domain/advert_gaps'
@@ -295,6 +297,7 @@ export default class JobsController {
       await copyGuide(original.id, created.id, trx)
       await copyKit(original.id, created.id, trx)
       await copyExercise(original.id, created.id, trx)
+      await copyCase(original.id, created.id, trx)
       await copyVideoQuestions(original.id, created.id, trx)
       return created
     })
@@ -315,7 +318,9 @@ export default class JobsController {
       session.flash('error', 'Only drafts can be deleted. Close the advert instead.')
       return response.redirect().back()
     }
+    const files = await caseFilesOfAdvert(job.id)
     await job.delete()
+    await deleteFiles(files)
     await audit(ctx, 'job.delete', {
       companyId: company.id,
       subject: { type: 'job', id: job.id },

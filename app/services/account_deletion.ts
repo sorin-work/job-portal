@@ -4,6 +4,7 @@ import logger from '@adonisjs/core/services/logger'
 import User from '#models/user'
 import Tag from '#models/tag'
 import CompanyMember from '#models/company_member'
+import { removeCaseAttempts } from '#services/case_files'
 import { deleteCv } from '#services/cv_storage'
 import { inBackground } from '#services/identity/background'
 import { forgetJobsOf } from '#services/background/queue'
@@ -35,7 +36,7 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * Candidates: every application stays as an anonymous row, so the company's
  * counts and history still add up, but the name, contact details, headline,
  * profile copy, cover letter, answers, interviews with their recordings,
- * coding exercises, answers on video, talks, work preferences, CV and what a
+ * coding exercises, cases, answers on video, talks, work preferences, CV and what a
  * company told them with a rejection are removed. Profile, skills, experience, education, preferences, saved jobs and
  * alerts go with the account, and so do their general interviews and where those
  * were shown, the skill tests they took, the tags that only their skills used,
@@ -107,6 +108,7 @@ export async function deleteAccount(user: User) {
         await trx.from('application_general_interviews').whereIn('application_id', ids).delete()
         // With the code and every run of it.
         await trx.from('coding_attempts').whereIn('application_id', ids).delete()
+        recordings.push(...(await removeCaseAttempts(ids, trx)))
         await trx.from('applications').whereIn('id', ids).update({
           candidate_id: null,
           candidate_name: ANONYMOUS_NAME,

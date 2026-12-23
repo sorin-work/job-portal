@@ -109,7 +109,7 @@ async function loadApplicants(jobIds: number[], since: Date | null): Promise<App
 }
 
 /**
- * Interviews, exercises and video questions of those who applied since then,
+ * Interviews, exercises, video questions and cases of those who applied since then,
  * counted by what they look like. What they mean is decided by `stepNumbers`.
  */
 async function loadSteps(jobIds: number[], since: Date | null, now: Date): Promise<StepRow[]> {
@@ -152,6 +152,7 @@ async function loadSteps(jobIds: number[], since: Date | null, now: Date): Promi
         db.raw('null::boolean as started')
       )
     ),
+    await counted(of('case_attempts', 'case').select('s.status', 's.end_reason', started)),
   ]
   return lists.flat().map((row) => ({
     kind: row.kind,
