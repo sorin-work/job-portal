@@ -156,7 +156,7 @@ export function formatTimeZone(zone: string) {
 }
 
 /** How far the zone's clocks are ahead of UTC at that moment, in ms. */
-function offsetAt(instant: number, zone: string) {
+export function offsetAt(instant: number, zone: string) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: zone,
     hourCycle: 'h23',
