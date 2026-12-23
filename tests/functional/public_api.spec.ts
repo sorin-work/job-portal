@@ -397,6 +397,7 @@ test.group('Public API: reading', (group) => {
       status: true,
       advert_days: 'the end is there',
       asks_identity: 'identity checks stay here',
+      ai_answers: 'questions about an advert stay here',
       client: true,
       published_at: true,
       first_published_at: 'for the numbers about hiring',
