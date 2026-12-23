@@ -7,7 +7,7 @@ project:
 
 | Service     | What                                                        | Host port      |
 | ----------- | ----------------------------------------------------------- | -------------- |
-| `db`        | PostgreSQL 17, data in the `db-data` volume                 | 127.0.0.1:5462 |
+| `db`        | PostgreSQL 17 with pgvector, data in the `db-data` volume   | 127.0.0.1:5462 |
 | `mailpit`   | Catches every email the app sends; web UI only              | 127.0.0.1:8032 |
 | `app`       | The web app; runs migrations (and the demo seeder) on start | 127.0.0.1:4432 |
 | `worker`    | `node ace background:work`: emails, CV reading, scoring     | none           |
@@ -15,6 +15,10 @@ project:
 
 All ports are bound to 127.0.0.1. `docker compose down -v` removes the
 database and the uploaded CVs.
+
+`db` is `postgres:17-alpine` with pgvector added (`docker/db`). Volumes made
+with the plain image work as they are; do not put a Debian image on them. See
+[semantic-matching.md](semantic-matching.md#pgvector).
 
 Coding exercises are off by default.
 `CODE_RUNNER=sandbox docker compose --profile code-runner up -d --build` starts
@@ -39,7 +43,8 @@ the runner; read "What the runner is trusted with" in
 6. `identity:refresh`, when identity checks are on: asks the provider about
    checks without a result and has it delete the sessions of deleted
    accounts. See [identity.md](identity.md).
-7. Suggestions read from CVs that nobody decided on for a week are deleted.
+7. Suggestions from CVs, GitHub and LinkedIn that nobody decided on for a week
+   are deleted.
 8. Coding exercises left open are closed, and the tests of hand-ins that had to
    wait for the runner are run.
 9. Recordings nobody came back to for a day, and files without a row, are
@@ -51,7 +56,23 @@ the runner; read "What the runner is trusted with" in
 13. Finished interviews without a [scorecard](scorecards.md) are queued for
     scoring, at most 20 a round. Companies whose AI budget is used up are passed
     over, and the others are not held up.
-14. If work has been due for ten minutes and no worker does it, an error is
+14. Booked talks get a reminder the day before, and people who left a company are
+    taken out of its talks. See [talks.md](talks.md).
+15. Offers whose time is up become `expired` and the team gets an email;
+    candidates are reminded once about two days before. Accepted offers of
+    deleted accounts go after ten years. See [offers.md](offers.md).
+16. Contractors are reminded on Monday, by their own time zone, of a week that is
+    not submitted, and companies are told about hours to approve.
+17. The payment provider is asked about payments and payouts that no event has
+    settled, and the ledger is checked. See [payments.md](payments.md).
+18. Offers of a place in a project that nobody answered in time end.
+19. Companies are asked, once per hire, if somebody who came through a referral
+    is still there when the promised time is over.
+20. The log of webhooks is deleted after thirty days, old signing secrets after
+    one, and deletions a webhook has not accepted are sent again once a day.
+21. Vectors for matching by meaning are brought in line with open adverts and
+    consents, and what is missing is queued.
+22. If work has been due for ten minutes and no worker does it, an error is
     logged.
 
 The three with a name can also be run by hand, for example from cron:
@@ -71,6 +92,25 @@ depend on who seems to write. It asks before it spends anything:
 ```bash
 docker compose exec app node ace scores:check
 ```
+
+## Invoices and payments
+
+Invoices need no settings. To take payments set `PAYMENTS_PROVIDER` and read
+[payments.md](payments.md), "Setting up Stripe" and "Before real money moves": the
+code for Stripe has never talked to Stripe.
+
+- `node ace ledger:check` ends with code 1 when the ledger does not add up. Run it
+  from your monitoring. The scheduler checks as well and logs
+  `the ledger does not add up`.
+- Look at the page Money when admins get an email about it.
+- Never delete rows of `invoices` or `ledger_*` by hand; the database refuses it.
+
+## The app key
+
+`APP_KEY` signs cookies and links and encrypts the keys of language models and the
+secrets of webhooks. After changing it people have to sign in again, admins and
+companies have to enter the keys of their models again, and owners have to make new
+secrets for their webhooks.
 
 ## Uploaded files
 
@@ -94,6 +134,9 @@ leaves the machine. Emails wait in the table `background_jobs` until a worker ha
 sent them; one that fails is tried again after 1, 5 and 30 minutes and then
 listed on `/admin/background`. See [background-jobs.md](background-jobs.md).
 
+The calendar files of talks name `MAIL_FROM` as the organizer, so keep that address
+stable.
+
 ## Health
 
 `GET /healthz` answers `{"ok":true}` when the database answers, 503
@@ -111,7 +154,9 @@ docker run --rm -v job-portal_uploads:/data -v "$PWD":/backup alpine \
 ```
 
 Restore with `pg_restore --clean` into an empty database and unpack the
-archive into the volume before starting the app.
+archive into the volume before starting the app. Restoring into a server without
+pgvector reports one error, for `CREATE EXTENSION vector`, and restores the rest;
+matching by meaning is off there.
 
 ## Demo data
 
@@ -119,3 +164,6 @@ archive into the volume before starting the app.
 after the migrations. It does nothing once `demo@example.com` exists, so
 restarts keep your changes. `docker compose down -v` and a new start give a
 fresh copy. Turn it off for anything that is not a demo.
+
+One closed advert of Harbour Analytics, "Customer Support Engineer", has thirty-six
+applicants with histories of five months, for the page about where hiring gets stuck.

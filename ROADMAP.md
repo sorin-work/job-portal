@@ -40,16 +40,6 @@ file are not listed there; the bigger overlaps are mentioned in the items.
 
 | #   | Item                                             | Group | Area         | Size | Depends on |
 | --- | ------------------------------------------------ | ----- | ------------ | ---- | ---------- |
-| 41  | Booking a talk with a person                     | Soon  | applicants   | M    | 29         |
-| 42  | Offers and contracts                             | Soon  | applicants   | L    | -          |
-| 43  | Contractors and timesheets                       | Soon  | work         | L    | 42         |
-| 44  | Paying contractors                               | Soon  | work         | L    | 25, 43     |
-| 45  | Referrals                                        | Soon  | growth       | M    | -          |
-| 46  | Projects with several places                     | Soon  | work         | L    | 28         |
-| 47  | Public API and webhooks                          | Soon  | integrations | L    | 1          |
-| 48  | Matching by meaning                              | Soon  | matching     | L    | 21, 27, 28 |
-| 49  | Profiles from GitHub and LinkedIn                | Soon  | candidates   | M    | 23, 24     |
-| 50  | Where hiring gets stuck                          | Soon  | analytics    | M    | -          |
 | 52  | Open jobs on the company's own site              | Soon  | companies    | M    | -          |
 | 53  | Plans and billing for employers                  | Soon  | billing      | L    | 37         |
 | 54  | Notifications in one place                       | Soon  | ui           | M    | -          |
@@ -138,6 +128,16 @@ itself in, and the employer starts from a shortlist instead of a pile.
 | 38  | Checking the scores for bias                        | [docs/score-checks.md](docs/score-checks.md)             |
 | 39  | Background work for slow calls                      | [docs/background-jobs.md](docs/background-jobs.md)       |
 | 40  | One interview for many employers                    | [docs/general-interviews.md](docs/general-interviews.md) |
+| 41  | Booking a talk with a person                        | [docs/talks.md](docs/talks.md)                           |
+| 42  | Offers and contracts                                | [docs/offers.md](docs/offers.md)                         |
+| 43  | Contractors and timesheets                          | [docs/contractors.md](docs/contractors.md)               |
+| 44  | Paying contractors                                  | [docs/payments.md](docs/payments.md)                     |
+| 45  | Referrals                                           | [docs/referrals.md](docs/referrals.md)                   |
+| 46  | Projects with several places                        | [docs/projects.md](docs/projects.md)                     |
+| 47  | Public API and webhooks                             | [docs/public-api.md](docs/public-api.md)                 |
+| 48  | Matching by meaning                                 | [docs/semantic-matching.md](docs/semantic-matching.md)   |
+| 49  | Profiles from GitHub and LinkedIn                   | [docs/profile-sources.md](docs/profile-sources.md)       |
+| 50  | Where hiring gets stuck                             | [docs/hiring-analytics.md](docs/hiring-analytics.md)     |
 | 51  | Adverts of our own                                  | [docs/house-adverts.md](docs/house-adverts.md)           |
 
 Three rules hold for these and for every later item that uses a model:
@@ -154,116 +154,6 @@ Three rules hold for these and for every later item that uses a model:
   is something a candidate will try.
 
 ## Soon
-
-### 41. Booking a talk with a person
-
-After the model comes a human. Finding a time is still email ping-pong.
-
-- Team members offer slots, the candidate picks one in their own time zone,
-  both get a calendar file. Moving and cancelling included.
-- Google and Microsoft calendars later, as an integration to connect.
-- Uses the time zone of item 29.
-- Depends on 29.
-- Tests: two people picking one slot, summer time, cancelling.
-
-### 42. Offers and contracts
-
-"Offer" is a stage with an email today. It could be the offer itself.
-
-- An offer with role, pay, start date and end of validity, made from a
-  company template, accepted or declined by the candidate on a page.
-- Signing through a provider behind an interface like item 25. A tick in a
-  box is enough for an offer, not for every contract.
-- An accepted offer allows the move to hired; it does not do it.
-- Tests: expiry, a changed offer after sending, who may accept.
-
-### 43. Contractors and timesheets
-
-Both platforms do not stop at the hire: people work through them.
-
-- An engagement from a hired application: rate, weekly limit, start and end.
-- Weekly timesheets, submitted by the contractor, approved or sent back with
-  a reason by the company. Approved weeks are locked.
-- Depends on 42.
-- Tests: weeks across a month end, the limit, changes after approval.
-
-### 44. Paying contractors
-
-Approved hours should turn into money without a spreadsheet.
-
-- Invoices made from approved timesheets, payment through Stripe Connect,
-  a payout page for the contractor.
-- Money as integers in the smallest unit, a ledger that is only added to,
-  idempotency keys on every call to the provider.
-- Tricky: tax forms, refunds and disputes. Payouts need a verified identity.
-- Depends on 25 and 43.
-- Tests: rounding, a repeated webhook, the ledger always adds up.
-
-### 45. Referrals
-
-Good people know good people, and a referral fee is how these platforms grow.
-
-- A personal link per advert, credit for the first referrer, a reward when
-  the person is hired and still there after a set time.
-- No rewards for referring yourself or a colleague's applicant.
-- Recorded only; paying is item 44.
-- Tests: attribution, self referral, a deleted referrer.
-
-### 46. Projects with several places
-
-"Forty annotators who know medicine, from Monday" is one project, not forty
-adverts.
-
-- A project with a number of places, required skills and dates; people from
-  the pool and applicants are assigned to it; a view of filled and open
-  places.
-- A waiting list when it is full, and replacing someone who leaves.
-- Depends on 28.
-- Tests: two assignments for the last place, the waiting list.
-
-### 47. Public API and webhooks
-
-Companies with their own HR system want the applicants there.
-
-- Tokens per company with scopes, read access to adverts and applications,
-  signed webhooks for new applications, moves and finished interviews.
-- Retries with the queue of item 1, a log of deliveries, a limit per token.
-- Webhook addresses come from customers: private addresses are refused.
-- Depends on 1.
-- Tests: scopes, the signature, another company's records, retries.
-
-### 48. Matching by meaning
-
-"Built payment systems" should match "fintech backend" without a shared word.
-
-- Embeddings of adverts and profiles through item 21 (one more purpose),
-  stored with `pgvector`, mixed into the search of items 27 and 28.
-- It widens the list; the reasons shown still come from item 27.
-- Changing the model means computing everything again, so the model name is
-  stored with each vector.
-- Depends on 21, 27 and 28.
-- Tests: ranking with fixed vectors, two models never compared.
-
-### 49. Profiles from GitHub and LinkedIn
-
-A CV is one source; for many developers their code is the better one.
-
-- GitHub over OAuth: languages and own repositories as suggestions, with
-  the same confirmation page as item 24.
-- LinkedIn from the ZIP a member can download. No scraping; the terms
-  forbid it.
-- Depends on 23 and 24.
-- Tests: parsing of a sample export, forks not counted, a revoked token.
-
-### 50. Where hiring gets stuck
-
-The dashboard counts what is there now, not how long it takes.
-
-- Days per stage, share of applicants who move on, time to hire, interviews
-  started and finished, per advert and over time.
-- Computed from `application_status_changes`, which has everything already.
-- Small numbers are shown as counts, not as percentages.
-- Tests: the calculation on made-up histories, moves back and forth.
 
 ### 52. Open jobs on the company's own site
 
@@ -477,7 +367,8 @@ training and three accounts, mostly tracked in a spreadsheet.
 - A checklist per project: something to read, to sign, a test to pass, a
   document to hand in. Everybody sees their own, the company sees who is
   where.
-- Signing through item 42, tests through item 36.
+- Signing through item 42, which has a place for an outside signing provider and
+  none connected yet; tests through item 36.
 - A place counts as ready when the list is done; a person starts the work.
 - Reminders to those who are late, one a week at most.
 - Depends on 42 and 46.
@@ -489,7 +380,7 @@ training and three accounts, mostly tracked in a spreadsheet.
 With forty people on one project, nobody knows how good the work is until the
 customer complains.
 
-- Pieces of work come in through the API or a file. A share of them, drawn by
+- Pieces of work come in through the API, which only reads so far, or a file. A share of them, drawn by
   chance, goes to a second person with a list of criteria.
 - How often two reviewers agree is shown next to every number, as in item 38.
 - The person sees the remarks on their work and can answer.
@@ -688,7 +579,8 @@ Item 41 lets people offer slots by hand. Their calendar knows better when
 they are free.
 
 - A team member connects a calendar. Only "free or busy" is read, no titles.
-- Suggests slots, writes booked talks into the calendar and moves them.
+- Suggests slots, writes booked talks into the calendar and moves them. The places
+  where that connects are named at the top of `app/services/talk_service.ts`.
 - Tokens are stored encrypted and go when somebody leaves the company.
 - Tricky: a change made in the calendar has to come back here, and both
   providers want to check the app before others may use it.
