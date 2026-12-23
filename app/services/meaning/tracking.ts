@@ -6,7 +6,7 @@ import MeaningSpace from '#models/meaning_space'
 import User from '#models/user'
 import { MEANING_TERMS } from '#domain/meaning'
 import { queueSpace, vectorsJob } from '#services/meaning/builder'
-import { chosenModel, meaningOffered } from '#services/meaning/spaces'
+import { chosenModel, isFrom, meaningOffered } from '#services/meaning/spaces'
 import { KINDS, hashOf, textsOf, type VectorKind } from '#services/meaning/texts'
 
 /**
@@ -177,13 +177,19 @@ export async function tendVectors(now = new Date()): Promise<number> {
 
   // Switched off at the connection is a pause. "None" is the end.
   const assigned = await LlmAssignment.findBy('purpose', 'embedding')
-  if (!assigned && !(await chosenModel())) {
+  const chosen = await chosenModel()
+  if (!assigned && !chosen) {
     await MeaningSpace.query().delete()
     return 0
   }
 
   let queued = 0
   for (const space of await MeaningSpace.all()) {
+    // Begun, and then the admin chose another model after all.
+    if (space.status === 'building' && chosen && !isFrom(space, chosen)) {
+      await space.delete()
+      continue
+    }
     await reconcile(space.id)
     const failed = space.problemAt?.toMillis() ?? 0
     if (now.getTime() - failed < PATIENCE_HOURS * 3_600_000) continue

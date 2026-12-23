@@ -201,7 +201,7 @@ export default function TalentIndex(props: Props) {
                 {hasTalentFilters(search)
                   ? ` ${meta.total === 1 ? 'matches' : 'match'} your search`
                   : ' open to being asked'}
-                {props.meaning === 'used'
+                {props.meaning === 'used' && meta.total > 0
                   ? ', those who say it in other words last'
                   : props.meaning === 'failed'
                     ? ', by exact words only: the AI model cannot be asked right now'
@@ -241,7 +241,9 @@ export default function TalentIndex(props: Props) {
                         </h2>
                         <TalentFacts candidate={candidate} />
                         {candidate.byMeaning ? (
-                          <ByMeaning>your words are not there, but work close to them.</ByMeaning>
+                          <ByMeaning>
+                            not all of your words are there, but work close to them.
+                          </ByMeaning>
                         ) : null}
                       </div>
                       {candidate.asked ? (

@@ -70,6 +70,8 @@ export async function modelOf(space: MeaningSpace): Promise<LlmTarget | null> {
   const chosen = await chosenModel()
   if (!chosen) return null
   if (isFrom(space, chosen)) return chosen
+  // Nobody wants to change to it any more.
+  if (space.status === 'building') return null
   const connection = space.connectionId ? await LlmConnection.find(space.connectionId) : null
   if (!connection?.enabled) return null
   const target = toTarget(connection)

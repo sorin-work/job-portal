@@ -133,7 +133,7 @@ const PAUSE_MS = 60_000
 const pausedUntil = new Map<number, number>()
 
 /** Vectors of the last searches: the second page asks for the same one. */
-const KEPT_SEARCHES = 500
+const KEPT_SEARCHES = 200
 const kept = new Map<string, string>()
 
 /**

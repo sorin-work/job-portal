@@ -497,6 +497,33 @@ test.group('Matching by meaning: computing vectors', (group) => {
     )
   })
 
+  test('a run for a model that is not chosen any more never takes over', async ({
+    client,
+    assert,
+  }) => {
+    const user = await createCandidate(PAYMENTS)
+    const { admin, connection, space, server } = await useVectors(client)
+    const other = await embeddingServer()
+    await connectEmbeddings(other, 'embed-next')
+    await send(client, admin, 'post', '/admin/llm/vectors')
+    await LlmAssignment.query()
+      .where('purpose', 'embedding')
+      .update({ connection_id: connection.id })
+    await drainJobs()
+    assert.lengthOf(other.seen, 0)
+    await tendVectors()
+    assert.deepEqual(
+      (await MeaningSpace.all()).map(({ id, status }) => ({ id, status })),
+      [{ id: space.id, status: 'active' }]
+    )
+    // The one in use goes on as before.
+    const sent = server.texts().length
+    await CandidateProfile.query().where('user_id', user.id).update({ headline: 'New' })
+    await refreshTalentProfile(user.id)
+    await drainJobs()
+    assert.lengthOf(server.texts(), sent + 1)
+  })
+
   test('a model that finds everything alike is not used', async ({ client, assert }) => {
     const user = await createCandidate(PAYMENTS)
     const server = await embeddingServer()
