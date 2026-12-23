@@ -17,6 +17,15 @@
       {{ company }}
       has decided not to take your application further this time.
     </p>
+    @if(reason)
+      <p>The reason {{ company }} gives: {{ reason }}</p>
+    @end
+    @if(message)
+      <p>{{ company }} writes to you:</p>
+      <p style="white-space:pre-line;border-left:3px solid #e2e8f0;padding-left:12px;">
+        {{ message }}
+      </p>
+    @end
   @else
     <p>There is news on your application for <strong>{{ job }}</strong> at {{ company }}.</p>
   @end

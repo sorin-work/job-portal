@@ -54,6 +54,7 @@ import { seedMeaningConsents } from '#database/demo/meaning_data'
 import { seedDemoInvoices } from '#database/demo/demo_invoices'
 import { seedInterviewKit } from '#database/demo/demo_interview_kits'
 import { seedDemoNotifications } from '#database/demo/demo_notifications'
+import { seedDemoRejection } from '#database/demo/demo_rejections'
 
 export const DEMO_PASSWORD = 'demo-password'
 
@@ -323,6 +324,7 @@ export default class DemoSeeder extends BaseSeeder {
       await seedDemoInvoices(casey, trx)
       await seedInterviewKit(backend, colleague, trx)
       await seedDemoNotifications(casey, demo, backend.companyId, trx)
+      await seedDemoRejection(trx)
     })
   }
 }

@@ -22,6 +22,7 @@ import InterviewFormsCard, { type FormsStanding } from '~/components/interview_f
 import { EngagementNote, type EngagementNoteData } from '~/components/work'
 import type { ApplicationSource } from '@domain/embedded_jobs'
 import { LookAgainAnswer, LookAgainCard, type TeamLookAgain } from '~/components/look_again'
+import { RejectApplicant, ToldApplicant, type TeamRejections } from '~/components/rejection'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
@@ -163,10 +164,12 @@ type Props = {
   talk: ApplicantTalk
   work: EngagementNoteData
   interviewForms: FormsStanding
+  rejections: TeamRejections
 }
 
 export default function ApplicantShow(props: Props) {
   const { application, job, interviews, scorecard, invitation, exercise } = props
+  const moves = application.moves.filter((stage) => stage !== 'rejected')
   return (
     <AppLayout title={`${application.name}: ${job.title}`} wide>
       <Link
@@ -342,37 +345,34 @@ export default function ApplicantShow(props: Props) {
               </ul>
             ) : null}
           </Card>
-          {application.moves.length > 0 ? (
+          {moves.length > 0 ? (
             <Card>
               <h2 className="mb-3 font-semibold">Move to</h2>
               <div className="flex flex-wrap gap-2">
-                {application.moves.map((stage) => (
+                {moves.map((stage) => (
                   <Button
                     key={stage}
                     type="button"
-                    variant={stage === 'rejected' ? 'danger' : 'secondary'}
-                    onClick={() => {
-                      const question =
-                        stage === 'rejected'
-                          ? `Reject ${application.name}? They get an email.`
-                          : null
-                      if (question && !confirm(question)) return
+                    variant="secondary"
+                    onClick={() =>
                       router.post(
                         `/employer/applications/${application.id}/status`,
                         { status: stage },
                         { preserveScroll: true }
                       )
-                    }}
+                    }
                   >
                     {STAGE_LABELS[stage]}
                   </Button>
                 ))}
               </div>
               <p className="mt-3 text-xs text-slate-500">
-                Interview, offer, hired and rejected send the candidate an email.
+                Interview, offer and hired send the candidate an email.
               </p>
             </Card>
           ) : null}
+          <RejectApplicant application={application} rejections={props.rejections} />
+          <ToldApplicant name={application.name} told={props.rejections.told} />
           <OffersCard applicationId={application.id} offers={props.offers} />
           {application.anonymised ? null : (
             <Card>

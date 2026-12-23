@@ -14,6 +14,7 @@ export const AUDIT_ACTIONS = {
   'job.draft_ai': 'asked AI for a draft of an advert',
   'job.check_ai': 'asked AI to check an advert',
   'application.move': 'moved an applicant',
+  'application.rejection_ai': 'asked AI for a draft of what to tell a rejected applicant',
   'application.note': 'added a note',
   'application.note_delete': 'deleted a note',
   'application.rate': 'rated an applicant',

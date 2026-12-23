@@ -22,6 +22,9 @@ It measures the process and the company, not people.
   queries do not read `changed_by_id`.
 - No breakdown by anything about candidates: not by age, origin, name,
   language, school, or what somebody sent.
+- No reasons of rejections. They are written for one person, most rejections have
+  none, and a count of the rest would look like more than it is. See
+  [rejections.md](rejections.md).
 - The only names are those of the ten applicants who have waited the longest,
   with a link, because somebody should answer them. The CSV has no names.
 

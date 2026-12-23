@@ -44,6 +44,7 @@ import { offerLinkForCandidate } from '#presenters/offer_presenter'
 import { endOffersWithApplication } from '#services/offer_service'
 import { judgementLinkForCandidate } from '#presenters/look_again_presenter'
 import { engagementNote } from '#presenters/work_presenter'
+import { rejectionForCandidate } from '#presenters/rejection_presenter'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -132,6 +133,7 @@ export default class ApplicationsController {
       offer: await offerLinkForCandidate(application),
       talk: await talkLinkForCandidate(application),
       work: await engagementNote(application),
+      rejection: await rejectionForCandidate(application),
     })
   }
 
@@ -308,6 +310,9 @@ export default class ApplicationsController {
     let applicationId = 0
     try {
       await db.transaction(async (trx) => {
+        // The account first, as everywhere: somebody may be saying yes to an
+        // invitation for the same advert, and the two would wait for each other.
+        await trx.from('users').where('id', user.id).forUpdate().select('id')
         const interviews = await attachable(user.id, chosen, trx)
         const application = await insertApplication(
           user,

@@ -9,6 +9,7 @@ export const LLM_PURPOSES = {
   scoring: 'Scoring interviews',
   cv_import: 'Reading CVs',
   drafting: 'Drafting adverts',
+  rejection: 'Drafting what to tell a rejected applicant',
   transcription: 'Writing down spoken answers',
   speech: 'Reading questions aloud',
   embedding: 'Matching by meaning',
@@ -128,7 +129,7 @@ export function tidyMessages(messages: LlmMessage[]): LlmMessage[] {
 }
 
 /** Characters nobody sees on a page but a model reads: a place to hide text. */
-const INVISIBLE =
+export const INVISIBLE =
   // eslint-disable-next-line no-control-regex
   /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]|[\u{e0000}-\u{e007f}]/gu
 

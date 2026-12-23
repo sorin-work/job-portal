@@ -109,7 +109,7 @@ includes the compose setup.
 ## What to know about it
 
 - **Who receives the text.** Everything a feature sends goes to whoever runs
-  the model. Give `cv_import`, `interview` and `scoring` a model of your own if that
+  the model. Give `cv_import`, `interview`, `scoring` and `rejection` a model of your own if that
   matters. A purpose whose model is switched off stops; it never falls back
   to another one, and a model in use cannot be deleted.
 - **Keys** are encrypted with `APP_KEY` and never sent back to the page. With
@@ -154,7 +154,7 @@ const { data, model, connectionName } = await completeJson({
 ```
 
 - **Purposes** are listed in `app/domain/llm.ts`: `default`, `interview`,
-  `practice`, `scoring`, `cv_import`, `drafting`, and the two for sound, `transcription`
+  `practice`, `scoring`, `cv_import`, `drafting`, `rejection`, and the two for sound, `transcription`
   and `speech`, and `embedding`.
 - **For whom**: calls on behalf of a company pass `{ companyId }` as the second
   argument. That finds the company's own model and counts towards its budget,

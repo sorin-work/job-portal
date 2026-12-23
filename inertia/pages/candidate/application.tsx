@@ -13,6 +13,7 @@ import { OfferNote, type OfferLine } from '~/components/offer'
 import { TalkNote, type TalkSummary } from '~/components/talk_card'
 import { EngagementNote, type EngagementNoteData } from '~/components/work'
 import { JudgementNote, type JudgementLink } from '~/components/look_again'
+import { RejectionNote } from '~/components/rejection'
 import { PreferenceList } from '~/components/work_preferences'
 import { companyWithClient } from '@domain/house'
 import type { SharedPreferences } from '@domain/availability'
@@ -51,6 +52,7 @@ type Props = {
   offer: OfferLine | null
   talk: TalkSummary
   work: EngagementNoteData
+  rejection: { reason: string | null; message: string | null } | null
 }
 
 function InterviewNote(props: { interview: NonNullable<Props['interview']>; closed: boolean }) {
@@ -98,6 +100,7 @@ export default function CandidateApplication(props: Props) {
 
       <div className="grid gap-6 md:grid-cols-3">
         <div className="space-y-6 md:col-span-2">
+          <RejectionNote company={application.job.company} rejection={props.rejection} />
           <Card>
             <h2 className="mb-2 font-semibold">What you sent</h2>
             {application.cv ? (

@@ -12,6 +12,8 @@ import { canMove, notifiesCandidate } from '#domain/pipeline'
 import { placesAfterMove } from '#services/project_places'
 import { recordApplicationEvent } from '#services/webhook_service'
 import { offerBeforeMove } from '#services/offer_service'
+import { recordRejection } from '#services/rejection_service'
+import type { Explanation } from '#domain/rejection'
 
 export class MoveRefused extends Error {}
 
@@ -20,12 +22,15 @@ export class MoveRefused extends Error {}
  * stages the candidate should hear about, queues an email. The row is
  * locked while it changes, so two people moving the same applicant at once
  * cannot both win and leave the history out of step.
+ *
+ * `explanation` is what the company tells the candidate with a rejection.
  */
 export async function moveApplication(
   application: Application,
   to: ApplicationStatus,
   actor: User,
-  company: Company
+  company: Company,
+  explanation?: Explanation
 ) {
   await application.load('job')
   const from = await db.transaction(async (trx) => {
@@ -45,17 +50,18 @@ export async function moveApplication(
       .from('applications')
       .where('id', application.id)
       .update({ status: to, updated_at: new Date() })
-    await ApplicationStatusChange.create(
+    const change = await ApplicationStatusChange.create(
       { applicationId: application.id, fromStatus: current, toStatus: to, changedById: actor.id },
       { client: trx }
     )
+    const said = await recordRejection(change, explanation, trx)
     await referralAfterMove(application.id, current, to, trx)
     await placesAfterMove(application.id, to, trx)
     await recordApplicationEvent('application.moved', application.id, trx)
     await closeTalk(application.id, to, trx)
     // Together with the move: nobody is rejected without being told.
     if (notifiesCandidate(current, to) && application.candidateEmail && !application.anonymisedAt) {
-      await mail.sendLater(new ApplicationStatusNotification(application, company, to), {
+      await mail.sendLater(new ApplicationStatusNotification(application, company, to, said), {
         client: trx,
       })
     }

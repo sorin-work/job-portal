@@ -45,6 +45,7 @@ answers that arrive after a timeout are only on the provider's bill.
 | ------------------------------------------- | ------------------------ |
 | Interview, trial run, scorecard             | The one with the advert  |
 | Drafting and checking an advert             | The one of the member    |
+| Drafting what to tell a rejected applicant  | The one of the member    |
 | Reading a CV                                | None                     |
 | Practice interview                          | None                     |
 | "Say hello" to one of the site's models     | None                     |
