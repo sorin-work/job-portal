@@ -70,7 +70,7 @@ test.group('Plans: what a company may do', () => {
     assert.isFalse(full.allowed)
     assert.equal(
       full.why,
-      'Your company can have 2 open adverts at a time and has 2. Close one to make room for this one, or an owner can choose a bigger plan under Company, Plan.'
+      'Your company can have 2 open adverts at a time and has 2. Close one to make room, or an owner can choose a bigger plan under Company, Plan.'
     )
   })
 
@@ -79,7 +79,7 @@ test.group('Plans: what a company may do', () => {
   }) => {
     assert.equal(
       ask({ used: 7, plan: 'small', standing: 'running' }).why,
-      'Your company can have 5 open adverts at a time and has 7. Those that are open stay open. Close 3 to make room for this one, or an owner can choose a bigger plan under Company, Plan.'
+      'Your company can have 5 open adverts at a time and has 7. Those that are open stay open. Close 3 to make room, or an owner can choose a bigger plan under Company, Plan.'
     )
   })
 

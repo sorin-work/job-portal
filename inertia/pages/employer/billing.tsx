@@ -101,7 +101,8 @@ function Situation(props: Props) {
   ) : null
 }
 
-function Manage({ provider }: { provider: string }) {
+/** After a plan has ended only the bills are left there. */
+function Manage({ provider, over }: { provider: string; over: boolean }) {
   const [busy, setBusy] = useState(false)
   return (
     <div className="space-y-2">
@@ -117,11 +118,13 @@ function Manage({ provider }: { provider: string }) {
           )
         }
       >
-        Change the plan or the card
+        {over ? 'See your bills' : 'Change the plan or the card'}
       </Button>
       <p className="text-xs text-slate-500">
-        On the site of {provider}. You also see your bills there and can cancel. What you change
-        there shows here after a few seconds.
+        On the site of {provider}.
+        {over
+          ? null
+          : ' You also see your bills there and can cancel. What you change there shows here after a few seconds.'}
       </p>
     </div>
   )
@@ -140,7 +143,8 @@ function Plans(props: Props) {
               <p className="text-sm text-slate-700">
                 {plan.free
                   ? 'For everybody without a plan.'
-                  : (plan.price ?? `${props.provider} shows the price before you pay anything.`)}
+                  : (plan.price ??
+                    `You see the price on the site of ${props.provider} before you pay anything.`)}
               </p>
               <dl className="space-y-1 text-sm">
                 {plan.limits.map(({ label, limit }) => (
@@ -174,7 +178,7 @@ function Plans(props: Props) {
       <p className="mt-3 text-xs text-slate-500">
         {props.mayBuy
           ? props.canChoose
-            ? `You pay on the site of ${props.provider}, which charges you again each time until you cancel. No card number comes to us.`
+            ? `You pay on the site of ${props.provider}, which charges you for every new period until you cancel. No card number comes to us.`
             : 'Choosing a plan needs a confirmed email address and a company that is not suspended.'
           : 'To change to another plan, use the button above.'}
       </p>
@@ -217,7 +221,7 @@ export default function EmployerBilling(props: Props) {
                 <span className="font-normal text-slate-600">Your plan now:</span> {plan}
               </h2>
               <Situation {...props} />
-              {props.canManage ? <Manage provider={props.provider} /> : null}
+              {props.canManage ? <Manage provider={props.provider} over={props.mayBuy} /> : null}
             </Card>
             <Card className="space-y-4">
               <h2 className="text-lg font-semibold">What you use</h2>

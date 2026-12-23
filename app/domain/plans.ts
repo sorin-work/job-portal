@@ -255,7 +255,7 @@ const REFUSALS: Record<Limited, (words: Words) => Array<string | null>> = {
   open_adverts: ({ used, limit, way }) => {
     if (limit === 0) return ['Your company cannot have open adverts.', way && sentence(way)]
     const over = used - limit + 1
-    const close = `Close ${over === 1 ? 'one' : over} to make room for this one`
+    const close = `Close ${over === 1 ? 'one' : over} to make room`
     return [
       `Your company can have ${count(limit, 'open advert')} at a time and has ${used}.`,
       used > limit ? 'Those that are open stay open.' : null,
