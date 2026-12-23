@@ -87,6 +87,8 @@ The numbers are in `app/domain/contact_requests.ts` and `start/limiter.ts`.
 Switching off takes the candidate out of the search at once and ends the
 requests that wait for an answer. What was shared stays with the company until
 the account is deleted; then the requests and the CV copies are deleted too.
+[Labels](labels.md) the company put on a contact go at once when it does not find them in
+the pool any more.
 
 The search can also find people who say the same in other words, if they agreed
 to that, see [semantic-matching.md](semantic-matching.md).
