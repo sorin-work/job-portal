@@ -30,6 +30,9 @@ import { inviteOnApplying } from '#services/interview_service'
 import { announceApplication, insertApplication } from '#services/application_service'
 import { attachTo, attachable } from '#services/general_interview_service'
 import { attachableChoices, attachmentsForCandidate } from '#presenters/general_interview_presenter'
+import { referralForCandidate, referralOnForm } from '#presenters/referral_presenter'
+import { forgetReferral } from '#services/referral_cookie'
+import { creditReferral } from '#services/referral_service'
 import { exerciseLinkForCandidate } from '#presenters/exercise_presenter'
 
 export default class ApplicationsController {
@@ -109,6 +112,7 @@ export default class ApplicationsController {
       generalInterviews: await attachmentsForCandidate(application),
       exercise: await exerciseLinkForCandidate(application),
       videoRequest: await videoLinkForCandidate(application),
+      referral: await referralForCandidate(application),
     })
   }
 
@@ -156,7 +160,8 @@ export default class ApplicationsController {
     return response.redirect().back()
   }
 
-  async create({ inertia, params, auth, response, session }: HttpContext) {
+  async create(ctx: HttpContext) {
+    const { inertia, params, auth, response, session } = ctx
     const job = await this.openJob(params.ref)
     if (!job) return response.notFound()
 
@@ -199,10 +204,12 @@ export default class ApplicationsController {
         : null,
       preferences: serializeOwnPreferences(await CandidatePreference.find(auth.user!.id)).answers,
       generalInterviews: await attachableChoices(auth.user!.id),
+      referral: await referralOnForm(ctx, job),
     })
   }
 
-  async store({ request, params, auth, response, session }: HttpContext) {
+  async store(ctx: HttpContext) {
+    const { request, params, auth, response, session } = ctx
     const user = auth.getUserOrFail()
     const job = await this.openJob(params.ref)
     if (!job) {
@@ -280,6 +287,7 @@ export default class ApplicationsController {
         )
         applicationId = application.id
         await attachTo(application.id, interviews, trx)
+        await creditReferral(ctx, application, job, trx)
       })
     } catch (error) {
       await deleteCv(cv.key)
@@ -291,6 +299,7 @@ export default class ApplicationsController {
       throw error
     }
 
+    forgetReferral(ctx, job.id)
     await announceApplication(applicationId, job, user)
     const invited = await inviteOnApplying(await Application.findOrFail(applicationId))
     session.flash(

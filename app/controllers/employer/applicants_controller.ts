@@ -26,6 +26,7 @@ import { interviewForEmployer } from '#presenters/interview_presenter'
 import { generalInterviewsForEmployer } from '#presenters/general_interview_presenter'
 import { scorecardForEmployer } from '#presenters/scorecard_presenter'
 import { invitationBehind } from '#presenters/contact_request_presenter'
+import { referralForEmployer } from '#presenters/referral_presenter'
 import { exerciseForEmployer } from '#presenters/exercise_presenter'
 import { codeRunner } from '#services/code_runner/registry'
 import { recordingsForEmployer } from '#presenters/recording_presenter'
@@ -164,6 +165,7 @@ export default class ApplicantsController {
       invitation: await invitationBehind(application.id),
       generalInterviews: await generalInterviewsForEmployer(application, company.id),
       exercise: await exerciseForEmployer(application),
+      referral: await referralForEmployer(application),
     })
   }
 

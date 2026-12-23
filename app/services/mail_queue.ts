@@ -39,6 +39,7 @@ export type MailName =
   | 'moderation'
   | 'new_application'
   | 'password_reset'
+  | 'referral_confirm'
   | 'verify_email'
   | 'video_answers_sent'
   | 'video_invitation'
@@ -60,6 +61,7 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   moderation: () => import('#mails/moderation_notification'),
   new_application: () => import('#mails/new_application_notification'),
   password_reset: () => import('#mails/password_reset_notification'),
+  referral_confirm: () => import('#mails/referral_confirm_notification'),
   verify_email: () => import('#mails/verify_email_notification'),
   video_answers_sent: () => import('#mails/video_answers_sent_notification'),
   video_invitation: () => import('#mails/video_invitation_notification'),
