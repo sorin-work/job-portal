@@ -30,6 +30,7 @@ import { referralForEmployer } from '#presenters/referral_presenter'
 import { exerciseForEmployer } from '#presenters/exercise_presenter'
 import { codeRunner } from '#services/code_runner/registry'
 import { recordingsForEmployer } from '#presenters/recording_presenter'
+import { talkForApplicant } from '#presenters/talk_presenter'
 import { videoAnswersForEmployer } from '#presenters/video_answer_presenter'
 import { projectsOfApplicant } from '#presenters/project_presenter'
 import { offersForEmployer } from '#presenters/offer_presenter'
@@ -164,6 +165,7 @@ export default class ApplicantsController {
       recordings: await recordingsForEmployer(application.id),
       videoAnswers: await videoAnswersForEmployer(application),
       projects: await projectsOfApplicant(application.id),
+      talk: await talkForApplicant(application),
       scorecard: await scorecardForEmployer(application),
       invitation: await invitationBehind(application.id),
       generalInterviews: await generalInterviewsForEmployer(application, company.id),

@@ -25,6 +25,8 @@ import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notif
 import { STAGE_LABELS, isActive } from '#domain/pipeline'
 import { identityOf } from '#services/identity/verification_service'
 import { interviewLinkForCandidate, waitingInterviews } from '#presenters/interview_presenter'
+import { talkLinkForCandidate, talksAhead } from '#presenters/talk_presenter'
+import { closeTalk } from '#services/talk_service'
 import { videoLinkForCandidate, waitingVideoRequests } from '#presenters/video_answer_presenter'
 import { recordApplicationEvent } from '#services/webhook_service'
 import { inviteOnApplying } from '#services/interview_service'
@@ -49,6 +51,7 @@ export default class ApplicationsController {
     const active = applications.filter((row) => isActive(row.status)).map((row) => row.id)
     const interviews = await waitingInterviews(active)
     const videoRequests = await waitingVideoRequests(active)
+    const talks = await talksAhead(applications.map((row) => row.id))
 
     return inertia.render('candidate/applications', {
       places: await placesOfCandidate(auth.user!.id),
@@ -58,6 +61,7 @@ export default class ApplicationsController {
         createdAt: application.createdAt.toISO(),
         interviewId: interviews.get(application.id) ?? null,
         videoRequestId: videoRequests.get(application.id) ?? null,
+        talk: talks.get(application.id) ?? null,
         job: {
           title: application.job.title,
           path: application.job.path,
@@ -121,6 +125,7 @@ export default class ApplicationsController {
       referral: await referralForCandidate(application),
       place: await placeOnApplication(application.id),
       offer: await offerLinkForCandidate(application),
+      talk: await talkLinkForCandidate(application),
     })
   }
 
@@ -164,6 +169,7 @@ export default class ApplicationsController {
       )
       await placesAfterWithdrawal(application.id, trx)
       await recordApplicationEvent('application.withdrawn', application.id, trx)
+      await closeTalk(application.id, 'withdrawn', trx)
       if (team.length) {
         await mail.sendLater(
           new ApplicationWithdrawnNotification(team, application.job, application.id),

@@ -239,6 +239,16 @@ export default function Privacy() {
             button.
           </li>
           <li>
+            A company can offer you times for a talk with a person. We store the times, the one you
+            picked, the time zone you chose for it and what you write to the company about it. You
+            see the names of the colleagues who take part, and they see yours. If somebody else
+            takes a time, it is gone from your page and nothing says why; other applicants learn as
+            little about you. Both sides get emails with a file for the calendar, in which your name
+            is written for the company. If you put such a file into your calendar, or a colleague
+            does, the entry there is not in our hands. When a talk is cancelled, everybody it
+            concerns gets a file that takes it out again, also when you delete your account.
+          </li>
+          <li>
             You can withdraw an application at any time before a decision. The company sees that you
             withdrew.
           </li>
@@ -271,14 +281,14 @@ export default function Privacy() {
             saved jobs, alerts, general interviews, places in projects and contact requests, with
             what you shared through them, and removes your details, the copy of your profile, CV,
             cover letter, answers, interviews with their recordings and scores, coding exercises
-            with every run, answers on video, and preferences from every application. On this site
-            the company keeps only that an anonymous application existed, how far it went and when,
-            and if it hired you through a referral link, also who sent it and whether a reward was
-            due. An offer that you accepted stays there as well, as described above. If it fetched
-            your application into a system of its own, we let that system know that you are gone,
-            but we cannot delete the copy there; only the company can. If you had your identity
-            checked, we also ask the provider to delete what it collected, and keep the number of
-            that check until the provider confirms.
+            with every run, answers on video, talks, and preferences from every application. On this
+            site the company keeps only that an anonymous application existed, how far it went and
+            when, and if it hired you through a referral link, also who sent it and whether a reward
+            was due. An offer that you accepted stays there as well, as described above. If it
+            fetched your application into a system of its own, we let that system know that you are
+            gone, but we cannot delete the copy there; only the company can. If you had your
+            identity checked, we also ask the provider to delete what it collected, and keep the
+            number of that check until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">If you refer somebody</h2>

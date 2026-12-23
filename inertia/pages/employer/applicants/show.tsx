@@ -15,6 +15,7 @@ import GeneralInterviews, { type TeamGeneralInterview } from '~/components/gener
 import VideoAnswers, { type VideoAnswersProps } from '~/components/video_answers'
 import { ApplicantProjects, type ApplicantProject } from '~/components/project_places'
 import { OffersCard, type TeamOffers } from '~/components/offer'
+import TalkCard, { type ApplicantTalk } from '~/components/talk_card'
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
@@ -152,6 +153,7 @@ type Props = {
   referral: TeamReferral | null
   projects: ApplicantProject[]
   offers: TeamOffers
+  talk: ApplicantTalk
 }
 
 export default function ApplicantShow(props: Props) {
@@ -299,6 +301,7 @@ export default function ApplicantShow(props: Props) {
           <InvitationNote invitation={invitation} />
           <ReferralNote referral={props.referral} invited={invitation !== null} />
           <ApplicantProjects projects={props.projects} />
+          <TalkCard applicationId={application.id} talk={props.talk} />
           <InterviewCard
             applicationId={application.id}
             jobId={job.id}

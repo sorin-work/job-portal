@@ -45,6 +45,11 @@ export type MailName =
   | 'project_offer'
   | 'project_team'
   | 'referral_confirm'
+  | 'talk_booked'
+  | 'talk_cancelled'
+  | 'talk_invitation'
+  | 'talk_reminder'
+  | 'talk_times_wanted'
   | 'verify_email'
   | 'video_answers_sent'
   | 'video_invitation'
@@ -73,6 +78,11 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   project_offer: () => import('#mails/project_offer_notification'),
   project_team: () => import('#mails/project_team_notification'),
   referral_confirm: () => import('#mails/referral_confirm_notification'),
+  talk_booked: () => import('#mails/talk_booked_notification'),
+  talk_cancelled: () => import('#mails/talk_cancelled_notification'),
+  talk_invitation: () => import('#mails/talk_invitation_notification'),
+  talk_reminder: () => import('#mails/talk_reminder_notification'),
+  talk_times_wanted: () => import('#mails/talk_times_wanted_notification'),
   verify_email: () => import('#mails/verify_email_notification'),
   video_answers_sent: () => import('#mails/video_answers_sent_notification'),
   video_invitation: () => import('#mails/video_invitation_notification'),

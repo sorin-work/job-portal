@@ -9,6 +9,7 @@ import VideoRequestNote, { type VideoRequestSummary } from '~/components/video_r
 import { OwnReferral, type OwnReferralData } from '~/components/referrals'
 import { PlaceNote, type PlaceLink } from '~/components/project_places'
 import { OfferNote, type OfferLine } from '~/components/offer'
+import { TalkNote, type TalkSummary } from '~/components/talk_card'
 import { PreferenceList } from '~/components/work_preferences'
 import { companyWithClient } from '@domain/house'
 import type { SharedPreferences } from '@domain/availability'
@@ -40,6 +41,7 @@ type Props = {
   referral: OwnReferralData | null
   place: PlaceLink
   offer: OfferLine | null
+  talk: TalkSummary
 }
 
 function InterviewNote(props: { interview: NonNullable<Props['interview']>; closed: boolean }) {
@@ -130,6 +132,7 @@ export default function CandidateApplication(props: Props) {
         </div>
         <aside className="space-y-6">
           <OfferNote offer={props.offer} />
+          <TalkNote talk={props.talk} />
           {interview ? (
             <InterviewNote interview={interview} closed={!application.canWithdraw} />
           ) : null}

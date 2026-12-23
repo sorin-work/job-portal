@@ -1,4 +1,5 @@
 import { readdir } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
@@ -31,6 +32,14 @@ import ContactRequestNotification from '#mails/contact_request_notification'
 import InterviewInvitationNotification from '#mails/interview_invitation_notification'
 import InterviewUpdateNotification from '#mails/interview_update_notification'
 import JobAlertDigest from '#mails/job_alert_digest'
+import Talk from '#models/talk'
+import TalkSlot from '#models/talk_slot'
+import TalkBookedNotification from '#mails/talk_booked_notification'
+import TalkCancelledNotification from '#mails/talk_cancelled_notification'
+import TalkInvitationNotification from '#mails/talk_invitation_notification'
+import TalkReminderNotification from '#mails/talk_reminder_notification'
+import TalkTimesWantedNotification from '#mails/talk_times_wanted_notification'
+import { talkQuery, viewOf } from '#services/talk_facts'
 import VideoRequest from '#models/video_request'
 import VideoAnswersSentNotification from '#mails/video_answers_sent_notification'
 import VideoInvitationNotification from '#mails/video_invitation_notification'
@@ -488,6 +497,47 @@ test.group('Background jobs: emails', (group) => {
     const sentOffer = await Offer.create({ ...offerData, status: 'sent', version: 2 })
     const declined = await Offer.create({ ...offerData, status: 'declined', version: 1 })
 
+    /** One talk with times on offer that do not suit, and one that is booked. */
+    const createTalk = async (applicationId: number, booked: boolean) => {
+      const { id } = await Talk.create({
+        applicationId,
+        minutes: 30,
+        placeKind: 'link',
+        place: 'https://meet.example/a?b=1&c=2',
+        uid: randomUUID(),
+        teamZone: 'Europe/Berlin',
+        askedAt: booked ? null : DateTime.now(),
+      })
+      const startsAt = DateTime.now().plus({ days: 3 }).startOf('minute')
+      const endsAt = startsAt.plus({ minutes: 30 })
+      const slot = await TalkSlot.create({ talkId: id, startsAt, endsAt })
+      await db.table('talk_people').insert({ talk_id: id, user_id: owner.id })
+      if (booked) {
+        const now = DateTime.now().startOf('second').toJSDate()
+        await Talk.query()
+          .where('id', id)
+          .update({ status: 'booked', slot_id: slot.id, revision: 1, revised_at: now })
+      }
+      return talkQuery().where('id', id).firstOrFail()
+    }
+    const talk = await createTalk(application.id, true)
+    const another = await createApplication(await createJob(company, { title: 'Secret Cook' }))
+    const openTalk = await createTalk(another.id, false)
+    const cancelled = await TalkCancelledNotification.make({
+      talkId: talk.id,
+      applicationId: application.id,
+      uid: talk.uid,
+      revision: 1,
+      time: {
+        from: talk.booked!.startsAt.toISO()!,
+        to: talk.booked!.endsAt.toISO()!,
+        stamp: talk.revisedAt!.toISO()!,
+      },
+      zone: 'Europe/Berlin',
+      why: 'moved',
+      party: 'candidate',
+    })
+
     const originals: QueuedMail[] = [
       new AdvertEndingNotification(everyone, {
         id: job.id,
@@ -526,6 +576,15 @@ test.group('Background jobs: emails', (group) => {
       }),
       new InterviewUpdateNotification(everyone, job.title, application.id, 'finished'),
       new JobAlertDigest(alert, candidate.email, [job], true),
+      new TalkBookedNotification(talk, viewOf(talk, owner.id)!, 'booked'),
+      cancelled!,
+      new TalkInvitationNotification(viewOf(openTalk, 'candidate')!, {
+        talkId: openTalk.id,
+        minutes: 30,
+        more: false,
+      }),
+      new TalkReminderNotification(talk, viewOf(talk, 'candidate')!),
+      new TalkTimesWantedNotification([owner.email], openTalk),
       new VideoAnswersSentNotification(everyone, job.title, application.id),
       new VideoInvitationNotification(candidate.email, {
         ...names,
