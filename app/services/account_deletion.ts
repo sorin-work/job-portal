@@ -16,6 +16,7 @@ import { deleteFiles, recordingFilesOf } from '#services/recording_service'
 import { forgetReferralsOf } from '#services/referral_service'
 import { releaseAbsentPeople, removeTalks } from '#services/talk_service'
 import { removeVideoRequests } from '#services/video_answer_service'
+import { endBilling } from '#services/billing/billing_service'
 import { closeProjectsOf, forgetPlacesOf } from '#services/project_places'
 import { recordApplicationEvent } from '#services/webhook_service'
 import { forgetOffersOf } from '#services/offer_service'
@@ -57,10 +58,10 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * company with other members has to hand over first. If nobody is left,
  * published adverts are closed so they stop taking applications, and the key
  * of the company's own AI model is deleted; open projects are closed, and
- * whoever waits for a place in them is told. None of this is so for the house
- * company: its admins are always there. API tokens that
- * they made stop. Their unfinished forms about talks with applicants go, those
- * they sent stay without a name.
+ * whoever waits for a place in them is told; a plan the company pays for ends
+ * at once, see endBilling. None of this is so for the house company: its admins
+ * are always there. API tokens that they made stop. Their unfinished forms about
+ * talks with applicants go, those they sent stay without a name.
  */
 export async function deleteAccount(user: User) {
   if (user.isAdmin) {
@@ -165,6 +166,7 @@ export async function deleteAccount(user: User) {
             .update({ status: 'closed', closed_at: DateTime.now().toJSDate() })
           await forgetOwnConnection(membership.companyId, trx)
           await closeProjectsOf(membership.companyId, trx)
+          await endBilling(membership.companyId, trx)
         }
       }
     }

@@ -84,6 +84,13 @@ services:
       STRIPE_ACCOUNTS_WEBHOOK_SECRET: ${STRIPE_ACCOUNTS_WEBHOOK_SECRET:-}
       PAYMENTS_CURRENCIES: ${PAYMENTS_CURRENCIES:-}
       PLATFORM_FEE_PERCENT: ${PLATFORM_FEE_PERCENT:-0}
+      # Plans of employers, off unless set: see docs/plans.md.
+      BILLING_PROVIDER: ${BILLING_PROVIDER:-}
+      BILLING_MOCK_IN_PRODUCTION: ${BILLING_MOCK_IN_PRODUCTION:-false}
+      STRIPE_BILLING_SECRET_KEY: ${STRIPE_BILLING_SECRET_KEY:-}
+      STRIPE_BILLING_WEBHOOK_SECRET: ${STRIPE_BILLING_WEBHOOK_SECRET:-}
+      STRIPE_BILLING_PRICE_STANDARD: ${STRIPE_BILLING_PRICE_STANDARD:-}
+      STRIPE_BILLING_PRICE_PLUS: ${STRIPE_BILLING_PRICE_PLUS:-}
       # Coding exercises, off unless set: see docs/coding-exercises.md.
       CODE_RUNNER: ${CODE_RUNNER:-}
       # Suggestions from GitHub, off unless set: see docs/profile-sources.md.
@@ -164,6 +171,13 @@ services:
       STRIPE_ACCOUNTS_WEBHOOK_SECRET: ${STRIPE_ACCOUNTS_WEBHOOK_SECRET:-}
       PAYMENTS_CURRENCIES: ${PAYMENTS_CURRENCIES:-}
       PLATFORM_FEE_PERCENT: ${PLATFORM_FEE_PERCENT:-0}
+      # Plans of employers, off unless set: see docs/plans.md.
+      BILLING_PROVIDER: ${BILLING_PROVIDER:-}
+      BILLING_MOCK_IN_PRODUCTION: ${BILLING_MOCK_IN_PRODUCTION:-false}
+      STRIPE_BILLING_SECRET_KEY: ${STRIPE_BILLING_SECRET_KEY:-}
+      STRIPE_BILLING_WEBHOOK_SECRET: ${STRIPE_BILLING_WEBHOOK_SECRET:-}
+      STRIPE_BILLING_PRICE_STANDARD: ${STRIPE_BILLING_PRICE_STANDARD:-}
+      STRIPE_BILLING_PRICE_PLUS: ${STRIPE_BILLING_PRICE_PLUS:-}
       # Coding exercises, off unless set: see docs/coding-exercises.md.
       CODE_RUNNER: ${CODE_RUNNER:-}
       # Suggestions from GitHub, off unless set: see docs/profile-sources.md.

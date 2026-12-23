@@ -106,6 +106,8 @@ export default class SchedulerWork extends BaseCommand {
       const { keepMoneyMoving, watchLedger } = await import('#services/payments/upkeep')
       await keepMoneyMoving()
       await watchLedger()
+      const { keepPlansRight } = await import('#services/billing/upkeep')
+      await keepPlansRight()
       const { tidyWebhooks } = await import('#services/webhook_service')
       const erasures = await tidyWebhooks()
       if (erasures) this.logger.info(`${erasures} missed deletions sent to webhooks again`)

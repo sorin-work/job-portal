@@ -35,6 +35,7 @@ export type MailName =
   | 'application_received'
   | 'application_status'
   | 'application_withdrawn'
+  | 'billing'
   | 'company_invitation'
   | 'contact_accepted'
   | 'contact_request'
@@ -77,6 +78,7 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   application_received: () => import('#mails/application_received_notification'),
   application_status: () => import('#mails/application_status_notification'),
   application_withdrawn: () => import('#mails/application_withdrawn_notification'),
+  billing: () => import('#mails/billing_notification'),
   company_invitation: () => import('#mails/company_invitation_notification'),
   contact_accepted: () => import('#mails/contact_accepted_notification'),
   contact_request: () => import('#mails/contact_request_notification'),

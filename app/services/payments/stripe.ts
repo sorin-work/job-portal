@@ -13,12 +13,9 @@ import {
   type TransferOptions,
   type TransferState,
 } from '#services/payments/provider'
+import { StripeClient, StripeError, isLiveKey } from '#services/stripe_client'
 
-/**
- * Pinned, so a new default version of the account cannot change the shape
- * of what is read below.
- */
-const API_VERSION = '2026-12-16.endive'
+export { isLiveKey }
 
 /** The parts of Stripe's objects this file looks at. */
 type Listed<T> = { data: T[]; has_more: boolean }
@@ -99,10 +96,12 @@ export default class StripePayments implements PaymentProvider {
   readonly test: boolean
 
   #options: Options
+  #api: StripeClient
 
   constructor(options: Options) {
     this.#options = options
-    this.test = !isLiveKey(options.secretKey)
+    this.#api = new StripeClient(options)
+    this.test = this.#api.test
   }
 
   takes(currency: string) {
@@ -111,7 +110,7 @@ export default class StripePayments implements PaymentProvider {
 
   async createCheckout(options: CheckoutOptions) {
     const { reference, invoiceNumber, currency, returnUrl } = options
-    const session = await this.#post<CheckoutSession>('/v1/checkout/sessions', reference, {
+    const session = await this.#api.post<CheckoutSession>('/v1/checkout/sessions', reference, {
       'mode': 'payment',
       'client_reference_id': reference,
       'line_items[0][quantity]': '1',
@@ -132,7 +131,7 @@ export default class StripePayments implements PaymentProvider {
   }
 
   async readPayment(sessionId: string): Promise<PaymentState> {
-    const session = await this.#get<CheckoutSession>(
+    const session = await this.#api.get<CheckoutSession>(
       `/v1/checkout/sessions/${encodeURIComponent(sessionId)}`,
       { 'expand[]': 'payment_intent' }
     )
@@ -153,8 +152,8 @@ export default class StripePayments implements PaymentProvider {
   async #reversals(intent: string): Promise<Reversal[]> {
     const query = { payment_intent: intent, limit: '100' }
     const [refunds, disputes] = await Promise.all([
-      this.#get<Listed<Refund>>('/v1/refunds', query),
-      this.#get<Listed<Dispute>>('/v1/disputes', query),
+      this.#api.get<Listed<Refund>>('/v1/refunds', query),
+      this.#api.get<Listed<Dispute>>('/v1/disputes', query),
     ])
     if (refunds.has_more || disputes.has_more) {
       throw new PaymentProviderError('stripe: more than a hundred refunds of one payment', true)
@@ -184,17 +183,17 @@ export default class StripePayments implements PaymentProvider {
   async closeCheckout(sessionId: string) {
     const path = `/v1/checkout/sessions/${encodeURIComponent(sessionId)}`
     try {
-      await this.#post(`${path}/expire`, `expire-${sessionId}`)
+      await this.#api.post(`${path}/expire`, `expire-${sessionId}`)
     } catch (error) {
       if (!(error instanceof StripeError) || error.status >= 500) throw error
       // Only an open session can be closed. Fine if it was closed before.
-      const session = await this.#get<CheckoutSession>(path)
+      const session = await this.#api.get<CheckoutSession>(path)
       if (session.status !== 'expired') throw error
     }
   }
 
   async createAccount(options: { reference: string; email: string; country: string }) {
-    const account = await this.#send<Account>('POST', '/v2/core/accounts', {
+    const account = await this.#api.send<Account>('POST', '/v2/core/accounts', {
       idempotencyKey: options.reference,
       json: {
         contact_email: options.email,
@@ -220,7 +219,7 @@ export default class StripePayments implements PaymentProvider {
   async readAccount(accountId: string): Promise<AccountState> {
     let account: Account
     try {
-      account = await this.#get<Account>(`/v2/core/accounts/${encodeURIComponent(accountId)}`, {
+      account = await this.#api.get<Account>(`/v2/core/accounts/${encodeURIComponent(accountId)}`, {
         'include[0]': 'configuration.recipient',
       })
     } catch (error) {
@@ -245,7 +244,7 @@ export default class StripePayments implements PaymentProvider {
     refreshUrl: string
   }) {
     const { accountId, page, returnUrl, refreshUrl } = options
-    const link = await this.#send<{ url: string; livemode: boolean }>(
+    const link = await this.#api.send<{ url: string; livemode: boolean }>(
       'POST',
       '/v2/core/account_links',
       {
@@ -265,7 +264,7 @@ export default class StripePayments implements PaymentProvider {
   }
 
   async createTransfer(options: TransferOptions) {
-    const transfer = await this.#post<Transfer>('/v1/transfers', options.reference, {
+    const transfer = await this.#api.post<Transfer>('/v1/transfers', options.reference, {
       'amount': String(options.amount),
       'currency': options.currency.toLowerCase(),
       'destination': options.accountId,
@@ -278,19 +277,19 @@ export default class StripePayments implements PaymentProvider {
   }
 
   async findTransfer(options: { reference: string; paymentReference: string }) {
-    const { data } = await this.#get<Listed<Transfer>>('/v1/transfers', {
+    const { data } = await this.#api.get<Listed<Transfer>>('/v1/transfers', {
       transfer_group: options.paymentReference,
       limit: '100',
     })
     const transfer = data.find(({ metadata }) => metadata?.reference === options.reference)
     if (!transfer) return null
-    this.#checkMode(transfer)
+    this.#api.checkMode(transfer)
     return transferState(transfer)
   }
 
   async readTransfer(transferId: string) {
     return transferState(
-      await this.#get<Transfer>(`/v1/transfers/${encodeURIComponent(transferId)}`)
+      await this.#api.get<Transfer>(`/v1/transfers/${encodeURIComponent(transferId)}`)
     )
   }
 
@@ -356,90 +355,6 @@ export default class StripePayments implements PaymentProvider {
       checkSignature(rawBody, signature, accountsWebhookSecret)
     }
   }
-
-  #get<T extends object>(path: string, query: Record<string, string> = {}) {
-    return this.#send<T>('GET', path, { query })
-  }
-
-  #post<T extends object>(path: string, key: string, form: Record<string, string> = {}) {
-    return this.#send<T>('POST', path, { idempotencyKey: key, form })
-  }
-
-  async #send<T extends object>(
-    method: 'GET' | 'POST',
-    path: string,
-    request: {
-      query?: Record<string, string>
-      form?: Record<string, string>
-      json?: object
-      idempotencyKey?: string
-    }
-  ): Promise<T> {
-    const url = new URL(`${this.#options.baseUrl ?? 'https://api.stripe.com'}${path}`)
-    url.search = new URLSearchParams(request.query).toString()
-
-    let response: Response
-    let body: any
-    try {
-      response = await fetch(url, {
-        method,
-        headers: {
-          'authorization': `Bearer ${this.#options.secretKey}`,
-          'stripe-version': API_VERSION,
-          ...(request.idempotencyKey ? { 'idempotency-key': request.idempotencyKey } : {}),
-          ...(request.json ? { 'content-type': 'application/json' } : {}),
-        },
-        body: request.json
-          ? JSON.stringify(request.json)
-          : request.form && new URLSearchParams(request.form),
-        redirect: 'error',
-        signal: AbortSignal.timeout(this.#options.timeoutMs ?? 8000),
-      })
-      body = await response.json()
-    } catch (error) {
-      throw new PaymentProviderError(`stripe: no answer (${(error as Error).name})`, false)
-    }
-    if (!response.ok) {
-      throw new StripeError(response.status, body?.error?.type, body?.error?.code)
-    }
-    this.#checkMode(body)
-    return body
-  }
-
-  /** Lists carry the mode on their entries only, and a link may leave it out. */
-  #checkMode(body: { livemode?: boolean; object?: string }) {
-    if (body?.object === 'list') return
-    if (body?.object === 'v2.core.account_link' && body.livemode === undefined) return
-    if (typeof body?.livemode !== 'boolean') {
-      throw new PaymentProviderError('stripe: odd answer', false)
-    }
-    if (body.livemode === this.test) {
-      throw new PaymentProviderError('stripe: an answer from the other mode', false)
-    }
-  }
-}
-
-/** Holds the status and the code; the message could quote what somebody entered. */
-class StripeError extends PaymentProviderError {
-  constructor(
-    readonly status: number,
-    type: unknown,
-    code: unknown
-  ) {
-    const text = [code, type].find((value) => typeof value === 'string') ?? 'no code'
-    // A conflict means that the same request is still being worked on, and an
-    // idempotency error that it was made before with other data. Neither says
-    // that nothing came of it.
-    const unsure = status >= 500 || status === 409 || /idempotency/.test(`${type} ${code}`)
-    super(`stripe: status ${status}, ${text}`, !unsure)
-  }
-}
-
-/** Live and test keys say what they are. Anything else is a mistake. */
-export function isLiveKey(key: string): boolean {
-  const mode = /^(?:sk|rk)_(test|live)_/.exec(key)?.[1]
-  if (!mode) throw new Error('A secret key of Stripe starts with sk_ or rk_ and test_ or live_.')
-  return mode === 'live'
 }
 
 function statusOf(session: CheckoutSession): PaymentState['status'] {

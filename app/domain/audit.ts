@@ -84,6 +84,8 @@ export const AUDIT_ACTIONS = {
   'company.llm_save': "set up the company's own AI model",
   'company.llm_remove': "removed the company's own AI model",
   'company.llm_test': "tested the company's own AI model",
+  'company.plan_choose': 'went to pay for a plan',
+  'company.plan_manage': "opened the provider's page about the plan",
   'company.api_token_create': 'made an API token',
   'company.api_token_revoke': 'revoked an API token',
   'company.webhook_create': 'added a webhook',

@@ -25,6 +25,7 @@ import { checkAnswers } from '#domain/screening'
 import { announceApplication, insertApplication } from '#services/application_service'
 import { mailAddressesOf } from '#services/company_people'
 import { copyCv, deleteCv } from '#services/cv_storage'
+import { allowance } from '#services/billing/allowance'
 import { InterviewRefused, invite, inviteOnApplying } from '#services/interview_service'
 import { llmAvailable } from '#services/llm/index'
 import { visibleTo } from '#services/talent_service'
@@ -94,6 +95,8 @@ export async function askToTalk(
       if (!canInterview || !guide?.enabled) {
         throw new ContactRefused('This advert has no interview at the moment.', 'kind')
       }
+      const { why } = await allowance(company.id, 'interviews', { trx })
+      if (why) throw new ContactRefused(why, 'kind')
     }
 
     const earlier = await ContactRequest.query({ client: trx })
@@ -281,7 +284,7 @@ async function startInterview(request: ContactRequest, isNew: boolean): Promise<
   }
   try {
     const sender = request.requestedById ? await User.find(request.requestedById) : null
-    const { interview } = await invite(application, sender)
+    const { interview } = await invite(application, sender, { promised: true })
     return interview
   } catch (error) {
     if (!(error instanceof InterviewRefused)) {

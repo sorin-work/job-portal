@@ -40,6 +40,7 @@ const shieldConfig = defineConfig({
       '/webhooks/identity/:provider',
       '/webhooks/signing/:provider',
       '/webhooks/payments/:provider',
+      '/webhooks/billing/:provider',
     ],
     enableXsrfCookie: true,
     methods: ['POST', 'PUT', 'PATCH', 'DELETE'],

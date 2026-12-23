@@ -9,6 +9,8 @@ import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
 import type { BaseMail } from '@adonisjs/mail'
 import AuditLog from '#models/audit_log'
+import BillingAccount from '#models/billing_account'
+import plans from '#config/plans'
 import CompanyInvitation from '#models/company_invitation'
 import ContactRequest from '#models/contact_request'
 import Interview from '#models/interview'
@@ -24,6 +26,7 @@ import AdvertEndingNotification from '#mails/advert_ending_notification'
 import ApplicationReceivedNotification from '#mails/application_received_notification'
 import ApplicationStatusNotification from '#mails/application_status_notification'
 import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notification'
+import BillingNotification from '#mails/billing_notification'
 import CompanyInvitationNotification from '#mails/company_invitation_notification'
 import CodingAttempt from '#models/coding_attempt'
 import CodingExercise from '#models/coding_exercise'
@@ -78,6 +81,8 @@ import { CONTACT_LIMITS } from '#domain/contact_requests'
 import { isAtBell } from '#domain/mail_kinds'
 import { deleteAccount } from '#services/account_deletion'
 import { sendDueAlerts } from '#services/alert_service'
+import MockBilling from '#services/billing/mock'
+import { swapBilling } from '#services/billing/registry'
 import type { JobKind } from '#services/background/kinds'
 import {
   defineJob,
@@ -385,8 +390,18 @@ test.group('Background jobs: emails', (group) => {
 
   test('every email comes out of the queue as it went in, stored without personal data', async ({
     assert,
+    cleanup,
   }) => {
     const { company, owner } = await createCompany({ name: "Secretfirm & O'Neill" })
+    cleanup(swapBilling({ provider: new MockBilling({ secret: 'billing-secret' }), plans }))
+    await BillingAccount.create({
+      companyId: company.id,
+      provider: 'mock',
+      test: true,
+      reference: randomUUID(),
+      status: 'canceled',
+      plan: plans.paid[0].key,
+    })
     await addMember(company)
     const team = await db
       .from('users')
@@ -650,6 +665,7 @@ test.group('Background jobs: emails', (group) => {
       }),
       new ApplicationStatusNotification(application, company, 'rejected'),
       new ApplicationWithdrawnNotification(everyone, job, application.id),
+      (await BillingNotification.about(company.id, 'ended'))!,
       new CompanyInvitationNotification(invitation, company, owner, token),
       new ContactAcceptedNotification(everyone, job.title, request.id, request.kind),
       new ContactRequestNotification(candidate.email, {

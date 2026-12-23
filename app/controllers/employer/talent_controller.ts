@@ -5,6 +5,7 @@ import { askProblem, contactStatus, isInvitation } from '#domain/contact_request
 import { publicCandidate, talentCard } from '#domain/talent'
 import { parseTalentSearch } from '#domain/talent_search'
 import { audit } from '#services/audit'
+import { countSearch } from '#services/billing/allowance'
 import { ContactRefused, askToTalk, openAdverts } from '#services/contact_request_service'
 import { llmAvailable } from '#services/llm/index'
 import { skillSuggestions } from '#services/profile_service'
@@ -22,6 +23,20 @@ export default class TalentController {
     const search = parseTalentSearch(request.qs())
     if (!(await openAdverts(company.id).first())) {
       return inertia.render('employer/talent/index', { allowed: false as const, search })
+    }
+
+    const refusal = await countSearch(company.id, search)
+    if (refusal) {
+      return inertia.render('employer/talent/index', {
+        allowed: true as const,
+        refusal,
+        search,
+        candidates: [],
+        meta: { total: 0, currentPage: 1, lastPage: 1 },
+        suggestions: await skillSuggestions(),
+        meaning: 'off' as const,
+        searchesByMeaning: (await spaceInUse()) !== null,
+      })
     }
 
     const { result, meaning } = await searchTalent(company, search)
