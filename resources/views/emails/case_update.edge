@@ -1,0 +1,33 @@
+@component('components/email_layout')
+  @if(event === 'finished')
+    <p>
+      An applicant finished the case for
+      <strong>{{ job }}</strong>. You can read the answer now.
+    </p>
+  @elseif(event === 'unfinished')
+    <p>
+      A case for
+      <strong>{{ job }}</strong>
+      was left open and is closed now. You can read what is there and let the applicant continue.
+    </p>
+  @else
+    <p>
+      An applicant for
+      <strong>{{ job }}</strong>
+      would rather show their work in another way than with the case. That says nothing about how well they fit.
+    </p>
+    @if(event === 'declined_reminder')
+      <p>They have been waiting for an answer for some days.</p>
+    @end
+
+    <p>
+      On their page you can offer times for a talk, say that you are in touch already, or ask for the case after all.
+    </p>
+  @end
+
+  <p>
+    <a href="{{ url }}" style="color:#1f5fbf;">
+      {{ event.startsWith('declined') ? 'Answer them' : 'Open the answer' }}
+    </a>
+  </p>
+@end
