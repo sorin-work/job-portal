@@ -45,7 +45,7 @@ const send = (client: ApiClient, method: 'post' | 'put', path: string, user: Use
   client[method](path).json(data).withCsrfToken().loginAs(user).redirects(0)
 
 /** What really goes to the mail server while the queue is worked off. */
-async function delivered(work: () => Promise<unknown>) {
+async function delivered(during: () => Promise<unknown>) {
   const { transport } = mail.use()
   const real = transport.send
   const sent: Array<{ to: string[]; subject: string; text: string; headers: string }> = []
@@ -60,7 +60,7 @@ async function delivered(work: () => Promise<unknown>) {
     return { messageId: message.messageId } as any
   }
   try {
-    await work()
+    await during()
   } finally {
     transport.send = real
   }
@@ -83,6 +83,9 @@ const applied = async (job: Job) => {
 
 const choose = (user: User, choices: Choices, zone = 'UTC') => saveChoices(user.id, choices, zone)
 
+/** Everything that is due, also when the clock went back a little since it was added. */
+const work = () => drainJobs(DateTime.now().plus({ seconds: 30 }))
+
 /** Tomorrow at noon in UTC: everything of now belongs into the summary by then. */
 const tomorrow = () => DateTime.utc().plus({ days: 1 }).set({ hour: 12 })
 
@@ -96,7 +99,7 @@ test.group('Notifications: what an event leads to', (group) => {
     const { job, people, company } = await team()
     const sent = await delivered(async () => {
       await applied(job)
-      const results = await drainJobs()
+      const results = await work()
       assert.deepEqual(
         results.map(({ result }) => result),
         ['sent']
@@ -131,7 +134,7 @@ test.group('Notifications: what an event leads to', (group) => {
     await choose(both, { applications: 'here', interviews: 'here' })
     const sent = await delivered(async () => {
       await applied(job)
-      await drainJobs()
+      await work()
     })
     assert.lengthOf(sent, 1)
     assert.sameMembers(sent[0].to, [now.email, other.email])
@@ -148,7 +151,7 @@ test.group('Notifications: what an event leads to', (group) => {
     await choose(people[0], { applications: 'here' })
     const sent = await delivered(async () => {
       await applied(job)
-      await drainJobs()
+      await work()
     })
     assert.deepEqual(sent[0].to, [people[1].email])
   })
@@ -158,7 +161,7 @@ test.group('Notifications: what an event leads to', (group) => {
     for (const person of people) await choose(person, { applications: 'here' })
     const sent = await delivered(async () => {
       await applied(job)
-      const [result] = await drainJobs()
+      const [result] = await work()
       assert.deepInclude(result, { state: 'done', result: 'kept' })
     })
     assert.lengthOf(sent, 0)
@@ -175,7 +178,7 @@ test.group('Notifications: what an event leads to', (group) => {
     const token = await UserToken.issue(user, 'password_reset', 60)
     const sent = await delivered(async () => {
       await mail.sendLater(new PasswordResetNotification(user, token))
-      await drainJobs()
+      await work()
     })
     assert.lengthOf(sent, 1)
     assert.lengthOf(await itemsFor(user), 0)
@@ -189,7 +192,7 @@ test.group('Notifications: what an event leads to', (group) => {
     transport.send = async () => {
       throw new Error('away')
     }
-    await drainJobs()
+    await work()
     transport.send = real
     assert.lengthOf(await itemsFor(people[0]), 1)
     const sent = await delivered(() => drainJobs(DateTime.now().plus({ minutes: 2 })))
@@ -219,7 +222,7 @@ test.group('Notifications: what an event leads to', (group) => {
         new InterviewUpdateNotification([people[0].email], job.title, application.id, event)
       )
     }
-    await delivered(() => drainJobs())
+    await delivered(() => work())
     const items = await itemsFor(people[0])
     assert.deepEqual(
       items.map(({ data }) => data.event),
@@ -240,7 +243,7 @@ test.group('Notifications: the bell', (group) => {
     const [one, two] = people
     const first = await applied(job)
     await applied(job)
-    await delivered(() => drainJobs())
+    await delivered(() => work())
     assert.equal(await page(client, '/employer', one).then((props) => props.unread), 2)
 
     // By whatever way they came to the page.
@@ -271,7 +274,7 @@ test.group('Notifications: the bell', (group) => {
     const first = await applied(job)
     await applied(job)
     await applied(job)
-    await delivered(() => drainJobs())
+    await delivered(() => work())
     const items = await itemsFor(one)
     const response = await client.get(`/notifications/${items[0].id}`).loginAs(one).redirects(0)
     response.assertHeader('location', `/employer/applications/${first.id}`)
@@ -287,7 +290,7 @@ test.group('Notifications: the bell', (group) => {
   test('somebody else cannot open an item', async ({ client, assert }) => {
     const { job, people } = await team(2)
     await applied(job)
-    await delivered(() => drainJobs())
+    await delivered(() => work())
     const [item] = await itemsFor(people[0])
     for (const user of [people[1], await createUser()]) {
       const response = await client.get(`/notifications/${item.id}`).loginAs(user).redirects(0)
@@ -303,7 +306,7 @@ test.group('Notifications: the bell', (group) => {
     const { job, people, company } = await team(2)
     const [, left] = people
     await applied(job)
-    await delivered(() => drainJobs())
+    await delivered(() => work())
     const [item] = await itemsFor(left)
     await CompanyMember.query().where({ user_id: left.id, company_id: company.id }).delete()
 
@@ -316,7 +319,7 @@ test.group('Notifications: the bell', (group) => {
     const other = await createCompany()
     await CompanyMember.create({ companyId: other.company.id, userId: left.id, role: 'member' })
     await applied(job)
-    await delivered(() => drainJobs())
+    await delivered(() => work())
     assert.equal(await page(client, '/notifications', left).then((after) => after.unread), 0)
     assert.lengthOf(await itemsFor(left), 1)
   })
@@ -327,7 +330,7 @@ test.group('Notifications: the bell', (group) => {
   }) => {
     const { job, people, company } = await team(1)
     const application = await applied(job)
-    await delivered(() => drainJobs())
+    await delivered(() => work())
     await job.merge({ title: 'Head Baker' }).save()
     const candidate = await application.related('candidate').query().firstOrFail()
     assert.equal(
@@ -337,7 +340,7 @@ test.group('Notifications: the bell', (group) => {
 
     await application.load('job')
     await mail.sendLater(new ApplicationStatusNotification(application, company, 'interview'))
-    await delivered(() => drainJobs())
+    await delivered(() => work())
     assert.lengthOf(await itemsFor(candidate), 1)
 
     const stranger = await createUser()
@@ -356,7 +359,7 @@ test.group('Notifications: the bell', (group) => {
     await db.transaction((trx) =>
       tellCompany({ what: 'interview', event: 'finished' }, application.id, trx)
     )
-    await delivered(() => drainJobs())
+    await delivered(() => work())
     const [row] = await db.from('notifications').where('user_id', people[0].id)
     assert.deepEqual(row.data, { applicationId: application.id, event: 'finished' })
     assert.notMatch(JSON.stringify(row), /ecret|Baker|@/)
@@ -413,7 +416,7 @@ test.group('Notifications: the house company', (group) => {
     await choose(quiet, { applications: 'here' })
     const sent = await delivered(async () => {
       await applied(job)
-      await drainJobs()
+      await work()
     })
     assert.deepEqual(sent[0].to, [usual.email])
     assert.lengthOf(await itemsFor(muted), 0)
@@ -424,7 +427,7 @@ test.group('Notifications: the house company', (group) => {
     await saveHouseMail(usual, [])
     const all = await delivered(async () => {
       await applied(job)
-      await drainJobs()
+      await work()
     })
     assert.sameMembers(all[0].to, [muted.email, usual.email])
     assert.lengthOf(await itemsFor(muted), 1)
@@ -442,7 +445,7 @@ test.group('Notifications: the daily summary', (group) => {
   const summary = (at: DateTime = tomorrow()) =>
     delivered(async () => {
       await sendDueSummaries(at)
-      await drainJobs()
+      await work()
     })
 
   test('comes once with what is unread, and leaves out what was read or dealt with', async ({
@@ -462,7 +465,7 @@ test.group('Notifications: the daily summary', (group) => {
     await db.transaction((trx) =>
       tellCompany({ what: 'interview', event: 'finished' }, one.id, trx)
     )
-    assert.lengthOf(await delivered(() => drainJobs()), 0)
+    assert.lengthOf(await delivered(() => work()), 0)
 
     await page(client, `/employer/applications/${read.id}`, person)
     await moved.merge({ status: 'reviewing' }).save()
@@ -489,16 +492,16 @@ test.group('Notifications: the daily summary', (group) => {
     const [person] = people
     await choose(person, { applications: 'daily' })
     const application = await applied(job)
-    await drainJobs()
+    await work()
     await page(client, `/employer/applications/${application.id}`, person)
     assert.equal(await sendDueSummaries(tomorrow()), 0)
 
     const another = await applied(job)
-    await drainJobs()
+    await work()
     assert.equal(await sendDueSummaries(tomorrow()), 1)
     await page(client, `/employer/applications/${another.id}`, person)
     const sent = await delivered(async () => {
-      const [result] = await drainJobs()
+      const [result] = await work()
       assert.equal(result.result, 'dropped')
     })
     assert.lengthOf(sent, 0)
@@ -511,7 +514,7 @@ test.group('Notifications: the daily summary', (group) => {
     await choose(berlin, { applications: 'daily' }, 'Europe/Berlin')
     await saveChoices(unknown.id, { applications: 'daily' })
     await applied(job)
-    await drainJobs()
+    await work()
     // Noon in Berlin on a winter day.
     await Notification.query().update({ created_at: new Date('2027-01-15T11:00:00Z') })
     const at = async (time: string) => {
@@ -537,7 +540,7 @@ test.group('Notifications: the daily summary', (group) => {
     const application = await createApplication(await createJob(company), candidate)
     await application.load('job')
     await mail.sendLater(new ApplicationStatusNotification(application, company, 'interview'))
-    await drainJobs()
+    await work()
     await Notification.query().update({ created_at: new Date('2027-01-15T11:00:00Z') })
     assert.lengthOf(await summary(DateTime.fromISO('2027-01-15T22:45:00Z')), 0)
     assert.lengthOf(await summary(DateTime.fromISO('2027-01-15T23:15:00Z')), 1)
@@ -547,7 +550,7 @@ test.group('Notifications: the daily summary', (group) => {
     const { job, people } = await team(1)
     await choose(people[0], { applications: 'daily' })
     await applied(job)
-    await drainJobs()
+    await work()
     await choose(people[0], { applications: 'here' })
     assert.lengthOf(await summary(), 0)
     assert.lengthOf(await itemsFor(people[0]), 1)
@@ -602,7 +605,7 @@ test.group('Notifications: choosing', (group) => {
     const news = () =>
       mail.sendLater(new ApplicationStatusNotification(application, company, 'interview'))
     await news()
-    const [sent] = await delivered(() => drainJobs())
+    const [sent] = await delivered(() => work())
     const link = sent.text.match(/Stop emails about: Your applications: (\S+)/)![1]
     assert.include(sent.headers, link)
 
@@ -613,7 +616,7 @@ test.group('Notifications: choosing', (group) => {
 
     await client.post(path).withCsrfToken().redirects(0)
     await news()
-    assert.lengthOf(await delivered(() => drainJobs()), 0)
+    assert.lengthOf(await delivered(() => work()), 0)
     const settings = await NotificationSetting.findOrFail(candidate.id)
     assert.deepEqual(settings.choices, { moves: 'here' })
   })
@@ -659,7 +662,7 @@ test.group('Notifications: several at once', (group) => {
     await choose(people[0], { applications: 'daily' })
     const application = await applied(job)
     users.push(await application.related('candidate').query().firstOrFail())
-    await drainJobs()
+    await work()
     const queued = await Promise.all([1, 2, 3].map(() => sendDueSummaries(tomorrow())))
     assert.equal(
       queued.reduce((sum, count) => sum + count, 0),
@@ -677,7 +680,7 @@ test.group('Notifications: several at once', (group) => {
     await choose(people[0], { applications: 'daily' })
     const application = await applied(job)
     users.push(await application.related('candidate').query().firstOrFail())
-    await drainJobs()
+    await work()
     await application.merge({ anonymisedAt: DateTime.now() }).save()
     assert.equal(await sendDueSummaries(tomorrow()), 0)
     assert.lengthOf(await itemsFor(people[0]), 0)
