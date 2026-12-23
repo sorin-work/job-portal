@@ -8,6 +8,7 @@ import {
   DRAFT_REMARKS,
   REJECTION_LIMITS,
   REJECTION_REASONS,
+  reasonText,
   stillThere,
   type DraftRemark,
 } from '@domain/rejection'
@@ -158,7 +159,13 @@ export function RejectApplicant(props: { application: Applicant; rejections: Tea
           </p>
           {anonymised ? null : (
             <>
-              <Field label="Reason (optional)" name="rejection-reason" error={form.errors.reason}>
+              <Field
+                label="Reason (optional)"
+                name="rejection-reason"
+                error={form.errors.reason}
+                // The list is too narrow for a whole sentence.
+                hint={reasonText(reason)}
+              >
                 <Select
                   name="rejection-reason"
                   value={reason}
