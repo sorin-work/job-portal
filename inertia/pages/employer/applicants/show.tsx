@@ -243,6 +243,67 @@ export default function ApplicantShow(props: Props) {
 
         <aside className="space-y-6">
           <Card>
+            <dl className="space-y-2 text-sm">
+              {application.headline ? (
+                <div>
+                  <dt className="text-slate-500">Headline</dt>
+                  <dd>{application.headline}</dd>
+                </div>
+              ) : null}
+              {application.email ? (
+                <div>
+                  <dt className="text-slate-500">Email</dt>
+                  <dd>
+                    <a href={`mailto:${application.email}`} className="text-brand-700 underline">
+                      {application.email}
+                    </a>
+                  </dd>
+                </div>
+              ) : null}
+              {application.phone ? (
+                <div>
+                  <dt className="text-slate-500">Phone</dt>
+                  <dd>{application.phone}</dd>
+                </div>
+              ) : null}
+              {application.identity ? (
+                <div>
+                  <dt className="text-slate-500">Identity</dt>
+                  <dd>
+                    <span className="font-medium text-green-800">Identity verified</span> in{' '}
+                    {badgeMonth(application.identity)}
+                    {application.identity.name === 'differs' ? (
+                      <span className="block text-slate-600">
+                        The name on the document is not the same as on this application. That is
+                        common, for example after a marriage or with another spelling; ask if it
+                        matters to you.
+                      </span>
+                    ) : null}
+                  </dd>
+                </div>
+              ) : job.asksIdentity && !application.anonymised ? (
+                <div>
+                  <dt className="text-slate-500">Identity</dt>
+                  <dd>Not verified so far. This is optional for candidates.</dd>
+                </div>
+              ) : null}
+              <div>
+                <dt className="text-slate-500">Applied</dt>
+                <dd>{new Date(application.createdAt).toLocaleString()}</dd>
+              </div>
+              {application.cv ? (
+                <div>
+                  <dt className="text-slate-500">CV</dt>
+                  <dd>
+                    <a href={application.cv.url} className="text-brand-700 underline">
+                      {application.cv.name}
+                    </a>
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          </Card>
+          <Card>
             <h2 className="mb-2 font-semibold">Rating</h2>
             <Stars applicationId={application.id} value={application.rating.mine} />
             <p className="mt-2 text-sm text-slate-600">
@@ -317,67 +378,6 @@ export default function ApplicantShow(props: Props) {
             name={application.name}
             exercise={exercise}
           />
-          <Card>
-            <dl className="space-y-2 text-sm">
-              {application.headline ? (
-                <div>
-                  <dt className="text-slate-500">Headline</dt>
-                  <dd>{application.headline}</dd>
-                </div>
-              ) : null}
-              {application.email ? (
-                <div>
-                  <dt className="text-slate-500">Email</dt>
-                  <dd>
-                    <a href={`mailto:${application.email}`} className="text-brand-700 underline">
-                      {application.email}
-                    </a>
-                  </dd>
-                </div>
-              ) : null}
-              {application.phone ? (
-                <div>
-                  <dt className="text-slate-500">Phone</dt>
-                  <dd>{application.phone}</dd>
-                </div>
-              ) : null}
-              {application.identity ? (
-                <div>
-                  <dt className="text-slate-500">Identity</dt>
-                  <dd>
-                    <span className="font-medium text-green-800">Identity verified</span> in{' '}
-                    {badgeMonth(application.identity)}
-                    {application.identity.name === 'differs' ? (
-                      <span className="block text-slate-600">
-                        The name on the document is not the same as on this application. That is
-                        common, for example after a marriage or with another spelling; ask if it
-                        matters to you.
-                      </span>
-                    ) : null}
-                  </dd>
-                </div>
-              ) : job.asksIdentity && !application.anonymised ? (
-                <div>
-                  <dt className="text-slate-500">Identity</dt>
-                  <dd>Not verified so far. This is optional for candidates.</dd>
-                </div>
-              ) : null}
-              <div>
-                <dt className="text-slate-500">Applied</dt>
-                <dd>{new Date(application.createdAt).toLocaleString()}</dd>
-              </div>
-              {application.cv ? (
-                <div>
-                  <dt className="text-slate-500">CV</dt>
-                  <dd>
-                    <a href={application.cv.url} className="text-brand-700 underline">
-                      {application.cv.name}
-                    </a>
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
-          </Card>
           {application.anonymised ? null : (
             <ApplicantPreferences
               preferences={application.preferences}
