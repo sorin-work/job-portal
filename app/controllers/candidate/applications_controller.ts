@@ -31,6 +31,7 @@ import { announceApplication, insertApplication } from '#services/application_se
 import { attachTo, attachable } from '#services/general_interview_service'
 import { attachableChoices, attachmentsForCandidate } from '#presenters/general_interview_presenter'
 import { exerciseLinkForCandidate } from '#presenters/exercise_presenter'
+import { engagementNote } from '#presenters/work_presenter'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -109,6 +110,7 @@ export default class ApplicationsController {
       generalInterviews: await attachmentsForCandidate(application),
       exercise: await exerciseLinkForCandidate(application),
       videoRequest: await videoLinkForCandidate(application),
+      work: await engagementNote(application),
     })
   }
 

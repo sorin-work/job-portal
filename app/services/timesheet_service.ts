@@ -52,13 +52,13 @@ export function sheetsOf(engagementId: number, monday: string, trx?: Transaction
 }
 
 /**
- * For the company: 404 for another one's, and for hours that the contractor
- * has not submitted.
+ * For the company: 404 for another one's. A sheet the contractor has taken
+ * back is found too, so that a click on an old page gets an explanation; what
+ * is in it must not be shown.
  */
 export function findSheetForCompany(companyId: number, id: unknown) {
   return Timesheet.query()
     .where('id', Number(id) || 0)
-    .whereNot('status', 'draft')
     .whereHas('engagement', (q) => q.where('company_id', companyId))
     .preload('days')
     .preload('approvedBy')
