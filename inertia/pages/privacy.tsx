@@ -365,6 +365,19 @@ export default function Privacy() {
             list it notes why, which only its team reads; ask them if you want to know.
           </li>
           <li>
+            In a project where you have a place, the company can have the work checked. It then
+            sends pieces of your work to this site: a title, a text or a link, and that they are
+            yours. A share is drawn by chance and read by somebody else in the project or in the
+            company, who is not told whose work it is but may recognise it. They answer a list of
+            criteria and write remarks. You read all of that without their name, and can answer each
+            review once. The company&apos;s team sees the reviews, your answers and the numbers made
+            of them next to your name; you see the same numbers. Nothing on this site changes your
+            hours, your rate or a payment because of them. The text and the link are deleted after
+            90 days, the title and the reviews stay with the project. If you delete your account,
+            all of it is deleted, and what you wrote about the work of others stays without your
+            name.
+          </li>
+          <li>
             If this copy of the app offers identity checks, they are optional. An outside provider,
             named on your profile before you start, takes the photos of your document and your face
             and keeps them. We store that you were checked, when, how it ended and whether the name
@@ -404,19 +417,19 @@ export default function Privacy() {
           </li>
           <li>
             Deleting your account removes your profile, skill tests, work preferences, CV files,
-            saved jobs, alerts, general interviews, places in projects and contact requests, with
-            what you shared through them, and removes your details, the copy of your profile, CV,
-            cover letter, answers, interviews with their recordings and scores, coding exercises
-            with every run, answers on video, talks, and preferences from every application. On this
-            site the company keeps only that an anonymous application existed, how far it went and
-            when, and if it hired you through a referral link, also who sent it and whether a reward
-            was due. An offer that you accepted, the hours a company approved and the invoices for
-            them stay there as well, as described above. If it fetched your application into a
-            system of its own, we let that system know that you are gone, but we cannot delete the
-            copy there; only the company can. The same goes for messages with your name in a chat of
-            the company, which is not told. If you had your identity checked, we also ask the
-            provider to delete what it collected, and keep the number of that check until the
-            provider confirms.
+            saved jobs, alerts, general interviews, places in projects with your work and its
+            reviews, and contact requests, with what you shared through them, and removes your
+            details, the copy of your profile, CV, cover letter, answers, interviews with their
+            recordings and scores, coding exercises with every run, answers on video, talks, and
+            preferences from every application. On this site the company keeps only that an
+            anonymous application existed, how far it went and when, and if it hired you through a
+            referral link, also who sent it and whether a reward was due. An offer that you
+            accepted, the hours a company approved and the invoices for them stay there as well, as
+            described above. If it fetched your application into a system of its own, we let that
+            system know that you are gone, but we cannot delete the copy there; only the company
+            can. The same goes for messages with your name in a chat of the company, which is not
+            told. If you had your identity checked, we also ask the provider to delete what it
+            collected, and keep the number of that check until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">If you refer somebody</h2>
@@ -473,6 +486,11 @@ export default function Privacy() {
             application at that moment; for our own adverts that includes the admins of this site. A
             program of the company that has a token gets links that work for five minutes for
             whoever has them.
+          </li>
+          <li>
+            If you review work in a project, your team sees your name next to the review. Whoever
+            did the work reads it without your name. It stays when you leave the company, and stays
+            without your name if you delete your account.
           </li>
           <li>
             If your owners make tokens for our API, we store the name of each, who made it, when it
