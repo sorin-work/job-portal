@@ -133,6 +133,9 @@ OpenAI-compatible one; Anthropic's API has nothing for sound and is not
 offered. Servers, addresses and the code are in
 [spoken-interviews.md](spoken-interviews.md#models).
 
+"Matching by meaning" needs a model for embeddings and works the same way, see
+[semantic-matching.md](semantic-matching.md).
+
 ## Using it from the code
 
 ```ts
@@ -152,7 +155,7 @@ const { data, model, connectionName } = await completeJson({
 
 - **Purposes** are listed in `app/domain/llm.ts`: `default`, `interview`,
   `scoring`, `cv_import`, `drafting`, and the two for sound, `transcription`
-  and `speech`.
+  and `speech`, and `embedding`.
 - **For whom**: calls on behalf of a company pass `{ companyId }` as the second
   argument. That finds the company's own model and counts towards its budget,
   see [llm-usage.md](llm-usage.md#using-it-from-the-code).

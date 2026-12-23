@@ -80,6 +80,9 @@ without `requirements` leaves the marks of the tags it keeps alone.
 - **`/for-you`**: up to 20 open adverts that share a skill with the
   profile, without those applied to.
 
+The last two can also contain people and adverts without a skill in common that are
+close in [meaning](semantic-matching.md). They say so, and no score changes.
+
 An application is always scored from the copy of the profile it was sent
 with, counted to the day of applying. The CSV download has no score, since
 the number would travel without the reasons.
