@@ -105,7 +105,7 @@ async function staffed() {
 
 const names = (labels: Array<{ name: string }>) => labels.map(({ name }) => name)
 /** What stands at the field with the name. */
-const problem = (response: ApiResponse) => String(response.flashMessage('errors')?.name)
+const problem = (response: ApiResponse) => String(response.flashMessage('errorsBag')?.name)
 
 const labelled = () => db.from('labelled_people')
 
@@ -335,6 +335,12 @@ test.group('The filter in the list of applicants', (group) => {
     await applicant(job, 'Maria Lopez')
     const { id } = await label(company, owner, 'Java', await applicant(job, 'Tom Berg'))
     await send(client, 'delete', `/employer/labels/${id}`, owner)
+    // Numbers no id can be are not found either, instead of an error of the database.
+    const person = await applicant(job, 'Ana Diaz')
+    const off = `/employer/applications/${person.id}/labels/99999999999`
+    const taken = await send(client, 'delete', off, owner)
+    taken.assertStatus(302)
+    await person.delete()
     for (const value of [id, 'java', -1, '1e30', '']) {
       const page = await props(client, `/employer/jobs/${job.id}/applicants?label=${value}`, owner)
       assert.equal(page.labels.gone, value !== '')

@@ -37,7 +37,16 @@ test.group('Names of labels', () => {
     }
     const many = (people: unknown) => labelManyValidator.validate({ name: 'Java', people })
     await assert.doesNotReject(() => many([1, 2]))
-    for (const people of [undefined, [], ['x'], [-1], [1.5], Array(51).fill(1), { id: 1 }]) {
+    for (const people of [
+      undefined,
+      [],
+      ['x'],
+      [-1],
+      [1.5],
+      [3_000_000_000],
+      Array(51).fill(1),
+      { id: 1 },
+    ]) {
       await assert.rejects(() => many(people))
     }
   })
