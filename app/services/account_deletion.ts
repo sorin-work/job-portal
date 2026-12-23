@@ -13,6 +13,7 @@ import { deleteFiles, recordingFilesOf } from '#services/recording_service'
 import { forgetReferralsOf } from '#services/referral_service'
 import { removeVideoRequests } from '#services/video_answer_service'
 import { closeProjectsOf, forgetPlacesOf } from '#services/project_places'
+import { recordApplicationEvent } from '#services/webhook_service'
 
 export class DeletionRefused extends Error {}
 
@@ -30,7 +31,9 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * tags that only their skills used, the entry in the talent pool, every contact
  * request with the details a company got through one, their places in projects,
  * and the identity checks, which the provider is asked to delete as well. Emails
- * and other work still waiting for the account go too.
+ * and other work still waiting for the account go too. Webhooks of
+ * the companies are told, so that copies fetched through the API can be deleted
+ * there.
  * What becomes of referrals, on both sides, is at `forgetReferralsOf`.
  * Notes and ratings the company wrote are kept; they are the company's records
  * (see the roadmap).
@@ -40,7 +43,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * published adverts are closed so they stop taking applications, and the key
  * of the company's own AI model is deleted; open projects are closed, and
  * whoever waits for a place in them is told. None of this is so for the house
- * company: its admins are always there.
+ * company: its admins are always there. API tokens that
+ * they made stop.
  */
 export async function deleteAccount(user: User) {
   if (user.isAdmin) {
@@ -89,6 +93,8 @@ export async function deleteAccount(user: User) {
           anonymised_at: DateTime.now().toJSDate(),
           updated_at: DateTime.now().toJSDate(),
         })
+        // Their systems may hold copies, which have to go as well.
+        await recordApplicationEvent('application.erased', ids, trx)
       }
 
       // After the applications, which are locked before projects everywhere.

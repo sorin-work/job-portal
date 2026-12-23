@@ -43,6 +43,7 @@ import { seedGeneralInterviews } from '#database/demo/general_interviews'
 import { seedSkillTests } from '#database/demo/skill_test_data'
 import { seedDemoReferrals } from '#database/demo/demo_referrals'
 import { seedDemoProject } from '#database/demo/demo_projects'
+import { seedPublicApi } from '#database/demo/public_api'
 import { seedDemoVideoAnswers } from '#database/demo/demo_video_answers'
 import { seedDemoHiring } from '#database/demo/demo_hiring'
 
@@ -305,6 +306,7 @@ export default class DemoSeeder extends BaseSeeder {
       await seedDemoReferrals(trx)
       await seedDemoHiring(demo, trx)
       await seedDemoProject(backend, demo, trx)
+      await seedPublicApi(trx)
     })
   }
 }

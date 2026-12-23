@@ -33,6 +33,8 @@ import JobAlertDigest from '#mails/job_alert_digest'
 import VideoRequest from '#models/video_request'
 import VideoAnswersSentNotification from '#mails/video_answers_sent_notification'
 import VideoInvitationNotification from '#mails/video_invitation_notification'
+import Webhook from '#models/webhook'
+import WebhookOffNotification from '#mails/webhook_off_notification'
 import LlmBudgetNotification from '#mails/llm_budget_notification'
 import { budgetOf, setBudget } from '#services/llm/budget'
 import ModerationNotification from '#mails/moderation_notification'
@@ -434,6 +436,14 @@ test.group('Background jobs: emails', (group) => {
     })
     await setBudget(company.id, 0)
     const budget = await budgetOf(company.id)
+    const webhook = await Webhook.create({
+      companyId: company.id,
+      url: 'https://hr.example.com/hook',
+      events: [],
+      secret: 'sealed',
+      offAt: DateTime.now(),
+      offReason: 'failing',
+    })
 
     const project = await Project.create({
       companyId: company.id,
@@ -513,6 +523,7 @@ test.group('Background jobs: emails', (group) => {
       new ProjectOfferNotification(offer),
       new ProjectTeamNotification(everyone, project, 'place_open'),
       new VerifyEmailNotification(candidate),
+      new WebhookOffNotification([owner.email], webhook),
     ]
     const files = await readdir(app.makePath('app/mails'))
     assert.lengthOf(originals, files.length)

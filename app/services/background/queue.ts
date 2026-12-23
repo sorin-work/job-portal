@@ -109,6 +109,11 @@ export async function underway(key: string): Promise<'waiting' | 'running' | nul
   return row?.status ?? null
 }
 
+/** Has a job that waits for its next try run now. */
+export async function bringForward(key: string, trx: TransactionClientContract) {
+  await trx.from('background_jobs').where({ key, status: 'waiting' }).update({ run_at: new Date() })
+}
+
 /**
  * Forgets the jobs of a kind that were added with low priority and have not
  * started; with `payload`, only those that have these values in theirs.

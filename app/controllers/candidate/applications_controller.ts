@@ -26,6 +26,7 @@ import { STAGE_LABELS, isActive } from '#domain/pipeline'
 import { identityOf } from '#services/identity/verification_service'
 import { interviewLinkForCandidate, waitingInterviews } from '#presenters/interview_presenter'
 import { videoLinkForCandidate, waitingVideoRequests } from '#presenters/video_answer_presenter'
+import { recordApplicationEvent } from '#services/webhook_service'
 import { inviteOnApplying } from '#services/interview_service'
 import { announceApplication, insertApplication } from '#services/application_service'
 import { attachTo, attachable } from '#services/general_interview_service'
@@ -150,6 +151,7 @@ export default class ApplicationsController {
         { client: trx }
       )
       await placesAfterWithdrawal(application.id, trx)
+      await recordApplicationEvent('application.withdrawn', application.id, trx)
       if (team.length) {
         await mail.sendLater(
           new ApplicationWithdrawnNotification(team, application.job, application.id),

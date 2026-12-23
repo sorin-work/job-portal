@@ -79,6 +79,9 @@ export default class SchedulerWork extends BaseCommand {
       const { queueFinishedInterviews } = await import('#services/scorecard_service')
       const scoring = await queueFinishedInterviews()
       if (scoring) this.logger.info(`${scoring} interviews queued for scoring`)
+      const { tidyWebhooks } = await import('#services/webhook_service')
+      const erasures = await tidyWebhooks()
+      if (erasures) this.logger.info(`${erasures} missed deletions sent to webhooks again`)
       const { isStuck } = await import('#services/background/queue')
       if (await isStuck()) {
         this.logger.error('no worker sends emails: start `node ace background:work`')

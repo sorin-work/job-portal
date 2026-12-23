@@ -82,6 +82,17 @@ export default function Privacy() {
             profile later.
           </li>
           <li>
+            The company may fetch that application, with the CV, from this site into a hiring system
+            of its own, which may be run by another company. It can fetch what is in the sentence
+            before, but not a minimum pay, even a shared one, and not which skill tests you passed.
+            What happens here afterwards cannot be fetched: interviews, scores, recordings, videos,
+            code, notes, ratings and whether you had your identity checked. The other system is only
+            told, with a number and not your name, that you applied, withdrew, were moved to another
+            stage or finished a written interview. How long that system keeps its copy is up to the
+            company, so ask the company about it. Of applications you sent before the form said
+            this, the company can fetch only the advert, the stage and the dates.
+          </li>
+          <li>
             Some adverts may be from whoever runs this site. They carry the mark "{HOUSE_MARK}" next
             to the company. The admins of this site read those applications, with the CV, answers
             and everything else that a company sees, and so do colleagues they invited to work on
@@ -248,11 +259,13 @@ export default function Privacy() {
             saved jobs, alerts, general interviews, places in projects and contact requests, with
             what you shared through them, and removes your details, the copy of your profile, CV,
             cover letter, answers, interviews with their recordings and scores, coding exercises
-            with every run, answers on video, and preferences from every application. The company
-            keeps only that an anonymous application existed, how far it went and when, and if it
-            hired you through a referral link, also who sent it and whether a reward was due. If you
-            had your identity checked, we also ask the provider to delete what it collected, and
-            keep the number of that check until the provider confirms.
+            with every run, answers on video, and preferences from every application. On this site
+            the company keeps only that an anonymous application existed, how far it went and when,
+            and if it hired you through a referral link, also who sent it and whether a reward was
+            due. If it fetched your application into a system of its own, we let that system know
+            that you are gone, but we cannot delete the copy there; only the company can. If you had
+            your identity checked, we also ask the provider to delete what it collected, and keep
+            the number of that check until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">If you refer somebody</h2>
@@ -281,7 +294,16 @@ export default function Privacy() {
           </li>
           <li>
             CV links work for ten minutes and only for members of the company; for our own adverts
-            that includes the admins of this site.
+            that includes the admins of this site. A program of the company that has a token gets
+            links that work for five minutes for whoever has them.
+          </li>
+          <li>
+            If your owners make tokens for our API, we store the name of each, who made it, when it
+            was last used and a fingerprint of it, but not the token. If they add a webhook, we
+            store its address, its secret encrypted, and for thirty days what we sent there and
+            whether it arrived; a message has numbers in it and no names. A message that somebody
+            deleted their account is kept until it has arrived or the webhook is deleted. Making and
+            revoking tokens and changing webhooks is recorded in the activity log.
           </li>
           <li>
             If this site has an AI model set up and you ask it to draft or check an advert, your
@@ -303,12 +325,12 @@ export default function Privacy() {
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Emails and other work in the background</h2>
         <p>
-          Emails, reading a CV and scoring an interview wait in a list until the app gets to them,
-          usually a second. The list says what to do and for which record, by number, and not your
-          name, address or texts. Links that open an account, and the code with which GitHub lets us
-          read once, are kept in it encrypted. What an entry says is deleted when it is done, and
-          after two weeks if it keeps failing; that it was done is kept for a day. Entries for your
-          account are deleted with it.
+          Emails, reading a CV, scoring an interview and messages to webhooks wait in a list until
+          the app gets to them, usually a second. The list says what to do and for which record, by
+          number, and not your name, address or texts. Links that open an account, and the code with
+          which GitHub lets us read once, are kept in it encrypted. What an entry says is deleted
+          when it is done, and after two weeks if it keeps failing; that it was done is kept for a
+          day. Entries for your account are deleted with it.
         </p>
         <h2 className="pt-2 text-lg font-semibold">Cookies</h2>
         <p>

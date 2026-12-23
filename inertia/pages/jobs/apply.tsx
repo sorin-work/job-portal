@@ -1,6 +1,7 @@
 import { Link, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import FetchNote from '~/components/fetch_note'
 import ScreeningQuestions from '~/components/screening_questions'
 import { ClientLine, HouseReaders } from '~/components/house'
 import { Button, Card, Field, TextArea } from '~/components/ui'
@@ -191,6 +192,7 @@ export default function Apply(props: Props) {
             ? ' They also see if your identity is verified, but not if a check failed.'
             : null}
         </p>
+        <FetchNote company={job.company} />
         <HouseReaders company={job.company} isHouse={job.isHouse} />
         <Button disabled={form.processing}>Send application</Button>
       </form>

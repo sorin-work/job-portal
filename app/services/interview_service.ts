@@ -36,6 +36,7 @@ import { currentGuide, isOnHold, subjectOf } from '#services/interview_subject'
 import { mailAddressesOf } from '#services/company_people'
 import { nextTurn, type NextTurn } from '#services/interviewer'
 import { recordSignals, type AnswerFacts } from '#services/interview_signals'
+import { recordInterviewEnd } from '#services/webhook_service'
 import { LlmUnavailable, llmAvailable, llmBlock, type LlmContext } from '#services/llm/index'
 
 /** Something that cannot be done now; the message is for the person who tried. */
@@ -215,6 +216,7 @@ export async function change<Result>(
     if (wasActive && interview.status === 'finished') {
       ended = interview
       await settleAttempt(interview, trx)
+      await recordInterviewEnd(interview, trx)
     }
     return value
   })

@@ -46,6 +46,7 @@ export type MailName =
   | 'verify_email'
   | 'video_answers_sent'
   | 'video_invitation'
+  | 'webhook_off'
 
 const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   advert_ending: () => import('#mails/advert_ending_notification'),
@@ -71,6 +72,7 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   verify_email: () => import('#mails/verify_email_notification'),
   video_answers_sent: () => import('#mails/video_answers_sent_notification'),
   video_invitation: () => import('#mails/video_invitation_notification'),
+  webhook_off: () => import('#mails/webhook_off_notification'),
 }
 
 /**
