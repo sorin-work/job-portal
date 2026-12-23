@@ -163,9 +163,9 @@ Unlike notes, forms do not outlive the candidate's account.
 
 ## What the candidate sees
 
-Nothing here. The privacy page says that people may write such forms, who reads them and that the
-company can be asked for them. In the EU a candidate has a right to that, and the file is a good
-start for an answer. The page of the form reminds its writer of it.
+Nothing on a page. The privacy page says that people may write such forms and who reads them. Forms
+that were sent are in the file when a candidate [downloads their data](data-export.md), with the
+corrections and without the names of the writers. The page of the form tells its writer.
 
 ## Routes
 
