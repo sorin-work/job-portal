@@ -1,7 +1,7 @@
 import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 import { CURRENCIES } from '#domain/job_options'
-import { basisPointsFrom } from '#domain/money'
+import { basisPointsFrom, hasHundredths } from '#domain/money'
 import type { PaymentProvider } from '#services/payments/provider'
 import MockPayments from '#services/payments/mock'
 import StripePayments, { isLiveKey } from '#services/payments/stripe'
@@ -82,6 +82,8 @@ function currenciesFrom(list: string) {
       `PAYMENTS_CURRENCIES is "${list}"; it takes one or more of ${CURRENCIES.join(', ')}, with commas.`
     )
   }
+  const odd = codes.find((code) => !hasHundredths(code))
+  if (odd) throw new Error(`PAYMENTS_CURRENCIES has ${odd}, which is not counted in hundredths.`)
   return codes
 }
 

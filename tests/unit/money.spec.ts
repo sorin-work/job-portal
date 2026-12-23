@@ -1,7 +1,18 @@
 import { test } from '@japa/runner'
-import { basisPointsFrom, divideRounded, percentText, shareOf } from '#domain/money'
+import { CURRENCIES } from '#domain/job_options'
+import { basisPointsFrom, divideRounded, hasHundredths, percentText, shareOf } from '#domain/money'
 
 test.group('Money', () => {
+  test('every currency of the site has hundredths', ({ assert }) => {
+    // Adding yen to the list needs more than a line there; see hasHundredths.
+    assert.deepEqual(
+      CURRENCIES.filter((currency) => !hasHundredths(currency)),
+      []
+    )
+    assert.isFalse(hasHundredths('JPY'))
+    assert.isFalse(hasHundredths('KWD'))
+  })
+
   test('{0} divided by {1} is {2}')
     .with([
       [0n, 60n, 0],

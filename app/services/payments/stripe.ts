@@ -20,12 +20,6 @@ import {
  */
 const API_VERSION = '2026-12-16.endive'
 
-/**
- * Two currencies without decimals that Stripe still wants in hundredths, see
- * https://docs.stripe.com/currencies#special-cases
- */
-const IN_HUNDREDTHS = new Set(['ISK', 'UGX'])
-
 /** The parts of Stripe's objects this file looks at. */
 type Listed<T> = { data: T[]; has_more: boolean }
 type PaymentIntent = {
@@ -122,7 +116,7 @@ export default class StripePayments implements PaymentProvider {
       'client_reference_id': reference,
       'line_items[0][quantity]': '1',
       'line_items[0][price_data][currency]': currency.toLowerCase(),
-      'line_items[0][price_data][unit_amount]': String(toStripe(options.amount, currency)),
+      'line_items[0][price_data][unit_amount]': String(options.amount),
       'line_items[0][price_data][product_data][name]': `Invoice ${invoiceNumber}`,
       // Otherwise the company may be shown another currency than the invoice's.
       'adaptive_pricing[enabled]': 'false',
@@ -147,16 +141,16 @@ export default class StripePayments implements PaymentProvider {
     const currency = (paid ? intent.currency : session.currency).toUpperCase()
     return {
       status: statusOf(session),
-      amount: fromStripe(paid ? intent.amount_received : session.amount_total, currency),
+      amount: paid ? intent.amount_received : session.amount_total,
       currency,
       url: session.status === 'open' ? session.url : null,
       paymentId: intent?.id ?? null,
       sourceId: paid ? intent.latest_charge : null,
-      reversals: paid ? await this.#reversals(intent.id, currency) : [],
+      reversals: paid ? await this.#reversals(intent.id) : [],
     }
   }
 
-  async #reversals(intent: string, currency: string): Promise<Reversal[]> {
+  async #reversals(intent: string): Promise<Reversal[]> {
     const query = { payment_intent: intent, limit: '100' }
     const [refunds, disputes] = await Promise.all([
       this.#get<Listed<Refund>>('/v1/refunds', query),
@@ -174,14 +168,14 @@ export default class StripePayments implements PaymentProvider {
         state: ['failed', 'canceled'].includes(refund.status ?? '')
           ? ('none' as const)
           : ('gone' as const),
-        amount: fromStripe(refund.amount, currency),
+        amount: refund.amount,
         undecided: ['pending', 'requires_action'].includes(refund.status ?? ''),
       })),
       ...disputes.data.map((dispute) => ({
         id: dispute.id,
         kind: 'dispute' as const,
         state: disputeState(dispute),
-        amount: fromStripe(dispute.amount, currency),
+        amount: dispute.amount,
         undecided: !DISPUTE_OVER.includes(dispute.status),
       })),
     ]
@@ -272,7 +266,7 @@ export default class StripePayments implements PaymentProvider {
 
   async createTransfer(options: TransferOptions) {
     const transfer = await this.#post<Transfer>('/v1/transfers', options.reference, {
-      'amount': String(toStripe(options.amount, options.currency)),
+      'amount': String(options.amount),
       'currency': options.currency.toLowerCase(),
       'destination': options.accountId,
       // Waits for this payment to settle instead of failing on an empty balance.
@@ -472,22 +466,12 @@ function transferState(transfer: Transfer): TransferState {
   const currency = transfer.currency.toUpperCase()
   return {
     transferId: transfer.id,
-    amount: fromStripe(transfer.amount, currency),
+    amount: transfer.amount,
     currency,
-    reversed: fromStripe(transfer.amount_reversed, currency),
+    reversed: transfer.amount_reversed,
   }
 }
 
 function idOf(object: string | { id: string } | null | undefined): string | null {
   return typeof object === 'string' ? object : (object?.id ?? null)
-}
-
-function toStripe(amount: number, currency: string) {
-  return IN_HUNDREDTHS.has(currency.toUpperCase()) ? amount * 100 : amount
-}
-
-function fromStripe(amount: number, currency: string) {
-  if (!IN_HUNDREDTHS.has(currency)) return amount
-  if (amount % 100) throw new PaymentProviderError('stripe: a fraction of a whole currency', false)
-  return amount / 100
 }

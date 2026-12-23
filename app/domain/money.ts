@@ -1,8 +1,16 @@
 /**
- * Money is a whole number in the smallest unit of its currency: 1050 is
- * €10.50 and ¥1050. Nothing here or anywhere else in the app keeps an amount
- * as a fraction.
+ * Money is a whole number of hundredths of its currency: 1050 is €10.50.
+ * Nothing in the app keeps an amount as a fraction.
+ *
+ * Offers, rates and invoices all count in hundredths, and so does Stripe for
+ * every currency the site offers. A yen has no hundredths and a Kuwaiti dinar
+ * has thousandths; before one of those can be added, everything that reads or
+ * shows an amount has to learn about it, so until then they are refused.
  */
+export function hasHundredths(currency: string) {
+  const format = new Intl.NumberFormat('en', { style: 'currency', currency })
+  return format.resolvedOptions().maximumFractionDigits === 2
+}
 
 /**
  * The one rounding rule: to the nearest whole unit, and a half goes up. Whole
