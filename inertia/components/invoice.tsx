@@ -2,7 +2,7 @@ import { Link, useForm } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 import { Alert, Button, Card, Field, TextArea, cx } from '~/components/ui'
 import Pagination from '~/components/pagination'
-import { formatMinutes, formatMoney, formatRate } from '@domain/hourly_pay'
+import { formatMinutes, formatMoney } from '@domain/hourly_pay'
 import { BILLING_DETAILS_MAX, INVOICE_LABELS, TAX_NOTE, type InvoiceStatus } from '@domain/invoices'
 
 export type DraftRow = {
@@ -294,8 +294,8 @@ export function InvoicePaper({ invoice, side }: { invoice: InvoiceDetail; side: 
           <thead className="border-b border-slate-300 text-xs text-slate-500 uppercase">
             <tr>
               <th className="py-2 pr-4">For</th>
-              <th className="py-2 pr-4 text-right">Hours</th>
-              <th className="py-2 pr-4 text-right">Rate</th>
+              <th className="py-2 pr-3 text-right">Hours</th>
+              <th className="py-2 pr-3 text-right">Per hour</th>
               <th className="py-2 text-right">Amount</th>
             </tr>
           </thead>
@@ -303,11 +303,11 @@ export function InvoicePaper({ invoice, side }: { invoice: InvoiceDetail; side: 
             {invoice.lines.map((line) => (
               <tr key={line.id}>
                 <td className="py-2 pr-4">{line.description}</td>
-                <td className="py-2 pr-4 text-right">
+                <td className="py-2 pr-3 text-right">
                   {line.minutes === null ? '' : formatMinutes(line.minutes)}
                 </td>
-                <td className="py-2 pr-4 text-right whitespace-nowrap">
-                  {line.rate === null ? '' : formatRate(line.rate, invoice.currency)}
+                <td className="py-2 pr-3 text-right whitespace-nowrap">
+                  {line.rate === null ? '' : money(line.rate)}
                 </td>
                 <td className="py-2 text-right whitespace-nowrap">{money(line.amount)}</td>
               </tr>
