@@ -1,0 +1,14 @@
+@if(event === 'finished')
+An applicant finished the case for {{{ job }}}. You can read the answer now.
+@elseif(event === 'unfinished')
+A case for {{{ job }}} was left open and is closed now. You can read what is there and let the applicant continue.
+@else
+An applicant for {{{ job }}} would rather show their work in another way than with the case. That says nothing about how well they fit.
+@if(event === 'declined_reminder')
+They have been waiting for an answer for some days.
+@end
+
+On their page you can offer times for a talk, say that you are in touch already, or ask for the case after all.
+@end
+
+{{{ event.startsWith('declined') ? 'Answer them' : 'Open the answer' }}}: {{{ url }}}

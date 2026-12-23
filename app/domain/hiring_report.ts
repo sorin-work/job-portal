@@ -427,6 +427,7 @@ export const STEP_KINDS = {
   interview: 'Written interviews',
   exercise: 'Coding exercises',
   video: 'Video questions',
+  case: 'Cases',
 } as const
 export type StepKind = keyof typeof STEP_KINDS
 

@@ -23,6 +23,7 @@ import { seedDemoProfiles } from '#database/demo/profile_data'
 import { seedDemoMatching } from '#database/demo/match_data'
 import { seedDemoInterviews } from '#database/demo/demo_interviews'
 import { seedDemoExercises } from '#database/demo/demo_exercises'
+import { seedDemoCases } from '#database/demo/demo_cases'
 import { demoCvLines } from '#database/demo/cv_data'
 import { seedTalentPool } from '#database/demo/talent_data'
 import { seedInvitation } from '#database/demo/invitation_data'
@@ -273,6 +274,14 @@ export default class DemoSeeder extends BaseSeeder {
       await seedDemoMatching(trx)
       await seedDemoInterviews(jobsByTitle.get('Senior Backend Engineer (TypeScript)')!, demo, trx)
       await seedDemoExercises(jobsByTitle.get('Senior Backend Engineer (TypeScript)')!, demo, trx)
+      await seedDemoCases(
+        {
+          design: jobsByTitle.get('Product Designer')!,
+          frontend: jobsByTitle.get('Frontend Developer (React)')!,
+        },
+        demo,
+        trx
+      )
       await seedTalentPool(trx)
       await seedInvitation(trx)
       await seedDemoScorecard(

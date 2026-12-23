@@ -1,0 +1,27 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  @if(started)
+    <p>
+      {{ company }}
+      lets you continue the case for
+      <strong>{{ job }}</strong>. What you had is still there, and you have
+      {{ minutes }}
+      minutes again.
+    </p>
+  @else
+    <p>{{ company }} sent you a case to work through for <strong>{{ job }}</strong>.</p>
+    <p>
+      You read a task, with documents if there are any, and answer it in writing or with a PDF, for up to
+      {{ minutes }}
+      minutes, at any hour that suits you. People at
+      {{ company }}
+      read your answer and decide. The page says before you start whether an AI model reads it too.
+    </p>
+  @end
+
+  <p>
+    You can do it until
+    {{ until }}. You can choose more time there before you start, without giving a reason. If you would rather show your work in another way, say so on the same page. That does not count against you.
+  </p>
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Open the case</a></p>
+@end

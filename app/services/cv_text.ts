@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
+import type { Readable } from 'node:stream'
 import app from '@adonisjs/core/services/app'
 import logger from '@adonisjs/core/services/logger'
 import { hasReadableText, readPages, withoutPrivateDetails, type PdfPage } from '#domain/cv_text'
@@ -39,10 +40,20 @@ type ReaderAnswer = { error: 'encrypted' | 'broken' } | { pages: PdfPage[]; cut:
  * read.
  */
 export async function readCvText(key: string): Promise<{ text: string; cut: boolean }> {
+  const { text, cut } = await readPdfText(() => readCv(key))
+  return { text: withoutPrivateDetails(text), cut }
+}
+
+/**
+ * The same for any other PDF that somebody uploaded, with all that it says. No
+ * other code opens a PDF. The messages of CvUnreadable are about a CV; the
+ * reason is what others go by.
+ */
+export async function readPdfText(open: () => Readable): Promise<{ text: string; cut: boolean }> {
   const release = await turn()
   let answer: ReaderAnswer
   try {
-    answer = await runReader(key)
+    answer = await runReader(open)
   } finally {
     release()
   }
@@ -50,7 +61,7 @@ export async function readCvText(key: string): Promise<{ text: string; cut: bool
   // Some single characters turn into many when they are normalised.
   const text = readPages(answer.pages).slice(0, PDF_LIMITS.characters)
   if (!hasReadableText(text)) throw new CvUnreadable('no_text')
-  return { text: withoutPrivateDetails(text), cut: answer.cut }
+  return { text, cut: answer.cut }
 }
 
 /** So that many uploads at once cannot take the whole machine. */
@@ -70,7 +81,7 @@ async function turn() {
  * Runs pdf_reader.mjs on one file. Its environment is empty: the keys of this
  * app are none of its business.
  */
-function runReader(key: string): Promise<ReaderAnswer> {
+function runReader(open: () => Readable): Promise<ReaderAnswer> {
   const { pages, pieces, characters, seconds, megabytes } = PDF_LIMITS
   return new Promise((resolve, reject) => {
     const child = spawn(
@@ -96,11 +107,11 @@ function runReader(key: string): Promise<ReaderAnswer> {
     const chunks: Buffer[] = []
     child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk))
 
-    const file = readCv(key)
+    const file = open()
     // The reader may be gone before it has read everything.
     child.stdin.on('error', () => file.destroy())
     file.on('error', (error) => {
-      logger.warn({ err: error }, 'could not open a cv to read it')
+      logger.warn({ err: error }, 'could not open a pdf to read it')
       child.kill('SIGKILL')
     })
     file.pipe(child.stdin)
@@ -117,7 +128,7 @@ function runReader(key: string): Promise<ReaderAnswer> {
     child.on('close', (code, signal) => {
       finish()
       if (stopped) {
-        logger.warn({ seconds, megabytes }, 'reading a cv was stopped at its limits')
+        logger.warn({ seconds, megabytes }, 'reading a pdf was stopped at its limits')
         return reject(new CvUnreadable('too_big'))
       }
       try {

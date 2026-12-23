@@ -22,6 +22,8 @@ const KINDS: Record<string, string> = {
   github_import: 'Reading from GitHub',
   scoring: 'Scoring interviews',
   scoring_own: "Scoring with a company's own model",
+  case_suggestions: 'Suggesting scores for cases',
+  case_suggestions_own: "Suggesting scores for cases with a company's own model",
   vectors: 'Vectors for matching by meaning',
   payment_event: 'News from the payment provider',
   payout: 'Payouts to contractors',

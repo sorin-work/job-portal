@@ -4,6 +4,7 @@ import { Button, Card } from '~/components/ui'
 import ProfileCopy, { type ProfileCopyData } from '~/components/profile_copy'
 import StatusBadge from '~/components/status_badge'
 import { AttachedInterviews, type AttachedInterview } from '~/components/general_attachments'
+import { CaseNote, type CaseLink } from '~/components/case_card'
 import { ExerciseNote, type ExerciseLink } from '~/components/exercise_card'
 import VideoRequestNote, { type VideoRequestSummary } from '~/components/video_request_note'
 import { OwnReferral, type OwnReferralData } from '~/components/referrals'
@@ -45,6 +46,7 @@ type Props = {
   judgement: JudgementLink
   generalInterviews: AttachedInterview[]
   exercise: ExerciseLink
+  writtenCase: CaseLink
   videoRequest: VideoRequestSummary | null
   referral: OwnReferralData | null
   source: ApplicationSource | null
@@ -158,6 +160,7 @@ export default function CandidateApplication(props: Props) {
             interviews={props.generalInterviews}
           />
           <ExerciseNote exercise={exercise} closed={!application.canWithdraw} />
+          <CaseNote link={props.writtenCase} closed={!application.canWithdraw} />
           <VideoRequestNote request={videoRequest} />
           <OwnReferral referral={props.referral} company={application.job.company} />
           <OwnSource source={props.source} company={application.job.company} />

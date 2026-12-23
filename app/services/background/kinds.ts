@@ -5,6 +5,8 @@ export type JobKind =
   | 'mail'
   | 'billing_close'
   | 'billing_event'
+  | 'case_suggestions'
+  | 'case_suggestions_own'
   | 'cv_import'
   | 'github_import'
   | 'payment_event'
@@ -26,6 +28,9 @@ const KINDS: Record<JobKind, () => Promise<JobDefinition>> = {
   scoring: () => import('#services/scorecard_service').then((file) => file.scoringJob),
   vectors: () => import('#services/meaning/builder').then((file) => file.vectorsJob),
   scoring_own: () => import('#services/scorecard_service').then((file) => file.ownScoringJob),
+  case_suggestions: () => import('#services/case_reading').then((file) => file.caseSuggestionJob),
+  case_suggestions_own: () =>
+    import('#services/case_reading').then((file) => file.ownCaseSuggestionJob),
   webhook: () => import('#services/webhook_service').then((file) => file.webhookJob),
   payment_event: () => import('#services/payments/events').then((file) => file.paymentEventJob),
   billing_event: () => import('#services/billing/events').then((file) => file.billingEventJob),

@@ -261,8 +261,9 @@ export default function Judgement(props: Props) {
             </li>
             <li>
               Other parts of an application. This is only about the interview for this advert. For a
-              general interview that you attached you can ask the company, but not here. Coding
-              exercises get no scores from an AI model.
+              general interview that you attached you can ask the company, but not here. The same
+              goes for a case: its page says whether an AI model reads your answer. Coding exercises
+              get no scores from an AI model.
             </li>
           </ul>
         </Card>

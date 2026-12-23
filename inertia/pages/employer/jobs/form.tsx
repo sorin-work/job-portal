@@ -13,6 +13,7 @@ import { VideoQuestionsHint } from '~/components/video_answers'
 import { CheckAdvert, DraftFromNotes } from '~/components/advert_drafting'
 import { ReferralSetup } from '~/components/referrals'
 import { HiringManagers, type Givable } from '~/components/team'
+import { CaseSetup } from '~/components/case_card'
 import { ExerciseSetup } from '~/components/exercise_card'
 import { useMay } from '~/lib/use_may'
 import { gapsInAdvert, listGaps } from '@domain/advert_gaps'
@@ -542,6 +543,7 @@ export default function JobFormPage(props: {
         ) : null}
 
         <ExerciseSetup jobId={job?.id} available={props.exercisesAvailable} />
+        <CaseSetup jobId={job?.id} />
         {job ? <VideoQuestionsHint jobId={job.id} /> : null}
         {job ? <ReferralSetup jobId={job.id} /> : null}
 

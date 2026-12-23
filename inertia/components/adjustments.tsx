@@ -58,8 +58,8 @@ export function TimeChoice(props: {
           onChange={(event) => onChange({ ...value, always: event.target.checked })}
         />
         <span>
-          Use this every time, for all interviews, tests and exercises. You can change it at every
-          start and on your{' '}
+          Use this every time, for all interviews, tests, exercises and cases. You can change it at
+          every start and on your{' '}
           <Link href="/profile#time" className="text-brand-700 underline">
             profile
           </Link>

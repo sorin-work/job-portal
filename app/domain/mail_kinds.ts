@@ -20,6 +20,10 @@ export const MAIL_KINDS: Record<MailName, NotificationKind | 'always_and_bell' |
   application_status: 'moves',
   application_withdrawn: 'applications',
   billing: 'always_and_bell',
+  case_invitation: 'invitations',
+  case_update: 'interviews',
+  // As person_answer.
+  case_way: 'moves',
   company_invitation: 'always',
   contact_accepted: 'contacts',
   contact_request: 'requests',

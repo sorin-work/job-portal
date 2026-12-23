@@ -82,8 +82,8 @@ added there does not appear here by itself.
   gets the place from here. They mostly stand in the CV too, so this is about
   what is needed and is no protection.
 - **Not shown:** minimum pay, answers to the questions of the advert (companies ask
-  about pay there), offers, scores, interviews, recordings, exercises, the
-  referral, requests to look again, reasons of a rejection, and the notes, ratings and
+  about pay there), offers, scores, interviews, recordings, exercises,
+  cases, the referral, requests to look again, reasons of a rejection, and the notes, ratings and
   forms of others, so that everybody makes up their own mind. The page of their form does
   not say either that the model has scores.
 

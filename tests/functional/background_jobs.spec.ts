@@ -28,6 +28,11 @@ import ApplicationStatusNotification from '#mails/application_status_notificatio
 import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notification'
 import BillingNotification from '#mails/billing_notification'
 import CompanyInvitationNotification from '#mails/company_invitation_notification'
+import CaseAttempt from '#models/case_attempt'
+import WrittenCase from '#models/written_case'
+import CaseInvitationNotification from '#mails/case_invitation_notification'
+import CaseUpdateNotification from '#mails/case_update_notification'
+import CaseWayNotification from '#mails/case_way_notification'
 import CodingAttempt from '#models/coding_attempt'
 import CodingExercise from '#models/coding_exercise'
 import ExerciseInvitationNotification from '#mails/exercise_invitation_notification'
@@ -466,6 +471,21 @@ test.group('Background jobs: emails', (group) => {
       expiresAt: DateTime.now().plus({ days: 7 }),
     })
 
+    await WrittenCase.create({
+      jobId: job.id,
+      enabled: true,
+      title: 'A secret case',
+      text: 'What would you do?',
+      minutes: 45,
+      points: [{ title: 'Looks for the cause', lookFor: null }],
+    })
+    const caseAttempt = await CaseAttempt.create({
+      applicationId: application.id,
+      status: 'invited',
+      wayAnswer: 'case',
+      expiresAt: DateTime.now().plus({ days: 7 }),
+    })
+
     const video = await VideoRequest.create({
       applicationId: application.id,
       invitedById: owner.id,
@@ -669,6 +689,22 @@ test.group('Background jobs: emails', (group) => {
       new ApplicationStatusNotification(application, company, 'rejected'),
       new ApplicationWithdrawnNotification(everyone, job, application.id),
       (await BillingNotification.about(company.id, 'ended'))!,
+      new CaseInvitationNotification(candidate.email, {
+        ...names,
+        userId: candidate.id,
+        minutes: 45,
+        until: caseAttempt.expiresAt,
+        started: false,
+        attemptId: caseAttempt.id,
+      }),
+      new CaseUpdateNotification(everyone, job.title, application.id, 'finished'),
+      new CaseWayNotification(candidate.email, {
+        ...names,
+        userId: candidate.id,
+        answer: 'case',
+        until: caseAttempt.expiresAt,
+        attemptId: caseAttempt.id,
+      }),
       new CompanyInvitationNotification(invitation, company, owner, token),
       new ContactAcceptedNotification(everyone, job.title, request.id, request.kind),
       new ContactRequestNotification(candidate.email, {

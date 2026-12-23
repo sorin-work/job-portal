@@ -40,7 +40,7 @@ export const NOTIFICATION_KINDS = {
   },
   invitations: {
     label: 'Invitations',
-    about: 'Interviews, coding exercises, video questions, and times to pick for a talk.',
+    about: 'Interviews, coding exercises, cases, video questions, and times to pick for a talk.',
     side: 'candidate',
     canWait: true,
   },

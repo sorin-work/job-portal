@@ -37,6 +37,7 @@ import { referralForCandidate, referralOnForm } from '#presenters/referral_prese
 import { forgetReferral } from '#services/referral_cookie'
 import { creditReferral } from '#services/referral_service'
 import { cameFromSite, forgetFromSite, storeSource } from '#services/embedded_jobs'
+import { caseLinkForCandidate } from '#presenters/case_presenter'
 import { exerciseLinkForCandidate } from '#presenters/exercise_presenter'
 import { placeOnApplication, placesOfCandidate } from '#presenters/project_presenter'
 import { placesAfterWithdrawal } from '#services/project_places'
@@ -126,6 +127,7 @@ export default class ApplicationsController {
       judgement: await judgementLinkForCandidate(application),
       generalInterviews: await attachmentsForCandidate(application),
       exercise: await exerciseLinkForCandidate(application),
+      writtenCase: await caseLinkForCandidate(application),
       videoRequest: await videoLinkForCandidate(application),
       referral: await referralForCandidate(application),
       source: application.source,
