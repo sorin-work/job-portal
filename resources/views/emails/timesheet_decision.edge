@@ -1,0 +1,33 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  @if(approved)
+    <p>
+      {{ company }}
+      has approved your
+      {{ what }}
+      for
+      <strong>{{ week }}</strong>:
+      {{ hours }}
+      hours,
+      {{ amount }}.
+    </p>
+  @elseif(asked)
+    <p>
+      {{ company }}
+      asks you to correct the approved week
+      <strong>{{ week }}</strong>. They write:
+    </p>
+    <p style="white-space:pre-line;border-left:3px solid #e2e8f0;padding-left:12px;">
+      {{ reason }}
+    </p>
+    <p>The approved hours count until a correction is approved.</p>
+  @else
+    <p>{{ company }} has sent back your {{ what }} for <strong>{{ week }}</strong>. They write:</p>
+    <p style="white-space:pre-line;border-left:3px solid #e2e8f0;padding-left:12px;">
+      {{ reason }}
+    </p>
+    <p>Change what is wrong and submit it again.</p>
+  @end
+
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Open the week</a></p>
+@end

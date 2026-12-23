@@ -41,6 +41,7 @@ import { placeOnApplication, placesOfCandidate } from '#presenters/project_prese
 import { placesAfterWithdrawal } from '#services/project_places'
 import { offerLinkForCandidate } from '#presenters/offer_presenter'
 import { endOffersWithApplication } from '#services/offer_service'
+import { engagementNote } from '#presenters/work_presenter'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -126,6 +127,7 @@ export default class ApplicationsController {
       place: await placeOnApplication(application.id),
       offer: await offerLinkForCandidate(application),
       talk: await talkLinkForCandidate(application),
+      work: await engagementNote(application),
     })
   }
 

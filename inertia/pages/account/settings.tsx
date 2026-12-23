@@ -81,8 +81,10 @@ function DeleteAccount(props: { role: string }) {
           companies as anonymous entries: your name, contact details, CV, cover letter and answers
           are removed from them. A company that fetched an application into a system of its own is
           told to delete that copy; we cannot do it there. An offer you accepted stays with that
-          company, with your name: print it first if you want to keep it. If you had your identity
-          checked, we ask the provider to delete your documents.
+          company, with your name: print it first if you want to keep it. If you work for a company
+          here, weeks that are not approved are deleted; approved hours stay with the company
+          without your notes. If you had your identity checked, we ask the provider to delete your
+          documents.
         </p>
       ) : (
         <p className="text-sm text-slate-700">

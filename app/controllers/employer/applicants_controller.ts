@@ -34,6 +34,7 @@ import { talkForApplicant } from '#presenters/talk_presenter'
 import { videoAnswersForEmployer } from '#presenters/video_answer_presenter'
 import { projectsOfApplicant } from '#presenters/project_presenter'
 import { offersForEmployer } from '#presenters/offer_presenter'
+import { engagementNote } from '#presenters/work_presenter'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -172,6 +173,7 @@ export default class ApplicantsController {
       exercise: await exerciseForEmployer(application),
       referral: await referralForEmployer(application),
       offers: await offersForEmployer(application),
+      work: await engagementNote(application),
     })
   }
 

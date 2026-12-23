@@ -1,0 +1,25 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  @if(hours)
+    <p>
+      You entered
+      {{ hours }}
+      hours for
+      {{ company }}
+      in the week
+      <strong>{{ week }}</strong>
+      and have not submitted them yet.
+    </p>
+  @else
+    <p>
+      There are no hours for
+      {{ company }}
+      in the week
+      <strong>{{ week }}</strong>
+      yet. If you did not work that week, there is nothing to do.
+    </p>
+  @end
+
+  <p>This is the only reminder for this week.</p>
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Open the week</a></p>
+@end

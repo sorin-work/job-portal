@@ -81,6 +81,7 @@ test.group('What an admin did as what', () => {
         'project',
         'offer',
         'talk',
+        'work',
         'admin',
       ]
     )

@@ -40,6 +40,13 @@ import TalkInvitationNotification from '#mails/talk_invitation_notification'
 import TalkReminderNotification from '#mails/talk_reminder_notification'
 import TalkTimesWantedNotification from '#mails/talk_times_wanted_notification'
 import { talkQuery, viewOf } from '#services/talk_facts'
+import Engagement from '#models/engagement'
+import EngagementRate from '#models/engagement_rate'
+import Timesheet from '#models/timesheet'
+import EngagementUpdateNotification from '#mails/engagement_update_notification'
+import TimesheetDecisionNotification from '#mails/timesheet_decision_notification'
+import TimesheetReminderNotification from '#mails/timesheet_reminder_notification'
+import TimesheetsWaitingNotification from '#mails/timesheets_waiting_notification'
 import VideoRequest from '#models/video_request'
 import VideoAnswersSentNotification from '#mails/video_answers_sent_notification'
 import VideoInvitationNotification from '#mails/video_invitation_notification'
@@ -537,8 +544,33 @@ test.group('Background jobs: emails', (group) => {
       why: 'moved',
       party: 'candidate',
     })
+    const engagement = await Engagement.create({
+      companyId: company.id,
+      applicationId: application.id,
+      contractorId: candidate.id,
+      title: 'Secret Writer',
+      currency: 'EUR',
+      weeklyLimitMinutes: 2400,
+      startsOn: '2027-03-01',
+      endsOn: null,
+      timeZone: 'UTC',
+    })
+    await EngagementRate.create({ engagementId: engagement.id, startsOn: '2027-03-01', rate: 4250 })
+    await engagement.load('rates')
+    const week = { engagementId: engagement.id, correction: 0, version: 3, minutes: 60 }
+    await Timesheet.create({ ...week, weekStartsOn: '2027-03-01', status: 'submitted' })
+    const returned = await Timesheet.create({
+      ...week,
+      weekStartsOn: '2027-03-08',
+      status: 'returned',
+      returnReason: 'Not in secret, please.',
+    })
 
     const originals: QueuedMail[] = [
+      await EngagementUpdateNotification.about(engagement, 'started'),
+      (await TimesheetDecisionNotification.about(returned.id))!,
+      (await TimesheetReminderNotification.forWeek(engagement.id, '2027-03-15'))!,
+      (await TimesheetsWaitingNotification.forCompany(company.id))!,
       new AdvertEndingNotification(everyone, {
         id: job.id,
         title: job.title,

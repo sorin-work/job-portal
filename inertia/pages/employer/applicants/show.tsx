@@ -17,6 +17,7 @@ import { ApplicantProjects, type ApplicantProject } from '~/components/project_p
 import { OffersCard, type TeamOffers } from '~/components/offer'
 import TalkCard, { type ApplicantTalk } from '~/components/talk_card'
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
+import { EngagementNote, type EngagementNoteData } from '~/components/work'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
@@ -154,6 +155,7 @@ type Props = {
   projects: ApplicantProject[]
   offers: TeamOffers
   talk: ApplicantTalk
+  work: EngagementNoteData
 }
 
 export default function ApplicantShow(props: Props) {
@@ -298,6 +300,7 @@ export default function ApplicantShow(props: Props) {
               <ApplicantMatch match={application.match} />
             </Card>
           )}
+          <EngagementNote side="company" applicationId={application.id} work={props.work} />
           <InvitationNote invitation={invitation} />
           <ReferralNote referral={props.referral} invited={invitation !== null} />
           <ApplicantProjects projects={props.projects} />

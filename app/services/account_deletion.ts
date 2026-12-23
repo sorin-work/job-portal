@@ -9,6 +9,7 @@ import { inBackground } from '#services/identity/background'
 import { forgetJobsOf } from '#services/background/queue'
 import { forgetOwnConnection } from '#services/llm/company_connection'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
+import { forgetContractor } from '#services/engagement_service'
 import { deleteFiles, recordingFilesOf } from '#services/recording_service'
 import { forgetReferralsOf } from '#services/referral_service'
 import { releaseAbsentPeople, removeTalks } from '#services/talk_service'
@@ -28,18 +29,20 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * Candidates: every application stays as an anonymous row, so the company's
  * counts and history still add up, but the name, contact details, headline,
  * profile copy, cover letter, answers, interviews with their recordings,
- * coding exercises, answers on video, talks, work preferences and CV are removed. Profile, skills, experience, education,
- * preferences, saved jobs and alerts go with the account, and so do their
- * general interviews and where those were shown, the skill tests they took, the
- * tags that only their skills used, the entry in the talent pool, every contact
- * request with the details a company got through one, their places in projects,
- * and the identity checks, which the provider is asked to delete as well. Emails
- * and other work still waiting for the account go too. Webhooks of
- * the companies are told, so that copies fetched through the API can be deleted
- * there.
+ * coding exercises, answers on video, talks, work preferences and CV are
+ * removed. Profile, skills, experience, education, preferences, saved jobs and
+ * alerts go with the account, and so do their general interviews and where those
+ * were shown, the skill tests they took, the tags that only their skills used,
+ * the entry in the talent pool, every contact request with the details a company
+ * got through one, their places in projects, and the identity checks, which the
+ * provider is asked to delete as well. Emails and other work still waiting for
+ * the account go too. Webhooks of the companies are told, so that copies fetched
+ * through the API can be deleted there.
  * An offer they accepted stays with the company, with their name in it, because
  * it is an agreement between the two; all other offers are deleted.
  * What becomes of referrals, on both sides, is at `forgetReferralsOf`.
+ * Hours a company approved are kept without name or notes, all other weeks go;
+ * see forgetContractor.
  * Notes and ratings the company wrote are kept; they are the company's records
  * (see the roadmap).
  *
@@ -155,6 +158,7 @@ export async function deleteAccount(user: User) {
       }
     }
 
+    await forgetContractor(user.id, trx)
     await forgetJobsOf(user.id, trx)
     await trx.from('users').where('id', user.id).delete()
     await Tag.deleteUnused(skillTags, trx)

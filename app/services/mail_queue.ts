@@ -30,6 +30,7 @@ export type MailName =
   | 'company_invitation'
   | 'contact_accepted'
   | 'contact_request'
+  | 'engagement_update'
   | 'exercise_invitation'
   | 'exercise_update'
   | 'interview_invitation'
@@ -50,6 +51,9 @@ export type MailName =
   | 'talk_invitation'
   | 'talk_reminder'
   | 'talk_times_wanted'
+  | 'timesheet_decision'
+  | 'timesheet_reminder'
+  | 'timesheets_waiting'
   | 'verify_email'
   | 'video_answers_sent'
   | 'video_invitation'
@@ -63,6 +67,7 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   company_invitation: () => import('#mails/company_invitation_notification'),
   contact_accepted: () => import('#mails/contact_accepted_notification'),
   contact_request: () => import('#mails/contact_request_notification'),
+  engagement_update: () => import('#mails/engagement_update_notification'),
   exercise_invitation: () => import('#mails/exercise_invitation_notification'),
   exercise_update: () => import('#mails/exercise_update_notification'),
   interview_invitation: () => import('#mails/interview_invitation_notification'),
@@ -83,6 +88,9 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   talk_invitation: () => import('#mails/talk_invitation_notification'),
   talk_reminder: () => import('#mails/talk_reminder_notification'),
   talk_times_wanted: () => import('#mails/talk_times_wanted_notification'),
+  timesheet_decision: () => import('#mails/timesheet_decision_notification'),
+  timesheet_reminder: () => import('#mails/timesheet_reminder_notification'),
+  timesheets_waiting: () => import('#mails/timesheets_waiting_notification'),
   verify_email: () => import('#mails/verify_email_notification'),
   video_answers_sent: () => import('#mails/video_answers_sent_notification'),
   video_invitation: () => import('#mails/video_invitation_notification'),

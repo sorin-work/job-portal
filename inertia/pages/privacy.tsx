@@ -277,6 +277,18 @@ export default function Privacy() {
             and whether the names are the same; they are never told about a check that failed.
           </li>
           <li>
+            If a company hires you as a contractor and starts an engagement here, it enters your
+            rate, a weekly limit and the dates. You enter the time you worked per day and, if you
+            like, a note. That is all there is: nothing measures your time, takes screenshots or
+            watches what you do. The company's team sees a week once you submit it, and not your
+            drafts or your time zone. Approved weeks are locked. If you delete your account, weeks
+            that are not approved are deleted, and so are all your notes and reasons. The approved
+            ones stay with the company, because its accounts are made of them: the days, hours,
+            rates and sums with the title and the dates of the engagement. Your name and contact
+            details are not in them, but an offer you accepted here has your name, and so may the
+            company's own papers, so it can still tell whose hours they were.
+          </li>
+          <li>
             Deleting your account removes your profile, skill tests, work preferences, CV files,
             saved jobs, alerts, general interviews, places in projects and contact requests, with
             what you shared through them, and removes your details, the copy of your profile, CV,
@@ -284,11 +296,11 @@ export default function Privacy() {
             with every run, answers on video, talks, and preferences from every application. On this
             site the company keeps only that an anonymous application existed, how far it went and
             when, and if it hired you through a referral link, also who sent it and whether a reward
-            was due. An offer that you accepted stays there as well, as described above. If it
-            fetched your application into a system of its own, we let that system know that you are
-            gone, but we cannot delete the copy there; only the company can. If you had your
-            identity checked, we also ask the provider to delete what it collected, and keep the
-            number of that check until the provider confirms.
+            was due. An offer that you accepted and the hours a company approved stay there as well,
+            as described above. If it fetched your application into a system of its own, we let that
+            system know that you are gone, but we cannot delete the copy there; only the company
+            can. If you had your identity checked, we also ask the provider to delete what it
+            collected, and keep the number of that check until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">If you refer somebody</h2>
@@ -312,8 +324,9 @@ export default function Privacy() {
         <ul className="list-disc space-y-1 pl-6">
           <li>
             What your team does in the company (adverts, moves of applicants, invitations, offers of
-            places in projects) is recorded in the activity log, with the email of who did it. So is
-            every profile opened in the talent pool, with a random code instead of a name.
+            places in projects, rates and approvals of contractors) is recorded in the activity log,
+            with the email of who did it. So is every profile opened in the talent pool, with a
+            random code instead of a name.
           </li>
           <li>
             An offer you send carries your name, and the candidate can read it. It keeps your name

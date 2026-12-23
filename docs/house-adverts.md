@@ -82,6 +82,7 @@ people who were invited. Each admin can turn off a kind for themselves on
 | `applications` | New and withdrawn applications, answers to offers, places in projects, referral rewards to confirm |
 | `interviews`   | A written interview is over, or somebody asks for a person                                         |
 | `contacts`     | Somebody from the talent pool said yes                                                             |
+| `work`         | Weeks of contractors that wait for approval                                                        |
 | `adverts`      | An advert ends soon; a moderator hid or showed one again (owners)                                  |
 
 A row in `house_mail_mutes` means "not this one", so a new admin gets
