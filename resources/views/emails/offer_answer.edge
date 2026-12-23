@@ -1,0 +1,10 @@
+@component('components/email_layout')
+  <p>An applicant for <strong>{{ job }}</strong> {{ what }}.</p>
+  @if(answer === 'accepted')
+    <p>The application stays at "Offer" until you move it to "Hired".</p>
+  @elseif(answer === 'expired')
+    <p>You can send another one, or move the application on.</p>
+  @end
+
+  <p><a href="{{ url }}" style="color:#1f5fbf;">See the offer</a></p>
+@end

@@ -1,0 +1,46 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  @if(news === 'sent')
+    <p>{{ company }} makes you an offer for <strong>{{ job }}</strong>.</p>
+    @if(isNewVersion)
+      <p>This is a new version. Earlier ones do not count any more.</p>
+    @end
+
+    <p>You can read it, and accept or decline it, until the end of {{ until }}.</p>
+  @elseif(news === 'reminder')
+    <p>
+      The offer from
+      {{ company }}
+      for
+      <strong>{{ job }}</strong>
+      is waiting for your answer. You can accept or decline it until the end of
+      {{ until }}. After that it runs out, and we will not remind you again.
+    </p>
+  @elseif(news === 'withdrawn')
+    <p>
+      {{ company }}
+      has withdrawn its offer for
+      <strong>
+        {{ job }}
+      </strong>, so it cannot be accepted any more. If you have questions, please ask the company.
+    </p>
+  @elseif(news === 'called_off')
+    <p>
+      {{ company }}
+      says that the offer for
+      <strong>{{ job }}</strong>
+      which you accepted does not hold any more. If this surprises you, please talk to the company: this note alone does not end an agreement. What you accepted stays on its page.
+    </p>
+  @else
+    <p>
+      You accepted the offer from
+      {{ company }}
+      for
+      <strong>
+        {{ job }}
+      </strong>. On its page you can print it with the day and the name you signed with.
+    </p>
+  @end
+
+  <p><a href="{{ url }}" style="color:#1f5fbf;">See the offer</a></p>
+@end
