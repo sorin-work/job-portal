@@ -1,0 +1,13 @@
+Hello {{{ name }}},
+
+This is what you have not read yet:
+@each(entry in entries)
+
+{{{ entry.text }}}{{{ entry.times > 1 ? ` (${entry.times} times)` : '' }}}
+{{{ entry.url }}}
+@end
+
+{{{ more ? 'There is more' : 'See everything' }}}: {{{ allUrl }}}
+
+You chose a daily summary. Choose something else: {{{ settingsUrl }}}
+Stop the summary: {{{ stopUrl }}}

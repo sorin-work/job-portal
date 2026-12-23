@@ -51,15 +51,23 @@ export async function peopleOf(
   }))
 }
 
+/** What a piece of news to a company is about, if it is about one of these. */
+export type NewsAbout = { applicationId: number } | { jobId: number } | { projectId: number }
+
 /**
- * Where a mail to a company goes. Admins can turn off what they do not want
- * to get about the house company; when that leaves nobody, all of them get
- * it, so that no application waits unseen.
+ * Who in a company gets a piece of news, by email and at the bell: both ask
+ * here, and the bell asks again whenever it is opened. So this is the one place
+ * to say that somebody may not see an application or an advert.
+ *
+ * Admins can turn off what they do not want to hear about the house company;
+ * when that leaves nobody, all of them get it, so that no application waits
+ * unseen. How the news arrives, as an email or only at the bell, is decided
+ * later, in the mail queue.
  */
 export async function mailAddressesOf(
   companyId: number,
   topic: TeamMail,
-  options: { ownersOnly?: boolean; trx?: TransactionClientContract } = {}
+  options: { ownersOnly?: boolean; about?: NewsAbout; trx?: TransactionClientContract } = {}
 ): Promise<string[]> {
   const everybody = await peopleOf(companyId, options.trx)
   const people = everybody.filter((person) => !options.ownersOnly || person.role === 'owner')
@@ -104,4 +112,24 @@ export async function seatOf(user: User): Promise<{ company: Company; membership
 export async function worksFor(user: User, companyId: number) {
   const seat = await seatOf(user)
   return seat?.company.id === companyId
+}
+
+/** For whom each of these accounts works now. Whoever works for nobody is missing. */
+export async function companiesOf(userIds: number[]): Promise<Map<number, number>> {
+  const rows = await db
+    .from('users')
+    .whereIn('users.id', userIds)
+    .joinRaw('JOIN companies ON ' + worksForSql('users.id', 'companies.id'))
+    .select('users.id as user_id', 'companies.id as company_id')
+  return new Map(rows.map((row) => [row.user_id, row.company_id]))
+}
+
+/** The rule of `seatOf` as a condition, for queries over many rows. Takes names of columns. */
+export function worksForSql(user: string, company: string) {
+  return `(
+    EXISTS (SELECT 1 FROM users AS person JOIN company_members AS seat ON seat.user_id = person.id
+            WHERE person.id = ${user} AND person.role = 'employer' AND seat.company_id = ${company})
+    OR EXISTS (SELECT 1 FROM users AS person, companies AS house
+               WHERE person.id = ${user} AND person.role = 'admin'
+                 AND house.id = ${company} AND house.is_house))`
 }

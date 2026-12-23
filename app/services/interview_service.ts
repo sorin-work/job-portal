@@ -10,9 +10,7 @@ import InterviewGuide from '#models/interview_guide'
 import InterviewMessage from '#models/interview_message'
 import type User from '#models/user'
 import InterviewInvitationNotification from '#mails/interview_invitation_notification'
-import InterviewUpdateNotification, {
-  type InterviewUpdate,
-} from '#mails/interview_update_notification'
+import type { InterviewUpdate } from '#mails/interview_update_notification'
 import {
   ABANDONED_AFTER_HOURS,
   GRACE_SECONDS,
@@ -33,7 +31,7 @@ import { monthOf, monthRange } from '#domain/llm_usage'
 import { isActive } from '#domain/pipeline'
 import { lockCandidateOf, noteStart, settleAttempt } from '#services/general_interview_attempts'
 import { currentGuide, isOnHold, subjectOf } from '#services/interview_subject'
-import { mailAddressesOf } from '#services/company_people'
+import { tellCompany } from '#services/company_news'
 import { nextTurn, type NextTurn } from '#services/interviewer'
 import { recordSignals, type AnswerFacts } from '#services/interview_signals'
 import { recordInterviewEnd } from '#services/webhook_service'
@@ -194,16 +192,15 @@ export function isWaiting(interview: Interview) {
 
 /**
  * Every change goes through here: the row is locked, an interview whose time
- * is up is finished first, and the team hears of an end exactly once, after
- * it is saved. Only database work belongs into `work`, never a model call.
+ * is up is finished first, and the team hears of an end exactly once, if it
+ * is saved. Only database work belongs into `work`, never a model call.
  * Undefined when the interview is gone, because the account was deleted.
  */
 export async function change<Result>(
   id: number,
   work: (interview: Interview, trx: TransactionClientContract) => Promise<Result> | Result
 ): Promise<Result | undefined> {
-  let ended: Interview | null = null
-  const result = await db.transaction(async (trx) => {
+  return db.transaction(async (trx) => {
     await lockCandidateOf(id, trx)
     const interview = await withEverything(trx).where('id', id).forUpdate().first()
     if (!interview) return undefined
@@ -214,18 +211,13 @@ export async function change<Result>(
     const value = await work(interview, trx)
     await interview.save()
     if (wasActive && interview.status === 'finished') {
-      ended = interview
       await settleAttempt(interview, trx)
       await recordInterviewEnd(interview, trx)
+      const early = interview.endReason === 'abandoned' || interview.endReason === 'technical'
+      await tellTeam(interview, early ? 'unfinished' : 'finished', trx)
     }
     return value
   })
-  if (ended) {
-    const { endReason } = ended as Interview
-    const early = endReason === 'abandoned' || endReason === 'technical'
-    await tellTeam(ended, early ? 'unfinished' : 'finished')
-  }
-  return result
 }
 
 function finish(interview: Interview, reason: InterviewEnd, at = new Date()) {
@@ -569,31 +561,30 @@ export async function askForPerson(interview: Interview) {
   if (!isActive(interview.application.status)) {
     throw new InterviewRefused(INTERVIEW_BLOCKS.closed)
   }
-  const changed = await change(interview.id, (row) => {
+  const changed = await change(interview.id, async (row, trx) => {
     if (row.status !== 'invited' && row.status !== 'active') return false
     stopClock(row)
     row.status = 'person'
     row.personRequestedAt = DateTime.now()
     row.turnToken = null
     row.turnAliveAt = null
+    await tellTeam(row, 'person', trx)
     return true
   })
-  if (changed) await tellTeam(interview, 'person')
   return !!changed
 }
 
 /* ------------------------------------------------------------- afterwards */
 
-async function tellTeam(interview: Interview, event: InterviewUpdate) {
-  const { application } = interview
+async function tellTeam(
+  interview: Interview,
+  event: InterviewUpdate,
+  trx: TransactionClientContract
+) {
   // Nobody is told about a general interview: a company finds it on the
   // applications the candidate attached it to.
-  if (interview.field || !isActive(application.status)) return
-  const team = await mailAddressesOf(application.job.companyId, 'interviews')
-  if (team.length === 0) return
-  await mail.sendLater(
-    new InterviewUpdateNotification(team, application.job.title, application.id, event)
-  )
+  if (interview.field || !isActive(interview.application.status)) return
+  await tellCompany({ what: 'interview', event }, interview.applicationId!, trx)
 }
 
 /**

@@ -26,13 +26,22 @@ export default class ApplicationWithdrawnNotification extends QueuedMail {
       .whereNull('anonymised_at')
       .preload('job')
       .first()
-    const team = application ? await mailAddressesOf(application.job.companyId, 'applications') : []
+    const team = application
+      ? await mailAddressesOf(application.job.companyId, 'applications', {
+          about: { applicationId },
+        })
+      : []
     if (!application || !team.length) return null
     return new ApplicationWithdrawnNotification(team, application.job, applicationId)
   }
 
+  /** It has no template to read it from. */
+  get path() {
+    return `/employer/applications/${this.applicationId}`
+  }
+
   prepare() {
-    const url = absoluteUrl(`/employer/applications/${this.applicationId}`)
+    const url = absoluteUrl(this.path)
     this.message
       .to(this.to[0])
       .bcc(this.to.slice(1))

@@ -59,6 +59,8 @@ import LlmBudgetNotification from '#mails/llm_budget_notification'
 import { budgetOf, setBudget } from '#services/llm/budget'
 import ModerationNotification from '#mails/moderation_notification'
 import NewApplicationNotification from '#mails/new_application_notification'
+import NotificationSummary from '#mails/notification_summary'
+import Notification from '#models/notification'
 import OfferAnswerNotification from '#mails/offer_answer_notification'
 import OfferNotification from '#mails/offer_notification'
 import PasswordResetNotification from '#mails/password_reset_notification'
@@ -591,6 +593,14 @@ test.group('Background jobs: emails', (group) => {
       status: 'open',
     })
 
+    const item = await Notification.create({
+      userId: candidate.id,
+      mail: 'application_status',
+      data: { applicationId: application.id, status: 'interview' },
+      path: '/applications',
+      reference: 'one',
+    })
+
     const originals: QueuedMail[] = [
       await EngagementUpdateNotification.about(engagement, 'started'),
       (await InvoiceUpdateNotification.about(invoice.id, 'issued'))!,
@@ -654,6 +664,7 @@ test.group('Background jobs: emails', (group) => {
       new LlmBudgetNotification([owner.email], company, budget),
       new ModerationNotification([owner.email], company, { kind: 'job_restored', job: 'Cook' }),
       new NewApplicationNotification(everyone, job, application.id),
+      (await NotificationSummary.about(candidate.id, [item.id]))!,
       new OfferAnswerNotification(everyone, job.title, declined),
       new OfferNotification(candidate.email, 'sent', sentOffer, application),
       new PasswordResetNotification(candidate, resetToken),

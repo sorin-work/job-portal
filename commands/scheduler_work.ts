@@ -103,6 +103,11 @@ export default class SchedulerWork extends BaseCommand {
       if (erasures) this.logger.info(`${erasures} missed deletions sent to webhooks again`)
       const { tendVectors } = await import('#services/meaning/tracking')
       if (await tendVectors()) this.logger.info('vectors queued for matching by meaning')
+      const { sendDueSummaries } = await import('#services/notification_summary_service')
+      const summaries = await sendDueSummaries()
+      if (summaries) this.logger.info(`${summaries} daily summaries queued`)
+      const { deleteOldItems } = await import('#services/notification_service')
+      await deleteOldItems()
       const { isStuck } = await import('#services/background/queue')
       if (await isStuck()) {
         this.logger.error('no worker sends emails: start `node ace background:work`')

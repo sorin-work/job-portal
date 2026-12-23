@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react'
 import type { ReactNode } from 'react'
 import type { PageProps } from '~/types'
+import { Bell } from '~/components/bell'
 import { HouseBar } from '~/components/house'
 import { Alert } from '~/components/ui'
 
@@ -21,7 +22,7 @@ function NavLink(props: { href: string; children: ReactNode; exact?: boolean }) 
 }
 
 export default function AppLayout(props: { title?: string; children: ReactNode; wide?: boolean }) {
-  const { user, flash, companyNotice, openReports, workingFor } = usePage<PageProps>().props
+  const { user, flash, companyNotice, openReports, workingFor, unread } = usePage<PageProps>().props
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -78,6 +79,7 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
           <div className="flex w-full items-center gap-4 border-t border-slate-100 pt-2 sm:ml-auto sm:w-auto sm:border-0 sm:pt-0">
             {user ? (
               <>
+                <Bell unread={unread} />
                 <Link href="/account" className="truncate text-slate-500 hover:text-brand-700">
                   {user.fullName}
                 </Link>

@@ -1,0 +1,22 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  <p>This is what you have not read yet:</p>
+  <ul style="padding-left:18px;">
+    @each(entry in entries)
+      <li style="margin-bottom:10px;">
+        <a href="{{ entry.url }}" style="color:#1f5fbf;">{{ entry.text }}</a>
+        @if(entry.times > 1)
+          ({{ entry.times }} times)
+        @end
+      </li>
+    @end
+  </ul>
+  <p>
+    <a href="{{ allUrl }}" style="color:#1f5fbf;">{{ more ? 'There is more: see everything' : 'See everything' }}</a>
+  </p>
+
+  <p style="font-size:12px;color:#64748b;">
+    You chose a daily summary. <a href="{{ settingsUrl }}" style="color:#64748b;">Choose something else</a>
+    or <a href="{{ stopUrl }}" style="color:#64748b;">stop the summary</a>.
+  </p>
+@end

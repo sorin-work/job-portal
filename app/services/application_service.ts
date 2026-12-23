@@ -7,10 +7,9 @@ import type CandidateProfile from '#models/candidate_profile'
 import type Job from '#models/job'
 import type User from '#models/user'
 import ApplicationReceivedNotification from '#mails/application_received_notification'
-import NewApplicationNotification from '#mails/new_application_notification'
 import type { SharedPreferences } from '#domain/availability'
 import { makeSnapshot } from '#domain/profile'
-import { mailAddressesOf } from '#services/company_people'
+import { tellCompany } from '#services/company_news'
 import { loadStructuredProfile } from '#services/profile_service'
 import { recordApplicationEvent } from '#services/webhook_service'
 
@@ -33,7 +32,7 @@ export type NewApplication = {
 
 /**
  * The application with the copy of the profile, its first line of history and
- * the answers. A second one for the same advert is a unique violation (23505).
+ * the answers, and the news for the team. A second one for the same advert is a unique violation (23505).
  */
 export async function insertApplication(
   user: User,
@@ -67,15 +66,12 @@ export async function insertApplication(
     await ApplicationAnswer.create({ applicationId: application.id, ...answer }, { client: trx })
   }
   await recordApplicationEvent('application.received', application.id, trx)
+  await tellCompany({ what: 'application_received' }, application.id, trx)
   return application
 }
 
-/** Tells the team and the candidate. `job` needs its company. */
+/** The receipt for the candidate. The team was told with the application. `job` needs its company. */
 export async function announceApplication(applicationId: number, job: Job, user: User) {
-  const team = await mailAddressesOf(job.companyId, 'applications')
-  if (team.length) {
-    await mail.sendLater(new NewApplicationNotification(team, job, applicationId))
-  }
   await mail.sendLater(
     new ApplicationReceivedNotification(user.email, {
       name: user.fullName,
