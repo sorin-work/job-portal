@@ -253,7 +253,11 @@ test.group('Talent pool: search', (group) => {
       return candidates.map((candidate) => candidate.id)
     }
 
-    // The newest in the pool first.
+    // The newest in the pool first. Set here, because a clock can be put back.
+    for (const [index, { user }] of [cpp, c, designer].entries()) {
+      const row = await TalentProfile.findOrFail(user.id)
+      await row.merge({ visibleSince: DateTime.now().minus({ days: 3 - index }) }).save()
+    }
     assert.deepEqual(await ids(''), [designer.publicId, c.publicId, cpp.publicId])
     assert.deepEqual(await ids('?skills=c%2B%2B'), [cpp.publicId])
     assert.deepEqual(await ids('?skills=C'), [c.publicId])
