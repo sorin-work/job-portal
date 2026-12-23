@@ -211,7 +211,8 @@ test.group('Webhooks: what is told', (group) => {
           validUntil: DateTime.now().plus({ days: 7 }).toISODate(),
         },
       })
-      await sendOffer(draft, owner, (await previewOf(draft, application, owner)).hash)
+      const { hash } = await previewOf(draft, application, owner)
+      await sendOffer(draft, owner, hash)
     }
     // Once: the second offer finds the application in that stage already.
     assert.deepEqual(await logged(webhook, 'eventType', 'data'), [

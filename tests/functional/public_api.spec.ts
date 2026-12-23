@@ -79,7 +79,7 @@ const education: Required<ProfileEducation> = {
   endYear: 2018,
   source: 'manual',
 }
-const link: Required<ProfileLink> = {
+const profileLink: Required<ProfileLink> = {
   id: 9005,
   url: 'https://github.com/casey-makes',
   confirmed: '2026-12',
@@ -123,7 +123,7 @@ async function fullApplication(job: Job, candidate?: User) {
         skills: [skill],
         experiences: [experience],
         educations: [education],
-        links: [link],
+        links: [profileLink],
       },
     })
     .save()
