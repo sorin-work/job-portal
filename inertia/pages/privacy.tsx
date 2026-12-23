@@ -1,6 +1,7 @@
 import AppLayout from '~/layouts/app_layout'
 import { HOUSE_MARK } from '@domain/house'
 import { KEEP_ITEMS_DAYS } from '@domain/notification_kinds'
+import { SHARE_LIMITS } from '@domain/shared_profile'
 
 export default function Privacy() {
   return (
@@ -14,9 +15,10 @@ export default function Privacy() {
         <h2 className="pt-2 text-lg font-semibold">Candidates</h2>
         <ul className="list-disc space-y-1 pl-6">
           <li>
-            Your profile (with your skills, experience and education) and CV are not public.
-            Companies can search for candidates, but they only find people who switched that on. It
-            is off for everybody until they do, and it needs a confirmed email address.
+            Your profile (with your skills, experience and education) and CV are not public. You can
+            make a link that shows a part of the profile, never the CV. Companies can search for
+            candidates, but they only find people who switched that on. It is off for everybody
+            until they do, and it needs a confirmed email address.
           </li>
           <li>
             If you switch it on, companies with an open advert see your headline, your text about
@@ -365,6 +367,22 @@ export default function Privacy() {
             list it notes why, which only its team reads; ask them if you want to know.
           </li>
           <li>
+            If you make a link to your profile, whoever has it can open the page without an account
+            and pass it on. You choose for each link what it shows and until when it works, for{' '}
+            {SHARE_LIMITS.maxDays} days at most. It can show your name, headline, skills,
+            experience, education, availability, the skill tests you show to companies, that your
+            identity was checked and in which month, and a GitHub account you confirmed. Your email,
+            phone, minimum pay, CV, interviews, scores and applications are never on it, except what
+            you write into it yourself. Search engines are told to leave it out. For each page we
+            count how often it was opened, without you and without programs that say they are one.
+            We do not store who opened it, from where or when, and the page sets no cookie. Only the
+            internet address of somebody who tries addresses that lead nowhere is counted for ten
+            minutes, against guessing. Changing or ending a link works at once, but it does not take
+            back what somebody printed or copied. The link itself is deleted when it ends, its name
+            and the number of visits {SHARE_LIMITS.keepDays} days later, and everything at once with
+            your account.
+          </li>
+          <li>
             If this copy of the app offers identity checks, they are optional. An outside provider,
             named on your profile before you start, takes the photos of your document and your face
             and keeps them. We store that you were checked, when, how it ended and whether the name
@@ -403,20 +421,20 @@ export default function Privacy() {
             does not close it.
           </li>
           <li>
-            Deleting your account removes your profile, skill tests, work preferences, CV files,
-            saved jobs, alerts, general interviews, places in projects and contact requests, with
-            what you shared through them, and removes your details, the copy of your profile, CV,
-            cover letter, answers, interviews with their recordings and scores, coding exercises
-            with every run, answers on video, talks, and preferences from every application. On this
-            site the company keeps only that an anonymous application existed, how far it went and
-            when, and if it hired you through a referral link, also who sent it and whether a reward
-            was due. An offer that you accepted, the hours a company approved and the invoices for
-            them stay there as well, as described above. If it fetched your application into a
-            system of its own, we let that system know that you are gone, but we cannot delete the
-            copy there; only the company can. The same goes for messages with your name in a chat of
-            the company, which is not told. If you had your identity checked, we also ask the
-            provider to delete what it collected, and keep the number of that check until the
-            provider confirms.
+            Deleting your account removes your profile, links to it, skill tests, work preferences,
+            CV files, saved jobs, alerts, general interviews, places in projects and contact
+            requests, with what you shared through them, and removes your details, the copy of your
+            profile, CV, cover letter, answers, interviews with their recordings and scores, coding
+            exercises with every run, answers on video, talks, and preferences from every
+            application. On this site the company keeps only that an anonymous application existed,
+            how far it went and when, and if it hired you through a referral link, also who sent it
+            and whether a reward was due. An offer that you accepted, the hours a company approved
+            and the invoices for them stay there as well, as described above. If it fetched your
+            application into a system of its own, we let that system know that you are gone, but we
+            cannot delete the copy there; only the company can. The same goes for messages with your
+            name in a chat of the company, which is not told. If you had your identity checked, we
+            also ask the provider to delete what it collected, and keep the number of that check
+            until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">If you refer somebody</h2>
