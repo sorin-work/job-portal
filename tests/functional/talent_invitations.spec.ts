@@ -34,6 +34,7 @@ import {
   createJob,
   createUser,
   fakeLlm,
+  removeCommitted,
 } from '#tests/helpers'
 
 const message = 'Your work on bookings is close to what we do.'
@@ -653,8 +654,7 @@ test.group('Invitations: at the same time', (group) => {
     mail.fake()
     return async () => {
       mail.restore()
-      for (const company of companies.splice(0)) await company.delete()
-      for (const user of users.splice(0)) await user.delete()
+      await removeCommitted(companies, users)
     }
   })
 

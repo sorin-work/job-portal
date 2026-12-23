@@ -3,7 +3,9 @@ import Application from '#models/application'
 import CandidateProfile from '#models/candidate_profile'
 import Job from '#models/job'
 import type Tag from '#models/tag'
+import { rankForCandidate } from '#domain/meaning'
 import { matchScore, rankByMatch, type Match, type MatchProfile } from '#domain/matching'
+import { advertsByMeaning } from '#services/meaning/search'
 import { loadStructuredProfile } from '#services/profile_service'
 import { readSnapshot } from '#domain/profile'
 import { tagSlug } from '#domain/slug'
@@ -81,12 +83,36 @@ export async function pageByMatch(
  * The open adverts that fit a candidate best, among those that ask for at
  * least one of their skills. Adverts they applied to are left out, withdrawn
  * applications included, since nobody can apply twice.
+ *
+ * If they agreed to it, adverts that mean the same in other words are there as
+ * well, with `byMeaning`, and closeness counts for the order. The score of each
+ * is what it is without that.
  */
 export async function jobsForCandidate(userId: number) {
   const profile = await loadMatchProfile(userId)
   const slugs = profile.skills.map((skill) => skill.slug)
-  if (!slugs.length) return { hasSkills: false, jobs: [] }
+  const jobs = slugs.length ? await jobsWithSkills(userId, slugs) : []
+  const meaning = await advertsByMeaning(userId, {
+    jobIds: jobs.map((job) => job.id),
+    skillSlugs: slugs,
+  })
 
+  const now = new Date()
+  const entries = jobs.map((job) => ({
+    job,
+    match: matchScore(job, profile, now),
+    closeness: meaning?.compared.get(job.id) ?? null,
+    byMeaning: false,
+  }))
+  for (const { job, closeness } of meaning?.others ?? []) {
+    entries.push({ job, match: matchScore(job, profile, now), closeness, byMeaning: true })
+  }
+  // Without any meaning this is the order of the scores.
+  return { hasSkills: slugs.length > 0, jobs: rankForCandidate(entries).slice(0, JOBS_FOR_YOU) }
+}
+
+/** Newest first, so that of equal ones the newest comes first. */
+async function jobsWithSkills(userId: number, slugs: string[]) {
   const jobs = await Job.query()
     .withScopes((scopes) => scopes.listed())
     .joinRaw(
@@ -112,16 +138,7 @@ export async function jobsForCandidate(userId: number) {
     .preload('company')
     .preload('tags')
 
-  // Of equal scores the newest comes first.
-  jobs.sort((a, b) => b.publishedAt!.toMillis() - a.publishedAt!.toMillis() || b.id - a.id)
-  const now = new Date()
-  const { known } = rankByMatch(
-    jobs.map((job) => ({ item: job, match: matchScore(job, profile, now) }))
-  )
-  return {
-    hasSkills: true,
-    jobs: known.slice(0, JOBS_FOR_YOU).map(({ item, match }) => ({ job: item, match })),
-  }
+  return jobs.sort((a, b) => b.publishedAt!.toMillis() - a.publishedAt!.toMillis() || b.id - a.id)
 }
 
 async function loadMatchProfile(userId: number): Promise<MatchProfile> {

@@ -21,6 +21,13 @@ All tables live in one PostgreSQL database. Migrations are in
   company.
 - `company_invitations`: an email address, a role and the hash of the
   token in the invitation link. Valid for 7 days, used once.
+- `api_tokens`: a company's tokens for the public API: `handle` finds one,
+  `token_hash` (SHA-256) proves it, `scopes`, `expires_at`, `last_used_at`,
+  `revoked_at`. One works only while `created_by_id` is an owner.
+- `webhooks` and `webhook_deliveries`: addresses that hear about applications,
+  with an encrypted secret, and what was sent to them: ids, state, tries and
+  status. Kept for 30 days, deletions until they have arrived. See
+  [public-api.md](public-api.md#tables).
 - `house_mail_mutes`: mail about the board's own adverts that an admin turned
   off, by `user_id` and `topic`.
 
@@ -31,7 +38,9 @@ All tables live in one PostgreSQL database. Migrations are in
   `remote_policy`, `employment_type`, `seniority`, salary range
   (`salary_min`, `salary_max`, `salary_currency`, `salary_period`), `status`
   (`draft`, `published`, `closed`, `expired`), `advert_days` and the dates
-  `published_at`, `expires_at`, `closed_at`. `client` says for whom the board's
+  `published_at`, `expires_at`, `closed_at`. `first_published_at` stays when an
+  advert is put back up, which sets `published_at` again, see
+  [hiring-analytics.md](hiring-analytics.md). `client` says for whom the board's
   own company looks ("a logistics company in Rotterdam"), null for all others.
 - `search_vector`: a generated `tsvector` column over title, tags, location
   and description, with a GIN index. `tags_text` holds the tag names for it.
@@ -53,8 +62,13 @@ old slug redirects to the current one.
   original `cv_name`, `cv_size`).
 - `candidate_skills`, `candidate_experiences`, `candidate_educations`: the
   structured profile, see [structured-profile.md](structured-profile.md).
-- `cv_imports`: suggestions from the CV until the candidate has decided, one
-  row per candidate, a week at most. See [cv-import.md](cv-import.md).
+- `candidate_links`: links on a profile. `github_id` (unique) and `confirmed_at`
+  only for a GitHub account the candidate signed in to. See
+  [profile-sources.md](profile-sources.md).
+- `cv_imports`: suggestions from the CV, GitHub or a LinkedIn file (`source`)
+  until the candidate has decided, one row per candidate and source, a week at
+  most. See [cv-import.md](cv-import.md) and
+  [profile-sources.md](profile-sources.md).
 - `candidate_preferences`: one row per candidate (`user_id` is the key):
   `open_to_work`, `available_from`, `hours_per_week`, minimum pay (`min_pay`,
   `min_pay_currency`, `min_pay_period`, private unless `share_min_pay`),
@@ -68,12 +82,96 @@ old slug redirects to the current one.
   own CV copy and `preferences` (JSON, never with a private minimum pay). `status` is one of `new`, `reviewing`,
   `interview`, `offer`, `hired`, `rejected`, `withdrawn`. `candidate_id`
   becomes null and `anonymised_at` is set when the candidate deletes their
-  account.
+  account. `fetchable` says that the form told the candidate that the company may
+  fetch the application through the API; without it the API shows no personal
+  data.
 - `application_answers`: the answer to each question.
 - `application_status_changes`: every move with `from_status`, `to_status`,
   who made it and when. The first row is the application itself.
 - `application_notes` and `application_ratings`: the team's notes and one
   score (1 to 5) per member.
+
+## Talks
+
+See [talks.md](talks.md).
+
+- `talks`: a talk about an application, with times on offer or booked. One open or
+  booked talk per application (partial unique index).
+- `talk_slots`: the times on offer. `talks.slot_id` points at the booked one.
+- `talk_people`: the colleagues who take part, and `busy`, the booked time. An
+  exclusion constraint keeps anybody from being booked twice at once.
+
+## Offers
+
+See [offers.md](offers.md).
+
+- `offer_templates`: `company_id`, `name`, `body` with placeholders.
+- `offers`: `application_id`, `version` (null for a draft), `status` (`draft`,
+  `sent`, `accepted`, `declined`, `withdrawn`, `expired`, `called_off`), the
+  terms (`role`, `kind`, `pay_cents`, `pay_currency`, `pay_period`,
+  `hours_per_week`, `start_date`, `end_date`, `valid_until`), `body`, and what
+  was sent: `record` (JSON as text), `record_hash`, `signing`, `sent_at`,
+  `expires_at`. Then `accepted_at` and `signed_name`, or `ended_at` with
+  `decline_reason` or `withdrawn_because`. Partial unique indexes allow one
+  draft and one of `sent` and `accepted` per application.
+- `offer_signings`: at most one per offer: the session at an outside signing
+  provider.
+
+## Contractors
+
+See [contractors.md](contractors.md). Time is in minutes and money in hundredths
+of the currency.
+
+- `engagements`: somebody who was hired works by the hour: `company_id`,
+  `application_id`, `contractor_id` (null when the account is gone), `offer_id`,
+  `title`, `currency`, `weekly_limit_minutes`, `starts_on`, `ends_on`, `time_zone`.
+- `engagement_rates`: the rate from a day until the next row.
+- `timesheets`: a week by its Monday, or a correction of one. `status` is `draft`,
+  `submitted`, `returned` or `approved`; an approved row is never changed. `amount`
+  is set from the approval on and can be below zero for a correction.
+- `timesheet_days`: minutes and note per day, and the rate once approved.
+
+## Invoices and payouts
+
+See [payments.md](payments.md).
+
+- `billing_profiles`: free text printed below a name, per user or company.
+- `invoices`, `invoice_lines`, `invoice_counters`, `invoiced_weeks`: an invoice or credit
+  note (`credits_id`), numbered per company without gaps. Triggers refuse changes to what
+  is issued. A timesheet is on one invoice at most, per test and real.
+- `payout_accounts`: the number of a contractor's account at the provider, and its state.
+- `invoice_payments`, `payment_reversals`, `payouts`: attempts to pay, refunds and disputes,
+  and the contractor's share. Their `reference` is the idempotency key.
+- `payment_events`: what the provider told us, as numbers, for 90 days.
+- `payment_mock_objects`: the memory of the test provider.
+- `ledger_transactions`, `ledger_entries`: double entry, only ever added to. See
+  [payments.md](payments.md).
+
+Amounts are hundredths of the currency.
+
+## Projects
+
+See [projects.md](projects.md).
+
+- `projects`: a project of a company with a number of places, dates and skills.
+- `project_adverts`: the adverts that feed it.
+- `project_people`: one row per person and project, from the offer on.
+- `project_events`: what happened to each, with reasons.
+
+## Referrals
+
+See [referrals.md](referrals.md).
+
+- `referral_offers`: the reward an advert promises now, by `job_id`: `amount`,
+  `currency`, `stay_days`.
+- `referral_links`: somebody's link to an advert: a random `code`, unique per
+  `user_id` and `job_id`.
+- `referrals`: an application that came through a link (`application_id` is
+  unique), with a copy of the reward as promised, `status` (`applied`,
+  `waiting`, `due`, `not_due`, `paid`), `hired_at`, `confirm_from`, `asked_at`
+  and who answered and paid. `link_id` is null when the one who referred is
+  gone, `application_id` when the applicant is and was not hired. Links that
+  were only opened leave no row.
 
 ## Identity checks
 
@@ -144,8 +242,8 @@ holds anything about people.
   of a dollar per million tokens, null when unknown.
 - `llm_assignments`: which connection serves a `purpose` (the key). No row
   means the same as `default`; a null `connection_id` is the connection from
-  the `LLM_*` variables. A connection in use cannot be deleted. `transcription`
-  and `speech` have no fallback to `default`.
+  the `LLM_*` variables. A connection in use cannot be deleted. `transcription`,
+  `speech` and `embedding` have no fallback to `default`.
 - `llm_calls`: one row per request to a model: `purpose`, `company_id` (null for
   none), `own_connection`, `connection_id`, `connection_name`, `model`,
   `input_tokens`, `output_tokens`, `duration_ms`, `outcome` and `cost` in
@@ -161,6 +259,18 @@ holds anything about people.
   [score-checks.md](score-checks.md).
 - `score_check_results`: the score of one topic of one invented interview in one
   variant, unique per run and deleted with it.
+
+## Matching by meaning
+
+See [semantic-matching.md](semantic-matching.md#tables).
+
+- `meaning_spaces`: all vectors of one model, with the scale that was measured
+  for it. One is `active`, and one can be `building` to replace it.
+- `job_vectors` and `profile_vectors`: per space and advert or user, the hash of
+  the text, a `state` and the vector as `real[]`, null unless it is `ready`. The
+  tables are the same without pgvector.
+- `meaning_consents`: candidates who agreed that their profile goes to the model,
+  with the version of the explanation. No row is a no.
 
 ## Interviews
 
@@ -242,7 +352,8 @@ See [video-answers.md](video-answers.md).
 ## Deleting an account
 
 Foreign keys decide most of it: a deleted user's profile, skills, experience,
-education, preferences, suggestions from the CV, talent pool entry, contact
+education, links, preferences, waiting suggestions, consent to and vectors for
+matching by meaning, talent pool entry, contact
 requests, identity checks, skill test attempts, general interviews, saved jobs, alerts, tokens, memberships and ratings
 are deleted with the row (`CASCADE`), while adverts, notes, history and audit
 entries keep their row with a null user (`SET NULL`).
@@ -253,5 +364,27 @@ and coding attempts are deleted with everything in them: scorecards and
 corrections, signals, recordings and runs, and so are video requests with their answers. The
 files go after the commit.
 Background jobs about the user go as well.
+
+What else happens:
+
+- Talks of a candidate are deleted, and colleagues who are booked get a
+  cancellation without a name. When an employer goes, their talks go on with the
+  others or are cancelled.
+- Offers are deleted, except those that were accepted: they stay with the
+  company, with the name and the terms, for ten years at most.
+- Hours a company has approved stay, with title, dates, rates and sums but
+  without notes, reasons or a link to the account; weeks that are not approved
+  are deleted, see [contractors.md](contractors.md#a-deleted-account).
+- Invoices stay with the name printed on them and lose the link to the account;
+  billing details and the payout account go. Deleting is refused while money is
+  on its way.
+- Places in projects are deleted; a line without a name stays when somebody had
+  a place.
+- Referral links go with the account that made them, open rewards end and paid
+  ones stay without a name. An applicant's referral stays only as a number for
+  the one who sent the link, or as a reward if they were hired.
+- The webhooks of the companies get `application.erased`, so that copies in
+  other systems can be deleted. Tokens the user made stop and keep their row.
+
 It also deletes tags that only the skills of this user had, and has the
 identity provider delete its sessions.

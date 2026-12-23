@@ -6,6 +6,11 @@ import StatusBadge from '~/components/status_badge'
 import { AttachedInterviews, type AttachedInterview } from '~/components/general_attachments'
 import { ExerciseNote, type ExerciseLink } from '~/components/exercise_card'
 import VideoRequestNote, { type VideoRequestSummary } from '~/components/video_request_note'
+import { OwnReferral, type OwnReferralData } from '~/components/referrals'
+import { PlaceNote, type PlaceLink } from '~/components/project_places'
+import { OfferNote, type OfferLine } from '~/components/offer'
+import { TalkNote, type TalkSummary } from '~/components/talk_card'
+import { EngagementNote, type EngagementNoteData } from '~/components/work'
 import { PreferenceList } from '~/components/work_preferences'
 import { companyWithClient } from '@domain/house'
 import type { SharedPreferences } from '@domain/availability'
@@ -34,6 +39,11 @@ type Props = {
   generalInterviews: AttachedInterview[]
   exercise: ExerciseLink
   videoRequest: VideoRequestSummary | null
+  referral: OwnReferralData | null
+  place: PlaceLink
+  offer: OfferLine | null
+  talk: TalkSummary
+  work: EngagementNoteData
 }
 
 function InterviewNote(props: { interview: NonNullable<Props['interview']>; closed: boolean }) {
@@ -123,6 +133,9 @@ export default function CandidateApplication(props: Props) {
           ) : null}
         </div>
         <aside className="space-y-6">
+          <OfferNote offer={props.offer} />
+          <TalkNote talk={props.talk} />
+          <EngagementNote side="contractor" applicationId={application.id} work={props.work} />
           {interview ? (
             <InterviewNote interview={interview} closed={!application.canWithdraw} />
           ) : null}
@@ -133,6 +146,8 @@ export default function CandidateApplication(props: Props) {
           />
           <ExerciseNote exercise={exercise} closed={!application.canWithdraw} />
           <VideoRequestNote request={videoRequest} />
+          <OwnReferral referral={props.referral} company={application.job.company} />
+          <PlaceNote place={props.place} />
           <Card>
             <h2 className="mb-3 font-semibold">Progress</h2>
             <ol className="space-y-2 text-sm">

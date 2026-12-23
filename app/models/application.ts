@@ -58,6 +58,13 @@ export default class Application extends BaseModel {
   @column()
   declare preferences: SharedPreferences | null
 
+  /**
+   * Whether the form said that the company may fetch the application into a
+   * system of its own. Without that the API leaves out who it is.
+   */
+  @column()
+  declare fetchable: boolean
+
   @column()
   declare status: ApplicationStatus
 

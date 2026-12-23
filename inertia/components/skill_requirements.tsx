@@ -35,14 +35,16 @@ export function requirementsToSend(tags: string, value: Requirements) {
 }
 
 /**
- * A row for each tag of the advert: must it be, and for how many years. The
- * rows follow the text field with the tags, whoever fills it in.
+ * A row for each tag of an advert or a project: must it be, and for how many
+ * years. The rows follow the text field with the tags, whoever fills it in.
  */
 export default function SkillRequirements(props: {
   tags: string
   value: Requirements
   onChange: (value: Requirements) => void
   errors: Record<string, string>
+  /** What asks for them, in the heading. */
+  of?: string
 }) {
   const tags = tagsIn(props.tags)
   if (!tags.length) return null
@@ -51,7 +53,9 @@ export default function SkillRequirements(props: {
 
   return (
     <fieldset className="rounded-md border border-slate-200 p-3">
-      <legend className="px-1 text-sm font-medium text-slate-700">What the advert asks for</legend>
+      <legend className="px-1 text-sm font-medium text-slate-700">
+        What the {props.of ?? 'advert'} asks for
+      </legend>
       <p className="mb-2 text-xs text-slate-500">
         Applicants can be sorted by how well they fit. Nothing is required until you say so; the
         years are optional.

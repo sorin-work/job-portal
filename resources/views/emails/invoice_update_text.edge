@@ -1,0 +1,22 @@
+@if(test)
+This is a test. No real money moves.
+
+@end
+@if(news === 'issued')
+There is a new invoice for "{{{ title }}}", over {{{ amount }}}.
+{{{ side === 'company' ? 'The contractor made it from the weeks you approved.' : `${company} made it from your approved weeks.` }}}
+@elseif(news === 'credited')
+{{{ company }}} has taken back an invoice for "{{{ title }}}", over {{{ amount }}}. The credit note says why. The weeks can go on a new invoice.
+@elseif(news === 'paid_outside')
+{{{ company }}} says that it has paid invoice {{{ label }}} by itself, outside this site. We cannot check that. If the money does not arrive, ask them.
+@elseif(news === 'paid_outside_undone')
+{{{ company }}} had marked invoice {{{ label }}} as paid and has taken that back. It is open again.
+@elseif(news === 'payment_failed')
+The bank has not paid the {{{ amount }}} for invoice {{{ label }}}. The invoice is still open: please pay it again.
+@elseif(news === 'payout_sent')
+{{{ company }}} has paid invoice {{{ label }}}, and {{{ amount }}} went to your payout account. From there it goes to your bank, which takes a few days.
+@elseif(news === 'payout_waiting')
+{{{ company }}} has paid invoice {{{ label }}}, but we cannot send you the {{{ amount }}} yet. We need your confirmed identity and a payout account that is ready.
+@end
+
+{{{ news === 'payout_waiting' ? 'See what is missing' : `Open ${label}` }}}: {{{ url }}}

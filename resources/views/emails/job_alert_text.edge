@@ -1,13 +1,13 @@
-New jobs for your alert "{{ alert.name }}":
+New jobs for your alert "{{{ alert.name }}}":
 @each(job in jobs)
 
-{{ job.title }}, {{ job.company }}
-{{ job.facts }}
-{{ job.url }}
+{{{ job.title }}}, {{{ job.company }}}
+{{{ job.facts }}}
+{{{ job.url }}}
 @end
 @if(more)
 
-There are more: {{ searchUrl }}
+There are more: {{{ searchUrl }}}
 @end
 
-Stop this alert: {{ unsubscribe }}
+Stop this alert: {{{ unsubscribe }}}

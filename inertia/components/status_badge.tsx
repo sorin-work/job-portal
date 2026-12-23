@@ -16,6 +16,11 @@ const styles: Record<string, string> = {
   accepted: 'bg-green-100 text-green-800',
   declined: 'bg-slate-200 text-slate-600',
   ended: 'bg-slate-200 text-slate-600',
+  submitted: 'bg-amber-100 text-amber-800',
+  returned: 'bg-red-100 text-red-800',
+  approved: 'bg-green-100 text-green-800',
+  upcoming: 'bg-slate-100 text-slate-700',
+  active: 'bg-green-100 text-green-800',
 }
 
 export default function StatusBadge(props: { status: string; label?: string }) {

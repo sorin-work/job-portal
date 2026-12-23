@@ -30,18 +30,36 @@ export type MailName =
   | 'company_invitation'
   | 'contact_accepted'
   | 'contact_request'
+  | 'engagement_update'
   | 'exercise_invitation'
   | 'exercise_update'
   | 'interview_invitation'
   | 'interview_update'
+  | 'invoice_update'
   | 'job_alert'
   | 'llm_budget'
   | 'moderation'
+  | 'money_problem'
   | 'new_application'
+  | 'offer'
+  | 'offer_answer'
   | 'password_reset'
+  | 'project_news'
+  | 'project_offer'
+  | 'project_team'
+  | 'referral_confirm'
+  | 'talk_booked'
+  | 'talk_cancelled'
+  | 'talk_invitation'
+  | 'talk_reminder'
+  | 'talk_times_wanted'
+  | 'timesheet_decision'
+  | 'timesheet_reminder'
+  | 'timesheets_waiting'
   | 'verify_email'
   | 'video_answers_sent'
   | 'video_invitation'
+  | 'webhook_off'
 
 const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   advert_ending: () => import('#mails/advert_ending_notification'),
@@ -51,18 +69,36 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   company_invitation: () => import('#mails/company_invitation_notification'),
   contact_accepted: () => import('#mails/contact_accepted_notification'),
   contact_request: () => import('#mails/contact_request_notification'),
+  engagement_update: () => import('#mails/engagement_update_notification'),
   exercise_invitation: () => import('#mails/exercise_invitation_notification'),
   exercise_update: () => import('#mails/exercise_update_notification'),
   interview_invitation: () => import('#mails/interview_invitation_notification'),
   interview_update: () => import('#mails/interview_update_notification'),
+  invoice_update: () => import('#mails/invoice_update_notification'),
   job_alert: () => import('#mails/job_alert_digest'),
   llm_budget: () => import('#mails/llm_budget_notification'),
   moderation: () => import('#mails/moderation_notification'),
+  money_problem: () => import('#mails/money_problem_notification'),
   new_application: () => import('#mails/new_application_notification'),
+  offer: () => import('#mails/offer_notification'),
+  offer_answer: () => import('#mails/offer_answer_notification'),
   password_reset: () => import('#mails/password_reset_notification'),
+  project_news: () => import('#mails/project_news_notification'),
+  project_offer: () => import('#mails/project_offer_notification'),
+  project_team: () => import('#mails/project_team_notification'),
+  referral_confirm: () => import('#mails/referral_confirm_notification'),
+  talk_booked: () => import('#mails/talk_booked_notification'),
+  talk_cancelled: () => import('#mails/talk_cancelled_notification'),
+  talk_invitation: () => import('#mails/talk_invitation_notification'),
+  talk_reminder: () => import('#mails/talk_reminder_notification'),
+  talk_times_wanted: () => import('#mails/talk_times_wanted_notification'),
+  timesheet_decision: () => import('#mails/timesheet_decision_notification'),
+  timesheet_reminder: () => import('#mails/timesheet_reminder_notification'),
+  timesheets_waiting: () => import('#mails/timesheets_waiting_notification'),
   verify_email: () => import('#mails/verify_email_notification'),
   video_answers_sent: () => import('#mails/video_answers_sent_notification'),
   video_invitation: () => import('#mails/video_invitation_notification'),
+  webhook_off: () => import('#mails/webhook_off_notification'),
 }
 
 /**

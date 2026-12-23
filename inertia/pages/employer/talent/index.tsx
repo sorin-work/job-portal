@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import { ByMeaning } from '~/components/meaning'
 import Pagination from '~/components/pagination'
 import StatusBadge from '~/components/status_badge'
 import { TalentFacts, TalentJob, TalentSkills } from '~/components/talent_profile'
@@ -22,9 +23,12 @@ type Props =
   | {
       allowed: true
       search: TalentSearch
-      candidates: Array<TalentCard & { asked: ContactStatus | null }>
+      candidates: Array<TalentCard & { asked: ContactStatus | null; byMeaning?: true }>
       meta: { total: number; currentPage: number; lastPage: number }
       suggestions: string[]
+      /** Whether this search could use the model. */
+      meaning: 'off' | 'failed' | 'used'
+      searchesByMeaning: boolean
     }
 
 const countries = COUNTRY_CODES.map((code) => ({ code, name: countryName(code) })).sort((a, b) =>
@@ -36,7 +40,7 @@ function href(search: Partial<TalentSearch>) {
   return query ? `/employer/talent?${query}` : '/employer/talent'
 }
 
-function Filters(props: { search: TalentSearch; suggestions: string[] }) {
+function Filters(props: { search: TalentSearch; suggestions: string[]; byMeaning: boolean }) {
   const [search, setSearch] = useState(props.search)
   const [skill, setSkill] = useState('')
   const label = 'block text-sm font-semibold text-slate-700'
@@ -63,7 +67,14 @@ function Filters(props: { search: TalentSearch; suggestions: string[] }) {
           placeholder="Title or word"
           value={search.q}
           onChange={(e) => setSearch({ ...search, q: e.target.value })}
+          aria-describedby={props.byMeaning ? 'q-hint' : undefined}
         />
+        {props.byMeaning ? (
+          <p id="q-hint" className="text-xs text-slate-500">
+            Also finds people who say it in other words. For that the words go to the AI model of
+            this site. Put them in quotes to find exactly these.
+          </p>
+        ) : null}
       </div>
       <div className="space-y-1">
         <label htmlFor="skill" className={label}>
@@ -174,7 +185,12 @@ export default function TalentIndex(props: Props) {
     <AppLayout title="Talent pool" wide>
       <div className="grid gap-8 md:grid-cols-4">
         <aside className="md:col-span-1">
-          <Filters key={href(search)} search={search} suggestions={props.suggestions} />
+          <Filters
+            key={href(search)}
+            search={search}
+            suggestions={props.suggestions}
+            byMeaning={props.searchesByMeaning}
+          />
         </aside>
         <section className="md:col-span-3">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -185,6 +201,11 @@ export default function TalentIndex(props: Props) {
                 {hasTalentFilters(search)
                   ? ` ${meta.total === 1 ? 'matches' : 'match'} your search`
                   : ' open to being asked'}
+                {props.meaning === 'used' && meta.total > 0
+                  ? ', those who say it in other words last'
+                  : props.meaning === 'failed'
+                    ? ', by exact words only: the AI model cannot be asked right now'
+                    : ''}
               </p>
             </div>
             <Link
@@ -219,6 +240,11 @@ export default function TalentIndex(props: Props) {
                           </Link>
                         </h2>
                         <TalentFacts candidate={candidate} />
+                        {candidate.byMeaning ? (
+                          <ByMeaning>
+                            not all of your words are there, but work close to them.
+                          </ByMeaning>
+                        ) : null}
                       </div>
                       {candidate.asked ? (
                         <StatusBadge

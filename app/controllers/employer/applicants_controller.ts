@@ -26,10 +26,15 @@ import { interviewForEmployer } from '#presenters/interview_presenter'
 import { generalInterviewsForEmployer } from '#presenters/general_interview_presenter'
 import { scorecardForEmployer } from '#presenters/scorecard_presenter'
 import { invitationBehind } from '#presenters/contact_request_presenter'
+import { referralForEmployer } from '#presenters/referral_presenter'
 import { exerciseForEmployer } from '#presenters/exercise_presenter'
 import { codeRunner } from '#services/code_runner/registry'
 import { recordingsForEmployer } from '#presenters/recording_presenter'
+import { talkForApplicant } from '#presenters/talk_presenter'
 import { videoAnswersForEmployer } from '#presenters/video_answer_presenter'
+import { projectsOfApplicant } from '#presenters/project_presenter'
+import { offersForEmployer } from '#presenters/offer_presenter'
+import { engagementNote } from '#presenters/work_presenter'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -160,10 +165,15 @@ export default class ApplicantsController {
       interviews: await interviewForEmployer(application),
       recordings: await recordingsForEmployer(application.id),
       videoAnswers: await videoAnswersForEmployer(application),
+      projects: await projectsOfApplicant(application.id),
+      talk: await talkForApplicant(application),
       scorecard: await scorecardForEmployer(application),
       invitation: await invitationBehind(application.id),
       generalInterviews: await generalInterviewsForEmployer(application, company.id),
       exercise: await exerciseForEmployer(application),
+      referral: await referralForEmployer(application),
+      offers: await offersForEmployer(application),
+      work: await engagementNote(application),
     })
   }
 

@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
+import { ReferralsToDo } from '~/components/referrals'
 import { Card } from '~/components/ui'
+import { HiringLink } from '~/components/hiring_charts'
 import { STAGE_LABELS, STAGES } from '@domain/pipeline'
 
 type Props = {
@@ -13,6 +15,7 @@ type Props = {
     hidden: number
     topJobs: Array<{ id: number; title: string; applicants: number; newApplicants: number }>
   }
+  referrals: { toConfirm: number; toPay: number } | null
 }
 
 function Stat(props: { label: string; value: number; href?: string }) {
@@ -35,7 +38,7 @@ function Stat(props: { label: string; value: number; href?: string }) {
   )
 }
 
-export default function Dashboard({ company, counts }: Props) {
+export default function Dashboard({ company, counts, referrals }: Props) {
   return (
     <AppLayout title="Employer dashboard" wide>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -66,6 +69,8 @@ export default function Dashboard({ company, counts }: Props) {
         </p>
       ) : null}
 
+      <ReferralsToDo referrals={referrals} />
+
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <Card>
           <h2 className="mb-3 font-semibold">Applicants by stage</h2>
@@ -77,6 +82,7 @@ export default function Dashboard({ company, counts }: Props) {
               </li>
             ))}
           </ul>
+          <HiringLink />
         </Card>
         <Card>
           <h2 className="mb-3 font-semibold">Busiest open adverts</h2>

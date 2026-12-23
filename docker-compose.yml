@@ -2,7 +2,10 @@ name: job-portal
 
 services:
   db:
-    image: postgres:17-alpine
+    # The image that was here before, postgres:17-alpine, with pgvector added.
+    # An existing volume works with it as it is, see docs/semantic-matching.md.
+    build: docker/db
+    image: job-portal-db:local
     restart: unless-stopped
     environment:
       POSTGRES_USER: jobportal
@@ -70,8 +73,21 @@ services:
       PERSONA_TEMPLATE_ID: ${PERSONA_TEMPLATE_ID:-}
       PERSONA_WEBHOOK_SECRET: ${PERSONA_WEBHOOK_SECRET:-}
       PERSONA_COMPLETED_IS_VERIFIED: ${PERSONA_COMPLETED_IS_VERIFIED:-false}
+      # Paying contractors, off unless set: see docs/payments.md.
+      PAYMENTS_PROVIDER: ${PAYMENTS_PROVIDER:-}
+      PAYMENTS_MOCK_IN_PRODUCTION: ${PAYMENTS_MOCK_IN_PRODUCTION:-false}
+      STRIPE_PAYMENTS_SECRET_KEY: ${STRIPE_PAYMENTS_SECRET_KEY:-}
+      STRIPE_PAYMENTS_WEBHOOK_SECRET: ${STRIPE_PAYMENTS_WEBHOOK_SECRET:-}
+      STRIPE_ACCOUNTS_WEBHOOK_SECRET: ${STRIPE_ACCOUNTS_WEBHOOK_SECRET:-}
+      PAYMENTS_CURRENCIES: ${PAYMENTS_CURRENCIES:-}
+      PLATFORM_FEE_PERCENT: ${PLATFORM_FEE_PERCENT:-0}
       # Coding exercises, off unless set: see docs/coding-exercises.md.
       CODE_RUNNER: ${CODE_RUNNER:-}
+      # Suggestions from GitHub, off unless set: see docs/profile-sources.md.
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GITHUB_URL: ${GITHUB_URL:-}
+      GITHUB_API_URL: ${GITHUB_API_URL:-}
       # Creates demo companies, adverts and accounts on first start.
       SEED_DEMO: ${SEED_DEMO:-true}
     volumes:
@@ -137,8 +153,21 @@ services:
       PERSONA_TEMPLATE_ID: ${PERSONA_TEMPLATE_ID:-}
       PERSONA_WEBHOOK_SECRET: ${PERSONA_WEBHOOK_SECRET:-}
       PERSONA_COMPLETED_IS_VERIFIED: ${PERSONA_COMPLETED_IS_VERIFIED:-false}
+      # Paying contractors, off unless set: see docs/payments.md.
+      PAYMENTS_PROVIDER: ${PAYMENTS_PROVIDER:-}
+      PAYMENTS_MOCK_IN_PRODUCTION: ${PAYMENTS_MOCK_IN_PRODUCTION:-false}
+      STRIPE_PAYMENTS_SECRET_KEY: ${STRIPE_PAYMENTS_SECRET_KEY:-}
+      STRIPE_PAYMENTS_WEBHOOK_SECRET: ${STRIPE_PAYMENTS_WEBHOOK_SECRET:-}
+      STRIPE_ACCOUNTS_WEBHOOK_SECRET: ${STRIPE_ACCOUNTS_WEBHOOK_SECRET:-}
+      PAYMENTS_CURRENCIES: ${PAYMENTS_CURRENCIES:-}
+      PLATFORM_FEE_PERCENT: ${PLATFORM_FEE_PERCENT:-0}
       # Coding exercises, off unless set: see docs/coding-exercises.md.
       CODE_RUNNER: ${CODE_RUNNER:-}
+      # Suggestions from GitHub, off unless set: see docs/profile-sources.md.
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GITHUB_URL: ${GITHUB_URL:-}
+      GITHUB_API_URL: ${GITHUB_API_URL:-}
       RUN_MIGRATIONS: 'false'
     volumes:
       - code-runner:/run/code-runner:ro

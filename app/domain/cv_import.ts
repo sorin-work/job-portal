@@ -1,14 +1,17 @@
 /**
- * Suggestions for a profile, read from a CV, and how they compare with what
- * the profile has. Reading the answer of the model is in cv_answer.ts.
+ * Suggestions for a profile, and how they compare with what the profile has.
+ * They come from a CV (cv_answer.ts reads the answer of the model), from
+ * GitHub (github_profile.ts) or from LinkedIn (linkedin_export.ts).
  */
 
-import type {
-  ProfileEducation,
-  ProfileExperience,
-  ProfileSkill,
-  SkillLevel,
-  StructuredProfile,
+import {
+  PROFILE_LIMITS,
+  type ProfileEducation,
+  type ProfileExperience,
+  type ProfileLink,
+  type ProfileSkill,
+  type SkillLevel,
+  type StructuredProfile,
 } from '#domain/profile'
 import { tagSlug } from '#domain/slug'
 import { words } from '#domain/words'
@@ -19,9 +22,23 @@ export type BasicField = keyof typeof BASIC_LIMITS
 export const BASIC_FIELDS = Object.keys(BASIC_LIMITS) as BasicField[]
 
 /** What the candidate should look at twice. */
-export type CvNote = 'not_in_cv' | 'incomplete' | 'only_years' | 'no_start' | 'no_end'
+export type CvNote =
+  'not_in_cv' | 'incomplete' | 'only_years' | 'no_start' | 'no_end' | 'small_part'
 
-export type SuggestedSkill = { name: string; level: SkillLevel | null; years: number | null }
+/** Why GitHub suggests a skill: the repositories it was found in. */
+export type SkillEvidence = {
+  /** How many are mostly written in it, and in how many more it is a part. */
+  main: number
+  part: number
+  /** Those with most of it, and the share it has of their code in percent. */
+  repositories: Array<{ name: string; url: string; share: number }>
+  /** When the first of them was created and the last one pushed to. */
+  from: string
+  until: string
+}
+
+type SkillValues = { name: string; level: SkillLevel | null; years: number | null }
+export type SuggestedSkill = SkillValues & { evidence?: SkillEvidence; notes?: CvNote[] }
 export type SuggestedJob = {
   title: string
   company: string
@@ -41,19 +58,40 @@ export type SuggestedStudy = {
   notes: CvNote[]
 }
 
+/** A GitHub account the candidate signed in to, or a website named there. */
+export type SuggestedLink = {
+  url: string
+  /** The number of the account and the time of signing in; null for a website. */
+  githubId: number | null
+  confirmedAt: string | null
+}
+
 export type CvSuggestions = Record<BasicField, string | null> & {
   skills: SuggestedSkill[]
   experiences: SuggestedJob[]
   educations: SuggestedStudy[]
   /** How many entries the model named that the CV does not. */
   invented: number
+  links?: SuggestedLink[]
+  /** What was read and what was not, in whole sentences. */
+  remarks?: string[]
+}
+
+export const NO_SUGGESTIONS: CvSuggestions = {
+  headline: null,
+  location: null,
+  summary: null,
+  skills: [],
+  experiences: [],
+  educations: [],
+  invented: 0,
 }
 
 export function isEmpty(suggestions: CvSuggestions) {
-  const { skills, experiences, educations } = suggestions
+  const { skills, experiences, educations, links = [] } = suggestions
   return (
     BASIC_FIELDS.every((field) => !suggestions[field]) &&
-    skills.length + experiences.length + educations.length === 0
+    skills.length + experiences.length + educations.length + links.length === 0
   )
 }
 
@@ -77,12 +115,23 @@ type StudyValues = Omit<SuggestedStudy, 'notes'>
 
 export type CvReview = {
   basics: Array<{ field: BasicField; value: string; current: string | null; ticked: boolean }>
-  skills: Array<ReviewItem<SuggestedSkill, ProfileSkill>>
+  skills: Array<ReviewItem<SkillValues, ProfileSkill> & { evidence?: SkillEvidence }>
   experiences: Array<ReviewItem<JobValues, ProfileExperience>>
   educations: Array<ReviewItem<StudyValues, ProfileEducation>>
+  links: ReviewLink[]
   /** Names of what the profile has already, in the words of the profile. */
   known: string[]
   invented: number
+  remarks: string[]
+}
+
+export type ReviewLink = {
+  key: string
+  url: string
+  /** The month of signing in, for a GitHub account. */
+  confirmed: string | null
+  /** On the profile already, and only the month would be new. */
+  current: boolean
 }
 
 const same = (a: string | null | undefined, b: string | null | undefined) =>
@@ -196,6 +245,7 @@ export function reviewSuggestions(
       return undefined
     }
   }
+  let room = PROFILE_LIMITS.skills - profile.skills.length
   const takeSkill = free(profile.skills)
   const takeJob = free(profile.experiences)
   const takeStudy = free(profile.educations)
@@ -204,14 +254,19 @@ export function reviewSuggestions(
     basics,
     skills: compare(
       'skill',
-      suggestions.skills.map((skill) => {
+      suggestions.skills.map(({ evidence, notes = [], ...skill }) => {
         const current = takeSkill((entry) => entry.slug === tagSlug(skill.name))
         // The spelling of the candidate stays.
         const values = current ? { ...skill, name: current.name } : skill
-        return { values, notes: [], current }
+        return { values, notes: current ? [] : notes, current }
       }),
       (skill) => skill.name
-    ),
+    ).map((item) => {
+      // Only as many ticks as the profile has room for.
+      const ticked = item.ticked && (!!item.current || room-- > 0)
+      const { evidence } = suggestions.skills[Number(item.key.slice('skill'.length))]
+      return { ...item, ticked, ...(evidence ? { evidence } : {}) }
+    }),
     experiences: compare(
       'job',
       suggestions.experiences.map((job) => {
@@ -243,7 +298,26 @@ export function reviewSuggestions(
       }),
       (study) => study.school
     ),
+    links: reviewLinks(suggestions.links ?? [], profile.links ?? [], known),
     known,
     invented: suggestions.invented,
+    remarks: suggestions.remarks ?? [],
   }
+}
+
+/** Never ticked: a link says who somebody is, so it is for them to say so. */
+function reviewLinks(
+  suggested: SuggestedLink[],
+  profile: ProfileLink[],
+  known: string[]
+): ReviewLink[] {
+  return suggested.flatMap(({ url, confirmedAt }, index) => {
+    const confirmed = confirmedAt?.slice(0, 7) ?? null
+    const current = profile.find((link) => link.url === url)
+    if (current && (!confirmed || current.confirmed === confirmed)) {
+      known.push(url)
+      return []
+    }
+    return [{ key: `link${index}`, url, confirmed, current: !!current }]
+  })
 }

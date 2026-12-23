@@ -1,0 +1,30 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  @if(what === 'removed')
+    <p>
+      {{ company }}
+      has removed the engagement for
+      <strong>{{ title }}</strong>. No time was entered for it.
+    </p>
+  @elseif(what === 'started')
+    <p>{{ company }} has started an engagement with you: <strong>{{ title }}</strong>.</p>
+  @else
+    <p>
+      {{ company }}
+      has changed your engagement
+      <strong>{{ title }}</strong>. This is how it is now:
+    </p>
+  @end
+  @if(what !== 'removed')
+    <ul>
+      @each(line in terms)
+        <li>{{ line }}</li>
+      @end
+    </ul>
+    <p>
+      If that is not what you agreed on, tell the company before you enter hours. Weeks that are approved do not change.
+    </p>
+  @end
+
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Open your work</a></p>
+@end

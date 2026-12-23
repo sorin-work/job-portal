@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
 import { MatchLine } from '~/components/match_summary'
+import { ByMeaning } from '~/components/meaning'
 import Pagination from '~/components/pagination'
 import StatusBadge from '~/components/status_badge'
 import { TalentFacts, TalentSkills } from '~/components/talent_profile'
@@ -24,6 +25,7 @@ type PoolPerson = {
   candidate: TalentCard
   asked: ContactStatus | null
   match: Match
+  byMeaning?: true
 }
 
 type Props = {
@@ -33,6 +35,7 @@ type Props = {
   counts: { applicants: number; pool: number }
   poolIsCut: boolean
   unknown: number
+  byMeaning: number
   rows: Array<Applicant | PoolPerson>
   meta: { currentPage: number; lastPage: number }
 }
@@ -75,6 +78,9 @@ function PoolRow({ row, jobId }: { row: PoolPerson; jobId: number }) {
           </Link>
         </h2>
         <TalentFacts candidate={candidate} />
+        {row.byMeaning ? (
+          <ByMeaning>their work is close to what the advert describes.</ByMeaning>
+        ) : null}
         <MatchLine match={row.match} />
         <TalentSkills skills={candidate.skills} more={candidate.moreSkills} />
       </div>
@@ -97,9 +103,9 @@ export default function Shortlist(props: Props) {
     return query ? `${base}?${query}` : base
   }
   const tabs: Array<[ShortlistPart, string, number]> = [
-    ['everyone', 'Everyone', counts.applicants + counts.pool],
+    ['everyone', 'Everyone', counts.applicants + counts.pool + props.byMeaning],
     ['applicants', 'Applicants', counts.applicants],
-    ['pool', 'Talent pool', counts.pool],
+    ['pool', 'Talent pool', counts.pool + props.byMeaning],
   ]
 
   return (
@@ -121,6 +127,13 @@ export default function Shortlist(props: Props) {
           People from the pool have no name until they say yes. One of them may be among your
           applicants as well; you learn that only from them.
         </p>
+        {props.byMeaning && props.part !== 'applicants' ? (
+          <p>
+            At the end {props.byMeaning === 1 ? 'is one person' : `are ${props.byMeaning} people`}{' '}
+            from the pool whose work sounds like the advert in other words. An AI model compared the
+            texts. They are not placed among the others, because not everybody agrees to that.
+          </p>
+        ) : null}
         {!props.isOpen ? (
           <p>The advert is not open, so nobody from the talent pool can be invited to it.</p>
         ) : null}

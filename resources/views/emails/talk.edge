@@ -1,0 +1,27 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  @each(line in lines)
+    <p>{{ line }}</p>
+  @end
+  @if(facts.length)
+    <table style="border-collapse:collapse;margin:0 0 16px;">
+      @each(fact in facts)
+        <tr>
+          <td style="padding:4px 16px 4px 0;color:#64748b;vertical-align:top;">{{ fact.label }}</td>
+          <td style="padding:4px 0;">
+            @if(fact.href)
+              <a href="{{ fact.href }}" style="color:#1f5fbf;">{{ fact.value }}</a>
+            @else
+              {{ fact.value }}
+            @end
+          </td>
+        </tr>
+      @end
+    </table>
+  @end
+  @each(line in after)
+    <p>{{ line }}</p>
+  @end
+
+  <p><a href="{{ action.url }}" style="color:#1f5fbf;">{{ action.label }}</a></p>
+@end

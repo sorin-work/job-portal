@@ -34,6 +34,31 @@ on my machine; there are no releases on a registry.
 - Two or three questions of a company answered on video or in writing before a
   date. Uploads go on after a lost connection, nothing analyses a video, it is
   deleted after 90 days, and the candidate can delete it earlier
+- Picking a time for a talk with a person, in one's own time zone, with a
+  calendar file and a reminder the day before
+- Offers to read, accept or decline on a page, with a reminder before they run
+  out and a page to print. An accepted offer stays with the company after the
+  account is deleted, for ten years at most
+- Work by the hour after the hire: enter time per day, submit the week, take it
+  back, correct an approved one. Entered by hand; nothing measures or watches
+- Invoices for approved weeks, and payouts where the site has a payment provider
+- Yes or no to a place in a project before a date; when all places are taken a
+  yes leads to a waiting list, and the page says so
+- Personal links to adverts with a referral reward, with the number of people
+  who applied through them and the state of the rewards. Applicants are told
+  before sending what the sender will see, and can leave the referral out
+- Suggestions for the profile from public GitHub repositories, with the evidence
+  and without a claim about level or years; the access is ended after reading
+- Suggestions from the ZIP file with one's own data that LinkedIn offers; only
+  four files in it are opened and it is not stored
+- Links on the profile, copied into applications; a GitHub account can be shown
+  as confirmed, with the month
+- "For you" can also show adverts that say the same in other words. It is off
+  until a candidate agrees, because their skills and jobs go to an embedding
+  model
+- The application form says that the company may fetch an application into its
+  own system. When an account is deleted, that system is told. Of applications
+  from before, the API shows no personal data
 
 ### Employers
 
@@ -54,6 +79,31 @@ on my machine; there are no releases on a registry.
   scorecards and drafts wait, and running interviews finish
 - Drafts of adverts and remarks on them by a language model; an advert with
   gaps left in it cannot be published
+- Booking a talk with a person: times on offer that are booked only once,
+  calendar files by email that follow every change
+- Offers with pay, hours, dates and a text from the company's templates. The team
+  writes them, owners send them; a changed offer replaces the one before. While
+  an offer is open the applicant cannot be moved, except to rejected
+- Engagements with contractors: a rate that can change from a day on, a weekly
+  limit, first and last day, filled in from the accepted offer. Weekly
+  timesheets to approve or send back; approved weeks are locked, and mistakes
+  are put right by corrections
+- Invoices from approved weeks, with credit notes, numbers without gaps and a
+  page to print. Companies mark them as paid, or pay through Stripe Connect (off
+  by default, never run against Stripe so far)
+- Projects with several places: applicants and people from the talent pool who
+  accepted a request are offered places in one step, with a list of who was left
+  out and why; a waiting list whose order changes with a reason
+- A referral reward per advert, who referred an applicant, and a list of rewards
+  to confirm and to mark as paid. A referral changes no match and no order
+- A page that says where hiring gets stuck: days per stage, who goes on, time to
+  hire, interviews started and finished, by month and per advert, with a CSV.
+  Applicants who still wait are part of the numbers
+- A read-only API for adverts and applications, with tokens per company, and
+  signed webhooks with a log, for connecting an HR system. Interviews, scores
+  and notes stay on the site
+- The talent pool search and the shortlist also find people whose work means the
+  same, marked and after everybody else. Quotes search for exact words
 
 ### Admins
 
@@ -67,6 +117,10 @@ on my machine; there are no releases on a registry.
   model shift with a name, a second language or the order of answers, and how
   often teams corrected them
 - Guides for general interviews and question banks for skill tests
+- A purpose "Matching by meaning" for a model for embeddings, with the size and
+  the cost of the first run before it starts
+- A page Money with balances, invoices that need somebody and a check of the
+  ledger; a platform fee as a setting, 0 by default
 - A page for background work with what has failed, to try it again
 - The audit log says whether an admin acted as admin or for the board's own
   company, and can be filtered by it
@@ -77,6 +131,9 @@ on my machine; there are no releases on a registry.
 - A scorecard that found no language model kept its claim for a minute, and
   the try counted
 - Two schedulers no longer send the same alert or reminder twice
+- Withdrawing an application no longer overwrites a hire or a rejection that
+  happens at the same moment
+- Plain text emails show names like "O'Neill & Co" as they are
 
 ### Other
 
@@ -88,6 +145,9 @@ on my machine; there are no releases on a registry.
   otherwise (`LLM_PARALLEL`)
 - Requests to an address that a company typed in go to public addresses only
 - Rate limits start fresh for every test
+- The compose file builds its database from `docker/db`: `postgres:17-alpine` with
+  pgvector. Existing volumes work as they are, and so do databases without
+  pgvector
 
 ## 0.3.0 (2026-10-30)
 

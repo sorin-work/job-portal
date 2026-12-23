@@ -21,10 +21,11 @@ export default function Privacy() {
             If you switch it on, companies with an open advert see your headline, your text about
             yourself, your skills, your job titles with years and descriptions, and your country if
             you chose one. They see the names of your employers only if you allow it. They do not
-            see your name, email, phone, CV, city or education. We take names, addresses, phone
-            numbers and links out of the text as far as we recognise them; the preview shows you the
-            result. A company you applied to may recognise you by it. If you allow it, they also see
-            that you have a valid general interview and in which field, and nothing more about it.
+            see your name, email, phone, CV, city, education or links. We take names, addresses,
+            phone numbers and links out of the text as far as we recognise them; the preview shows
+            you the result. A company you applied to may recognise you by it. If you allow it, they
+            also see that you have a valid general interview and in which field, and nothing more
+            about it.
           </li>
           <li>
             You are hidden from the companies in your experience unless you let them in, and from
@@ -59,10 +60,37 @@ export default function Privacy() {
             else sees it.
           </li>
           <li>
+            If this site is set up for it, you can connect GitHub to get suggestions. We ask GitHub
+            only for what is public: which account it is, the website on it, and the names, dates
+            and languages of repositories that belong to it. We read that once, end the access and
+            keep no key to your account. The suggestions wait like those from a CV. If you put the
+            account on your profile, we keep its address, its number and when you signed in to it,
+            and the companies you apply to see the address with "confirmed" and the month. That says
+            that you could sign in to it then, not who wrote what is there. If the account is
+            confirmed on another profile here, whoever connects it is told so, without a name.
+          </li>
+          <li>
+            You can also upload the file with your data that LinkedIn gives you. We open only the
+            parts with your profile (headline, summary and location), positions, education and
+            skills. Messages, connections and contacts that may be in it are never opened, and the
+            file is not stored. We ask LinkedIn for nothing. No AI model is used for this.
+          </li>
+          <li>
             When you apply, the company gets a copy of your name, email, phone, headline, skills,
-            experience, education, CV, cover letter and answers, and the availability and work
-            preferences you leave in the form. That copy stays the same if you edit your profile
-            later.
+            experience, education, links, CV, cover letter and answers, and the availability and
+            work preferences you leave in the form. That copy stays the same if you edit your
+            profile later.
+          </li>
+          <li>
+            The company may fetch that application, with the CV, from this site into a hiring system
+            of its own, which may be run by another company. It can fetch what is in the sentence
+            before, but not a minimum pay, even a shared one, and not which skill tests you passed.
+            What happens here afterwards cannot be fetched: interviews, scores, recordings, videos,
+            code, notes, ratings and whether you had your identity checked. The other system is only
+            told, with a number and not your name, that you applied, withdrew, were moved to another
+            stage or finished a written interview. How long that system keeps its copy is up to the
+            company, so ask the company about it. Of applications you sent before the form said
+            this, the company can fetch only the advert, the stage and the dates.
           </li>
           <li>
             Some adverts may be from whoever runs this site. They carry the mark "{HOUSE_MARK}" next
@@ -95,6 +123,20 @@ export default function Privacy() {
             your skills, full years and the skill tests you show, and your name is not on it. If you
             applied as well, you are on it twice and the company is not told, but it may recognise
             you.
+          </li>
+          <li>
+            If this site is set up for it, you can agree to be matched by meaning, so that you and
+            an advert find each other although you use different words. It is off until you say yes.
+            Then your headline, your skills and the titles and descriptions of your jobs are sent to
+            an AI model, which may be run by another company, and again when they change. Names,
+            contact details, employers, and lines about age, nationality, gender or family are taken
+            out before, as far as the software recognises them; your text about yourself, places,
+            dates and education are not sent. The model answers with a row of numbers, which we
+            store. It puts adverts on your list of jobs for you, and you on the lists of companies
+            that can find you anyway, always marked and after everybody who fits by skills or words.
+            It changes no score. The numbers are deleted when you switch it off or delete your
+            account. If you only stop letting companies find you, no company finds you by them, and
+            they are kept for your own list.
           </li>
           <li>
             A company can invite you to a written interview in which an AI model asks the questions.
@@ -189,8 +231,56 @@ export default function Privacy() {
             answers stay with the application like its other parts.
           </li>
           <li>
+            If you apply after you opened somebody's referral link, the form says so before you send
+            it, and you can leave the referral out. If you keep it, the company sees on your
+            application who sent the link. That person sees how many people applied through it, and
+            if you are hired, that a reward is waiting and later whether you were still there after
+            the time the advert names. They never see your name, your application or that you were
+            rejected, but if you are the only one who used the link they can tell that it is about
+            you. To see that a link is not the sender's own, we compare the email addresses and
+            phone numbers of the two accounts. A referral is no part of your match.
+          </li>
+          <li>
+            A company can send you an offer with pay, dates and a text. We store what it sent,
+            exactly as you saw it, and your answer: when you accepted and the name you typed, or
+            that you declined and the reason if you give one. The team of that company reads all of
+            it, and nobody else on this site. An offer you accepted is an agreement between you and
+            the company, so it stays with the company when you delete your account, with your name,
+            the terms, the text and the time, for ten years at most after that. You cannot read it
+            here any more then, so print it first. All other offers are deleted with your account.
+            If this copy of the app uses an outside service for signing, the page of the offer names
+            it, and the offer, your name and your email address go there only when you press the
+            button.
+          </li>
+          <li>
+            A company can offer you times for a talk with a person. We store the times, the one you
+            picked, the time zone you chose for it and what you write to the company about it. You
+            see the names of the colleagues who take part, and they see yours. If somebody else
+            takes a time, it is gone from your page and nothing says why; other applicants learn as
+            little about you. Both sides get emails with a file for the calendar, in which your name
+            is written for the company. If you put such a file into your calendar, or a colleague
+            does, the entry there is not in our hands. When a talk is cancelled, everybody it
+            concerns gets a file that takes it out again, also when you delete your account.
+          </li>
+          <li>
             You can withdraw an application at any time before a decision. The company sees that you
             withdrew.
+          </li>
+          <li>
+            A company sees how long its applications stay in each stage, as numbers over all of
+            them, and which applicants have waited the longest, so that it notices when it keeps
+            people waiting. These numbers are not split by anything about you.
+          </li>
+          <li>
+            A company that knows you, from an application or because you said yes to its request,
+            can offer you a place in a project. We store the offer, your answer, the days, whether
+            you wait for a place and at which position. The company's team sees that next to your
+            name. If you do not answer, withdraw the application the offer came from, switch the
+            search off or hide from the company, the offer shows as "no answer". A place you already
+            have stays until you give it up or the company ends it. A company is not told about your
+            projects at other companies; if two overlap, only you see it. When the company takes you
+            out it has to give a reason, which you can read. When it changes the order of a waiting
+            list it notes why, which only its team reads; ask them if you want to know.
           </li>
           <li>
             If this copy of the app offers identity checks, they are optional. An outside provider,
@@ -201,31 +291,105 @@ export default function Privacy() {
             and whether the names are the same; they are never told about a check that failed.
           </li>
           <li>
+            If a company hires you as a contractor and starts an engagement here, it enters your
+            rate, a weekly limit and the dates. You enter the time you worked per day and, if you
+            like, a note. That is all there is: nothing measures your time, takes screenshots or
+            watches what you do. The company's team sees a week once you submit it, and not your
+            drafts or your time zone. Approved weeks are locked. If you delete your account, weeks
+            that are not approved are deleted, and so are all your notes and reasons. The approved
+            ones stay with the company, because its accounts are made of them: the days, hours,
+            rates and sums with the title and the dates of the engagement. Your name and contact
+            details are not in them, but an offer you accepted and the invoices here have your name,
+            and so may the company's own papers, so it can still tell whose hours they were.
+          </li>
+          <li>
+            An invoice for approved weeks shows your name, the details you entered for invoices, and
+            the hours, rates and sums. You and the company see it. Once issued it is never changed
+            and never deleted, because both of you have to keep such papers for years by law. So it
+            stays, with your name on it, when you delete your account; what goes is the link to your
+            account and the details you entered for further invoices. Our own ledger has sums and
+            numbers of invoices and no names. While money for you is on its way, your account cannot
+            be deleted, because we would no longer know where to send it.
+          </li>
+          <li>
+            If this site can pay you and you set up payouts, we send your email address and your
+            country to the payment provider, Stripe. Your bank details and whatever else it needs
+            you enter there. We never see them; we keep the number of your account there and whether
+            it is ready. The company sees whether you can be paid through this site, and nothing
+            more about it. The provider also gets the number and the sum of each invoice. The
+            account there is yours: deleting your account here removes its number from this site but
+            does not close it.
+          </li>
+          <li>
             Deleting your account removes your profile, skill tests, work preferences, CV files,
-            saved jobs, alerts, general interviews and contact requests, with what you shared
-            through them, and removes your details, the copy of your profile, CV, cover letter,
-            answers, interviews with their recordings and scores, coding exercises with every run,
-            answers on video, and preferences from every application. The company keeps only that an
-            anonymous application existed and how far it went. If you had your identity checked, we
-            also ask the provider to delete what it collected, and keep the number of that check
-            until the provider confirms.
+            saved jobs, alerts, general interviews, places in projects and contact requests, with
+            what you shared through them, and removes your details, the copy of your profile, CV,
+            cover letter, answers, interviews with their recordings and scores, coding exercises
+            with every run, answers on video, talks, and preferences from every application. On this
+            site the company keeps only that an anonymous application existed, how far it went and
+            when, and if it hired you through a referral link, also who sent it and whether a reward
+            was due. An offer that you accepted, the hours a company approved and the invoices for
+            them stay there as well, as described above. If it fetched your application into a
+            system of its own, we let that system know that you are gone, but we cannot delete the
+            copy there; only the company can. If you had your identity checked, we also ask the
+            provider to delete what it collected, and keep the number of that check until the
+            provider confirms.
+          </li>
+        </ul>
+        <h2 className="pt-2 text-lg font-semibold">If you refer somebody</h2>
+        <ul className="list-disc space-y-1 pl-6">
+          <li>
+            Your personal link to an advert has a random code and not your name. Who opens it is not
+            told whose it is. We send your link to nobody and store nothing about people who only
+            open it, so we cannot tell you about them either.
+          </li>
+          <li>
+            If somebody applies through it, the company sees your name on that application, and your
+            email address as well if it hires them, so that it can pay you.
+          </li>
+          <li>
+            If you delete your account, your links stop working, your name goes from the
+            applications and rewards that are not paid yet end. The company keeps that there was a
+            reward and whether it was paid, without your name.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Employers</h2>
         <ul className="list-disc space-y-1 pl-6">
           <li>
-            What your team does in the company (adverts, moves of applicants, invitations) is
-            recorded in the activity log, with the email of who did it. So is every profile opened
-            in the talent pool, with a random code instead of a name.
+            What your team does in the company (adverts, moves of applicants, invitations, offers of
+            places in projects, rates, approvals and invoices of contractors) is recorded in the
+            activity log, with the email of who did it. So is every profile opened in the talent
+            pool, with a random code instead of a name.
+          </li>
+          <li>
+            An offer you send carries your name, and the candidate can read it. It keeps your name
+            when you delete your account, because it is part of what was sent.
           </li>
           <li>
             CV links work for ten minutes and only for members of the company; for our own adverts
-            that includes the admins of this site.
+            that includes the admins of this site. A program of the company that has a token gets
+            links that work for five minutes for whoever has them.
+          </li>
+          <li>
+            If your owners make tokens for our API, we store the name of each, who made it, when it
+            was last used and a fingerprint of it, but not the token. If they add a webhook, we
+            store its address, its secret encrypted, and for thirty days what we sent there and
+            whether it arrived; a message has numbers in it and no names. A message that somebody
+            deleted their account is kept until it has arrived or the webhook is deleted. Making and
+            revoking tokens and changing webhooks is recorded in the activity log.
           </li>
           <li>
             If this site has an AI model set up and you ask it to draft or check an advert, your
             notes and the company name, or the advert's text, go to whoever runs that model. That
             happens only when you press the button. The app does not store the notes or the answer.
+          </li>
+          <li>
+            If this site matches by meaning, the text of your open adverts goes to the AI model that
+            it uses for this, and so do the words you search the talent pool with, except words in
+            quotes. Email addresses, phone numbers and links are taken out as far as the software
+            recognises them. We store numbers that stand for an advert until it is closed. The words
+            of a search are not stored in the database; the numbers for the last ones stay in the
+            memory of the server for a while.
           </li>
           <li>
             For every call to an AI model the app counts what it was for, your company, the model,
@@ -239,22 +403,33 @@ export default function Privacy() {
             What candidates write in interviews then goes to the provider you chose, except for
             those who agreed to an interview before this page said so.
           </li>
+          <li>
+            If you pay an invoice through this site, you do that on the pages of the payment
+            provider, Stripe. It learns the number and the sum of the invoice from us, and your card
+            or bank details from you. We keep the number of the payment, the sum, and whether it was
+            refunded or disputed. Messages from the provider are kept for 90 days, as numbers only.
+            What you enter for your invoices is printed on them and stays there.
+          </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">Emails and other work in the background</h2>
         <p>
-          Emails, reading a CV and scoring an interview wait in a list until the app gets to them,
-          usually a second. The list says what to do and for which record, by number, and not your
-          name, address or texts. Links that open an account are kept in it encrypted. What an entry
-          says is deleted when it is done, and after two weeks if it keeps failing; that it was done
-          is kept for a day. Entries for your account are deleted with it.
+          Emails, reading a CV, scoring an interview and messages to webhooks wait in a list until
+          the app gets to them, usually a second. The list says what to do and for which record, by
+          number, and not your name, address or texts. Links that open an account, and the code with
+          which GitHub lets us read once, are kept in it encrypted. What an entry says is deleted
+          when it is done, and after two weeks if it keeps failing; that it was done is kept for a
+          day. Entries for your account are deleted with it.
         </p>
         <h2 className="pt-2 text-lg font-semibold">Cookies</h2>
         <p>
           One session cookie keeps you signed in and one cookie protects forms against cross-site
-          requests. There are no tracking or advertising cookies. While you write an answer in an
-          interview or tick answers in a skill test, what is not sent yet is kept in your browser
-          until it is sent. The same goes for the code of a coding exercise, until the exercise is
-          over and you have seen its page.
+          requests. If you open a referral link, a third one remembers which link and when, for 30
+          days at most, so that whoever sent it gets credit if you apply. It says nothing about you,
+          is read by this site only, and goes when you send the form or press "Forget the link" on
+          the advert. There are no advertising cookies and none that follow you around. While you
+          write an answer in an interview or tick answers in a skill test, what is not sent yet is
+          kept in your browser until it is sent. The same goes for the code of a coding exercise,
+          until the exercise is over and you have seen its page.
         </p>
       </article>
     </AppLayout>

@@ -7,12 +7,17 @@ import { ApplicantMatch } from '~/components/match_summary'
 import StatusBadge from '~/components/status_badge'
 import { ApplicantPreferences } from '~/components/work_preferences'
 import InterviewCard, { InterviewTranscript, type Interviews } from '~/components/interview_card'
+import { ReferralNote, type TeamReferral } from '~/components/referrals'
 import InvitationNote, { type Invitation } from '~/components/invitation_note'
 import ExerciseCard, { type ExerciseState } from '~/components/exercise_card'
 import ScorecardCard, { type Scorecard } from '~/components/scorecard'
 import GeneralInterviews, { type TeamGeneralInterview } from '~/components/general_interviews_team'
 import VideoAnswers, { type VideoAnswersProps } from '~/components/video_answers'
+import { ApplicantProjects, type ApplicantProject } from '~/components/project_places'
+import { OffersCard, type TeamOffers } from '~/components/offer'
+import TalkCard, { type ApplicantTalk } from '~/components/talk_card'
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
+import { EngagementNote, type EngagementNoteData } from '~/components/work'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
@@ -146,6 +151,11 @@ type Props = {
   exercise: ExerciseState
   generalInterviews: TeamGeneralInterview[]
   videoAnswers: VideoAnswersProps
+  referral: TeamReferral | null
+  projects: ApplicantProject[]
+  offers: TeamOffers
+  talk: ApplicantTalk
+  work: EngagementNoteData
 }
 
 export default function ApplicantShow(props: Props) {
@@ -233,76 +243,6 @@ export default function ApplicantShow(props: Props) {
 
         <aside className="space-y-6">
           <Card>
-            <h2 className="mb-2 font-semibold">Rating</h2>
-            <Stars applicationId={application.id} value={application.rating.mine} />
-            <p className="mt-2 text-sm text-slate-600">
-              {application.rating.count === 0
-                ? 'Nobody has rated yet.'
-                : `Team average ${application.rating.average} from ${application.rating.count}`}
-            </p>
-            {application.rating.split ? (
-              <p className="mt-1 text-sm text-amber-700">The team disagrees; worth a chat.</p>
-            ) : null}
-            {application.rating.byMember.length > 1 ? (
-              <ul className="mt-2 text-xs text-slate-500">
-                {application.rating.byMember.map((r) => (
-                  <li key={r.name}>
-                    {r.name}: {r.score}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </Card>
-          {application.moves.length > 0 ? (
-            <Card>
-              <h2 className="mb-3 font-semibold">Move to</h2>
-              <div className="flex flex-wrap gap-2">
-                {application.moves.map((stage) => (
-                  <Button
-                    key={stage}
-                    type="button"
-                    variant={stage === 'rejected' ? 'danger' : 'secondary'}
-                    onClick={() => {
-                      const question =
-                        stage === 'rejected'
-                          ? `Reject ${application.name}? They get an email.`
-                          : null
-                      if (question && !confirm(question)) return
-                      router.post(
-                        `/employer/applications/${application.id}/status`,
-                        { status: stage },
-                        { preserveScroll: true }
-                      )
-                    }}
-                  >
-                    {STAGE_LABELS[stage]}
-                  </Button>
-                ))}
-              </div>
-              <p className="mt-3 text-xs text-slate-500">
-                Interview, offer, hired and rejected send the candidate an email.
-              </p>
-            </Card>
-          ) : null}
-          {application.anonymised ? null : (
-            <Card>
-              <ApplicantMatch match={application.match} />
-            </Card>
-          )}
-          <InvitationNote invitation={invitation} />
-          <InterviewCard
-            applicationId={application.id}
-            jobId={job.id}
-            name={application.name}
-            interviews={interviews}
-          />
-          <ExerciseCard
-            applicationId={application.id}
-            jobId={job.id}
-            name={application.name}
-            exercise={exercise}
-          />
-          <Card>
             <dl className="space-y-2 text-sm">
               {application.headline ? (
                 <div>
@@ -363,6 +303,81 @@ export default function ApplicantShow(props: Props) {
               ) : null}
             </dl>
           </Card>
+          <Card>
+            <h2 className="mb-2 font-semibold">Rating</h2>
+            <Stars applicationId={application.id} value={application.rating.mine} />
+            <p className="mt-2 text-sm text-slate-600">
+              {application.rating.count === 0
+                ? 'Nobody has rated yet.'
+                : `Team average ${application.rating.average} from ${application.rating.count}`}
+            </p>
+            {application.rating.split ? (
+              <p className="mt-1 text-sm text-amber-700">The team disagrees; worth a chat.</p>
+            ) : null}
+            {application.rating.byMember.length > 1 ? (
+              <ul className="mt-2 text-xs text-slate-500">
+                {application.rating.byMember.map((r) => (
+                  <li key={r.name}>
+                    {r.name}: {r.score}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Card>
+          {application.moves.length > 0 ? (
+            <Card>
+              <h2 className="mb-3 font-semibold">Move to</h2>
+              <div className="flex flex-wrap gap-2">
+                {application.moves.map((stage) => (
+                  <Button
+                    key={stage}
+                    type="button"
+                    variant={stage === 'rejected' ? 'danger' : 'secondary'}
+                    onClick={() => {
+                      const question =
+                        stage === 'rejected'
+                          ? `Reject ${application.name}? They get an email.`
+                          : null
+                      if (question && !confirm(question)) return
+                      router.post(
+                        `/employer/applications/${application.id}/status`,
+                        { status: stage },
+                        { preserveScroll: true }
+                      )
+                    }}
+                  >
+                    {STAGE_LABELS[stage]}
+                  </Button>
+                ))}
+              </div>
+              <p className="mt-3 text-xs text-slate-500">
+                Interview, offer, hired and rejected send the candidate an email.
+              </p>
+            </Card>
+          ) : null}
+          <OffersCard applicationId={application.id} offers={props.offers} />
+          {application.anonymised ? null : (
+            <Card>
+              <ApplicantMatch match={application.match} />
+            </Card>
+          )}
+          <EngagementNote side="company" applicationId={application.id} work={props.work} />
+          <InvitationNote invitation={invitation} />
+          <ReferralNote referral={props.referral} invited={invitation !== null} />
+          <ApplicantProjects projects={props.projects} />
+          <TalkCard applicationId={application.id} talk={props.talk} />
+          <InterviewCard
+            applicationId={application.id}
+            jobId={job.id}
+            name={application.name}
+            interviews={interviews}
+          />
+          <ExerciseCard
+            applicationId={application.id}
+            jobId={job.id}
+            name={application.name}
+            exercise={exercise}
+          />
           {application.anonymised ? null : (
             <ApplicantPreferences
               preferences={application.preferences}

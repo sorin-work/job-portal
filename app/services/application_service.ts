@@ -12,6 +12,7 @@ import type { SharedPreferences } from '#domain/availability'
 import { makeSnapshot } from '#domain/profile'
 import { mailAddressesOf } from '#services/company_people'
 import { loadStructuredProfile } from '#services/profile_service'
+import { recordApplicationEvent } from '#services/webhook_service'
 
 /**
  * Making an application, wherever it comes from: the form on the advert or a
@@ -53,6 +54,8 @@ export async function insertApplication(
       cvName: data.cv?.name ?? null,
       preferences: data.preferences,
       status: 'new',
+      // Both forms say so before it is sent.
+      fetchable: true,
     },
     { client: trx }
   )
@@ -63,6 +66,7 @@ export async function insertApplication(
   for (const answer of data.answers) {
     await ApplicationAnswer.create({ applicationId: application.id, ...answer }, { client: trx })
   }
+  await recordApplicationEvent('application.received', application.id, trx)
   return application
 }
 

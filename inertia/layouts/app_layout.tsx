@@ -32,7 +32,7 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
       >
         Skip to the content
       </a>
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-slate-200 bg-white print:hidden">
         <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm">
           <Link href="/" className="mr-4 text-base font-semibold text-slate-900">
             job-portal
@@ -42,6 +42,7 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
             <>
               <NavLink href="/for-you">For you</NavLink>
               <NavLink href="/applications">Applications</NavLink>
+              <NavLink href="/work">Work</NavLink>
               <NavLink href="/saved">Saved</NavLink>
               <NavLink href="/alerts">Alerts</NavLink>
               <NavLink href="/contact-requests">Requests</NavLink>
@@ -68,6 +69,8 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
               </NavLink>
               <NavLink href="/employer/jobs">Adverts</NavLink>
               <NavLink href="/employer/talent">Talent</NavLink>
+              <NavLink href="/employer/projects">Projects</NavLink>
+              <NavLink href="/employer/work">Work</NavLink>
               <NavLink href="/employer/company">Company</NavLink>
               <NavLink href="/employer/activity">Activity</NavLink>
             </>
@@ -119,7 +122,7 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
         </div>
         {props.children}
       </main>
-      <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
+      <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500 print:hidden">
         job-portal ·{' '}
         <Link href="/privacy" className="hover:underline">
           Privacy

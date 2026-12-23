@@ -1,9 +1,9 @@
 @if(event === 'finished')
-An applicant finished the coding exercise for {{ job }}. You can read the code now.
+An applicant finished the coding exercise for {{{ job }}}. You can read the code now.
 @elseif(event === 'declined')
-An applicant for {{ job }} would rather show their work in another way than with the coding exercise. That says nothing about how well they fit; please get in touch with them.
+An applicant for {{{ job }}} would rather show their work in another way than with the coding exercise. That says nothing about how well they fit; please get in touch with them.
 @else
-A coding exercise for {{ job }} was left open and is closed now. You can read what is there and let the applicant continue.
+A coding exercise for {{{ job }}} was left open and is closed now. You can read what is there and let the applicant continue.
 @end
 
-Open the exercise: {{ url }}
+Open the exercise: {{{ url }}}

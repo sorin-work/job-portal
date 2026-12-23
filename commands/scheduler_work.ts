@@ -9,7 +9,7 @@ import type { CommandOptions } from '@adonisjs/core/types/ace'
 export default class SchedulerWork extends BaseCommand {
   static commandName = 'scheduler:work'
   static description =
-    'Run the periodic tasks (expire adverts and contact requests, remind of ending adverts, close unfinished interviews, send job alerts, settle identity checks, forget old CV suggestions, score interviews) in a loop'
+    'Run the periodic tasks of the site (what has run out, reminders, job alerts, clean-up, work for the queue) in a loop'
 
   static options: CommandOptions = {
     startApp: true,
@@ -45,6 +45,9 @@ export default class SchedulerWork extends BaseCommand {
       const { endOldRequests } = await import('#services/contact_request_service')
       const ended = await endOldRequests()
       if (ended) this.logger.info(`${ended} contact requests ended without an answer`)
+      const { endOldOffers } = await import('#services/project_places')
+      const places = await endOldOffers()
+      if (places) this.logger.info(`${places} offers of a place ended without an answer`)
       const { sendDueAlerts } = await import('#services/alert_service')
       const sent = await sendDueAlerts()
       if (sent) this.logger.info(`${sent} alert emails queued`)
@@ -60,11 +63,24 @@ export default class SchedulerWork extends BaseCommand {
       const { sweepVideos } = await import('#services/video_answer_service')
       const videos = await sweepVideos()
       if (videos) this.logger.info(`${videos} video answers deleted`)
+      const talks = await import('#services/talk_service')
+      await talks.releaseAbsentPeople()
+      const reminders = await talks.remindOfTalks()
+      if (reminders) this.logger.info(`${reminders} talks reminded of`)
       const exercises = await import('#services/exercise_service')
       const unfinished = await exercises.closeOverdueExercises()
       if (unfinished) this.logger.info(`${unfinished} unfinished coding exercises closed`)
       const tested = await exercises.checkHandIns()
       if (tested) this.logger.info(`${tested} coding exercises tested`)
+      const { askAboutRewards } = await import('#services/referral_service')
+      const rewards = await askAboutRewards()
+      if (rewards) this.logger.info(`${rewards} companies asked about a referral reward`)
+      const { workOnOffers } = await import('#services/offer_service')
+      const offers = await workOnOffers()
+      if (offers.expired) this.logger.info(`${offers.expired} offers ran out`)
+      if (offers.reminded) this.logger.info(`${offers.reminded} candidates reminded of an offer`)
+      const { refreshSignings } = await import('#services/signing/signing_service')
+      await refreshSignings()
       const { deleteOldCalls } = await import('#services/llm/calls')
       await deleteOldCalls()
       const { closeOverdueAttempts } = await import('#services/skill_test_service')
@@ -73,6 +89,20 @@ export default class SchedulerWork extends BaseCommand {
       const { queueFinishedInterviews } = await import('#services/scorecard_service')
       const scoring = await queueFinishedInterviews()
       if (scoring) this.logger.info(`${scoring} interviews queued for scoring`)
+      const { remindOfWeeks } = await import('#services/engagement_service')
+      const remindedWeeks = await remindOfWeeks()
+      if (remindedWeeks) this.logger.info(`${remindedWeeks} contractors reminded of their hours`)
+      const { announceWaitingWeeks } = await import('#services/timesheet_service')
+      const teams = await announceWaitingWeeks()
+      if (teams) this.logger.info(`${teams} companies told about hours to approve`)
+      const { keepMoneyMoving, watchLedger } = await import('#services/payments/upkeep')
+      await keepMoneyMoving()
+      await watchLedger()
+      const { tidyWebhooks } = await import('#services/webhook_service')
+      const erasures = await tidyWebhooks()
+      if (erasures) this.logger.info(`${erasures} missed deletions sent to webhooks again`)
+      const { tendVectors } = await import('#services/meaning/tracking')
+      if (await tendVectors()) this.logger.info('vectors queued for matching by meaning')
       const { isStuck } = await import('#services/background/queue')
       if (await isStuck()) {
         this.logger.error('no worker sends emails: start `node ace background:work`')

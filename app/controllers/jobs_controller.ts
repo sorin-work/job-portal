@@ -10,6 +10,7 @@ import Tag from '#models/tag'
 import { matchCandidate } from '#services/match_service'
 import db from '@adonisjs/lucid/services/db'
 import { worksFor } from '#services/company_people'
+import { referralOnAdvert } from '#presenters/referral_presenter'
 
 export default class JobsController {
   async index({ inertia, request }: HttpContext) {
@@ -40,7 +41,8 @@ export default class JobsController {
     )
   }
 
-  async show({ inertia, params, response, auth }: HttpContext) {
+  async show(ctx: HttpContext) {
+    const { inertia, params, response, auth } = ctx
     const ref = parseJobRef(params.ref)
     if (!ref) return response.notFound()
 
@@ -119,6 +121,7 @@ export default class JobsController {
             location: job.company.location,
           },
         },
+        referral: await referralOnAdvert(ctx, job),
       },
       { meta: jobMeta(job) }
     )

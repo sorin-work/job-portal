@@ -93,6 +93,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   | app/services/identity/registry.ts
   |----------------------------------------------------------
   */
+  // For offers: "mock" in development, or empty. See app/services/signing/registry.ts
+  SIGNING_PROVIDER: Env.schema.string.optional(),
   IDENTITY_PROVIDER: Env.schema.string.optional(),
   IDENTITY_MOCK_IN_PRODUCTION: Env.schema.boolean.optional(),
   STRIPE_SECRET_KEY: Env.schema.string.optional(),
@@ -110,4 +112,30 @@ export default await Env.create(new URL('../', import.meta.url), {
   */
   CODE_RUNNER: Env.schema.string.optional(),
   CODE_RUNNER_SOCKET: Env.schema.string.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Suggestions for a profile from GitHub: off without the id and
+  | the secret of an OAuth app. See docs/profile-sources.md
+  |----------------------------------------------------------
+  */
+  GITHUB_CLIENT_ID: Env.schema.string.optional(),
+  GITHUB_CLIENT_SECRET: Env.schema.string.optional(),
+  // Only for a GitHub Enterprise Server, or a stand-in.
+  GITHUB_URL: Env.schema.string.optional(),
+  GITHUB_API_URL: Env.schema.string.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Paying invoices of contractors: off without a provider.
+  | See docs/payments.md and app/services/payments/registry.ts
+  |----------------------------------------------------------
+  */
+  PAYMENTS_PROVIDER: Env.schema.string.optional(),
+  PAYMENTS_MOCK_IN_PRODUCTION: Env.schema.boolean.optional(),
+  STRIPE_PAYMENTS_SECRET_KEY: Env.schema.string.optional(),
+  STRIPE_PAYMENTS_WEBHOOK_SECRET: Env.schema.string.optional(),
+  STRIPE_ACCOUNTS_WEBHOOK_SECRET: Env.schema.string.optional(),
+  PAYMENTS_CURRENCIES: Env.schema.string.optional(),
+  PLATFORM_FEE_PERCENT: Env.schema.string.optional(),
 })

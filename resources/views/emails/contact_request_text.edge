@@ -1,15 +1,15 @@
-Hello {{ name }},
+Hello {{{ name }}},
 
 @if(invitation)
-{{ company }} found your profile in the talent pool and invites you to apply for {{ job }}. We have not told them your name or how to reach you.
+{{{ company }}} found your profile in the talent pool and invites you to apply for {{{ job }}}. We have not told them your name or how to reach you.
 @else
-{{ company }} found your profile in the talent pool and would like to talk to you about {{ job }}. We have not told them your name or how to reach you.
+{{{ company }}} found your profile in the talent pool and would like to talk to you about {{{ job }}}. We have not told them your name or how to reach you.
 @end
 @if(interview)
 
 If you say yes, you can take a written interview right away or within two weeks. An AI model asks the questions.
 @end
 
-Read it and answer: {{ url }}
+Read it and answer: {{{ url }}}
 
-The {{ invitation ? 'invitation' : 'request' }} ends by itself after {{ days }} days. If you do not want to be found any more, switch it off: {{ settingsUrl }}
+The {{{ invitation ? 'invitation' : 'request' }}} ends by itself after {{{ days }}} days. If you do not want to be found any more, switch it off: {{{ settingsUrl }}}

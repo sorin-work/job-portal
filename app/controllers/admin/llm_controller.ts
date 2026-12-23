@@ -8,14 +8,17 @@ import {
   LLM_PURPOSE_KEYS,
   isAudioPurpose,
   kindServes,
+  needsOwnModel,
   type LlmPurpose,
 } from '#domain/llm'
 import { pricesInDollars, pricesFrom } from '#domain/llm_usage'
 import { audit } from '#services/audit'
 import { testAudio } from '#services/llm/audio'
+import { testEmbedding } from '#services/llm/embeddings'
 import { llmAvailable, testConnection } from '#services/llm/index'
 import { encryptKey, envConnection, toTarget } from '#services/llm/connections'
 import type { LlmTarget } from '#services/llm/types'
+import { vectorsOverview } from '#services/meaning/overview'
 import { serializeConnection, serializeEnvConnection } from '#presenters/llm_presenter'
 import { llmAssignmentsValidator, llmConnectionValidator } from '#validators/llm'
 
@@ -39,6 +42,7 @@ export default class AdminLlmController {
         ])
       ),
       available,
+      vectors: await vectorsOverview(),
     })
   }
 
@@ -62,7 +66,7 @@ export default class AdminLlmController {
     session.flash(
       'success',
       isFirst
-        ? `${connection.name} is added and does everything but speech for now. Try "Say hello" next.`
+        ? `${connection.name} is added and does everything but speech and matching by meaning for now. Try "Say hello" next.`
         : `${connection.name} is added. Choose below what it is used for.`
     )
     return response.redirect().toPath('/admin/llm')
@@ -134,7 +138,7 @@ export default class AdminLlmController {
       }
       const kind = choice === 'env' ? fromEnv!.target.kind : kinds.get(choice)!
       // The LLM_* variables name one model, and that one is for chat.
-      const chatOnly = choice === 'env' && kind !== 'fake' && isAudioPurpose(purpose)
+      const chatOnly = choice === 'env' && kind !== 'fake' && needsOwnModel(purpose)
       if (chatOnly || !kindServes(kind, purpose)) {
         session.flashErrors({ [purpose]: `${names.get(choice)} cannot do this. Choose another.` })
         return response.redirect().toPath('/admin/llm')
@@ -161,18 +165,24 @@ export default class AdminLlmController {
     return response.redirect().toPath('/admin/llm')
   }
 
-  /** A model that only listens or only speaks is asked for that instead. */
+  /** A model that only listens, speaks or measures texts is asked for that instead. */
   async #sayHello(ctx: HttpContext, target: LlmTarget) {
     const uses =
       target.id === 'env' ? [] : await LlmAssignment.query().where('connection_id', target.id)
-    const audio = uses.map((row) => row.purpose).filter(isAudioPurpose)
+    const special = uses.map((row) => row.purpose).filter(needsOwnModel)
     const { ok, text, durationMs } = await testConnection(
       target,
       {},
-      audio.length > 0 && audio.length === uses.length
+      special.length > 0 && special.length === uses.length
         ? async () => {
             const said = []
-            for (const purpose of audio) said.push(await testAudio(target, purpose))
+            for (const purpose of special) {
+              said.push(
+                isAudioPurpose(purpose)
+                  ? await testAudio(target, purpose)
+                  : await testEmbedding(target)
+              )
+            }
             return said.join(' ')
           }
         : undefined

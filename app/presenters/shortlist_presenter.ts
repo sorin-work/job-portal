@@ -13,7 +13,14 @@ export type ShortlistRow =
       createdAt: string
       match: Match
     }
-  | { type: 'pool'; candidate: TalentCard; asked: ContactStatus | null; match: Match }
+  | {
+      type: 'pool'
+      candidate: TalentCard
+      asked: ContactStatus | null
+      match: Match
+      /** Only there because of what they do, without a skill of the advert. */
+      byMeaning?: true
+    }
 
 /**
  * For the company. Of somebody from the pool it gets what the search shows
@@ -30,7 +37,8 @@ export function serializeShortlist(list: Awaited<ReturnType<typeof shortlist>>) 
       const asked = request
         ? contactStatus({ status: request.status, expiresAt: request.expiresAt.toJSDate() }, now)
         : null
-      return [{ type: 'pool', candidate: talentCard(item.source, now), asked, match }]
+      const row = { type: 'pool' as const, candidate: talentCard(item.source, now), asked, match }
+      return [item.byMeaning ? { ...row, byMeaning: true } : row]
     }
     const application = list.applications.get(item.id)
     if (!application) return []
@@ -51,6 +59,7 @@ export function serializeShortlist(list: Awaited<ReturnType<typeof shortlist>>) 
     counts: list.counts,
     poolIsCut: list.poolIsCut,
     unknown: list.unknown,
+    byMeaning: list.byMeaning,
     meta: { currentPage: list.currentPage, lastPage: list.lastPage },
   }
 }

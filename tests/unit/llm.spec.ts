@@ -7,9 +7,11 @@ import {
   chatCompletionsUrl,
   extractJson,
   hasUntrusted,
+  embeddingsUrl,
   isAudioPurpose,
   keyHint,
   kindServes,
+  needsOwnModel,
   shorten,
   stripThinking,
   tidyMessages,
@@ -226,12 +228,25 @@ test.group('Models for sound', () => {
     }
   })
 
+  test('embeddings are next to the chat endpoint too', ({ assert }) => {
+    for (const address of ['', '/', '/chat/completions', '/embeddings', '/embeddings/']) {
+      assert.equal(
+        embeddingsUrl(`http://localhost:11434/v1${address}`),
+        'http://localhost:11434/v1/embeddings'
+      )
+    }
+    assert.isFalse(isAudioPurpose('embedding'))
+    assert.isTrue(needsOwnModel('embedding'))
+    assert.isFalse(needsOwnModel('interview'))
+  })
+
   test('Anthropic has no endpoint for them, and nothing else changes', ({ assert }) => {
     for (const purpose of LLM_PURPOSE_KEYS) {
       assert.isTrue(kindServes('openai_compatible', purpose))
-      assert.equal(kindServes('anthropic', purpose), !isAudioPurpose(purpose))
+      assert.equal(kindServes('anthropic', purpose), !needsOwnModel(purpose))
     }
     assert.isTrue(kindServes('fake', 'transcription'))
+    assert.isTrue(kindServes('fake', 'embedding'))
     assert.isFalse(kindServes('fake', 'speech'))
   })
 })

@@ -6,7 +6,12 @@ import ApplicationStatusChange from '#models/application_status_change'
 import type User from '#models/user'
 import type Company from '#models/company'
 import ApplicationStatusNotification from '#mails/application_status_notification'
+import { referralAfterMove } from '#services/referral_service'
+import { closeTalk } from '#services/talk_service'
 import { canMove, notifiesCandidate } from '#domain/pipeline'
+import { placesAfterMove } from '#services/project_places'
+import { recordApplicationEvent } from '#services/webhook_service'
+import { offerBeforeMove } from '#services/offer_service'
 
 export class MoveRefused extends Error {}
 
@@ -34,6 +39,8 @@ export async function moveApplication(
     if (!canMove(current, to)) {
       throw new MoveRefused(`An application in "${current}" cannot move to "${to}".`)
     }
+    const refusal = await offerBeforeMove(application.id, to, trx)
+    if (refusal) throw new MoveRefused(refusal)
     await trx
       .from('applications')
       .where('id', application.id)
@@ -42,6 +49,10 @@ export async function moveApplication(
       { applicationId: application.id, fromStatus: current, toStatus: to, changedById: actor.id },
       { client: trx }
     )
+    await referralAfterMove(application.id, current, to, trx)
+    await placesAfterMove(application.id, to, trx)
+    await recordApplicationEvent('application.moved', application.id, trx)
+    await closeTalk(application.id, to, trx)
     // Together with the move: nobody is rejected without being told.
     if (notifiesCandidate(current, to) && application.candidateEmail && !application.anonymisedAt) {
       await mail.sendLater(new ApplicationStatusNotification(application, company, to), {

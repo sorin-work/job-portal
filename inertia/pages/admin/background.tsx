@@ -19,8 +19,13 @@ type Props = {
 const KINDS: Record<string, string> = {
   mail: 'Emails',
   cv_import: 'Reading CVs',
+  github_import: 'Reading from GitHub',
   scoring: 'Scoring interviews',
   scoring_own: "Scoring with a company's own model",
+  vectors: 'Vectors for matching by meaning',
+  payment_event: 'News from the payment provider',
+  payout: 'Payouts to contractors',
+  webhook: 'Messages to webhooks',
 }
 
 const words = (name: string) => name.replaceAll('_', ' ')

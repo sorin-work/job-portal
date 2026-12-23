@@ -12,13 +12,14 @@ const links = [
   { href: '/admin/usage', label: 'AI usage' },
   { href: '/admin/audit', label: 'Audit log' },
   { href: '/admin/house', label: 'Our own company' },
-  { href: '/admin/background', label: 'Background work' },
+  { href: '/admin/background', label: 'Background' },
+  { href: '/admin/money', label: 'Money' },
 ]
 
 export default function AdminNav() {
   const { url } = usePage()
   return (
-    <nav className="mb-6 flex flex-wrap gap-4 border-b border-slate-200 text-sm">
+    <nav className="mb-6 flex flex-wrap gap-x-3 gap-y-2 border-b border-slate-200 text-sm">
       {links.map((link) => (
         <Link
           key={link.href}

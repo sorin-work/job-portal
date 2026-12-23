@@ -4,9 +4,11 @@
  * zone can move a job into another month.
  */
 
-export const PROFILE_SOURCES = ['manual', 'cv'] as const
-/** Who filled an entry in: the candidate, or a suggestion from their CV. */
+export const PROFILE_SOURCES = ['manual', 'cv', 'github', 'linkedin'] as const
+/** Who filled an entry in: the candidate, or a suggestion from somewhere else. */
 export type ProfileSource = (typeof PROFILE_SOURCES)[number]
+/** Where suggestions can come from. */
+export type ImportSource = Exclude<ProfileSource, 'manual'>
 
 export const SKILL_LEVELS = {
   1: 'Beginner',
@@ -56,16 +58,29 @@ export type ProfileEducation = {
   source: ProfileSource
 }
 
+export type ProfileLink = {
+  id: number
+  url: string
+  /**
+   * The month in which the candidate signed in to the GitHub account that the
+   * link leads to, "2026-12". Left out for a link nobody has checked.
+   */
+  confirmed?: string
+}
+
 export type StructuredProfile = {
   skills: ProfileSkill[]
   experiences: ProfileExperience[]
   educations: ProfileEducation[]
+  /** Left out when there are none, as in copies from before there were links. */
+  links?: ProfileLink[]
 }
 
 export const PROFILE_LIMITS = {
   skills: 50,
   experiences: 30,
   educations: 20,
+  links: 10,
   skillName: 40,
   skillYears: 60,
   /** Job title, company, location, degree and field of study. */
@@ -256,6 +271,6 @@ export function makeSnapshot(profile: StructuredProfile): ProfileSnapshot {
  */
 export function readSnapshot(snapshot: ProfileSnapshot | null | undefined) {
   if (snapshot?.version !== PROFILE_SNAPSHOT_VERSION) return null
-  const { skills, experiences, educations } = snapshot
-  return skills.length || experiences.length || educations.length ? snapshot : null
+  const { skills, experiences, educations, links = [] } = snapshot
+  return skills.length || experiences.length || educations.length || links.length ? snapshot : null
 }

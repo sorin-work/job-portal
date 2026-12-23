@@ -4,7 +4,8 @@ A job board. Employers post job adverts and work through the applicants
 with their team; candidates search the adverts, apply with a CV and follow
 their applications. With a language model of your choice connected, it also
 holds written interviews, suggests scores with quotes, fills in profiles from
-CVs and drafts adverts; it never decides about anyone. Admins look after reports and can hide adverts or
+CVs and drafts adverts; it never decides about anyone. After the hire it goes on
+with offers, hours and invoices. Admins look after reports and can hide adverts or
 suspend companies.
 
 I built it as a complete, working example of a small hiring product: real
@@ -63,23 +64,53 @@ needs. What it does not do yet, and what I would add next, is in
   with how much it varies by itself
 - **AI usage**: what the models cost by purpose, model and company, a monthly
   budget per company, and a company can connect a model of its own
-- **Profiles**: skills, experience and education, filled in from the CV if
-  the candidate wants, with every suggestion ticked or not before it is
-  saved; availability, minimum pay (private unless shared) and preferences
+- **Profiles**: skills, experience and education, filled in from the CV,
+  public GitHub repositories or the file LinkedIn gives its members if the
+  candidate wants, with every suggestion ticked or not before it is saved; availability, minimum pay (private unless shared) and preferences
 - **Identity checks**: optional, at Stripe Identity, Persona or a provider you add; no
   document or photo is stored here
 - **Matching**: how well the skills and years on a profile fit what an advert
   asks for, worked out without a model and shown with its reasons; a sorted
   applicant list and a "For you" page
+- **Matching by meaning**: with a model for embeddings, adverts and people find
+  each other in other words than their own; off until an admin starts it, and
+  only for candidates who agree; it adds to the lists and changes no score
 - **Talent pool**: candidates who switch it on can be found by companies with
   an open advert, without a name or contact details until they say yes
 - **Shortlist and invitations**: applicants and people from the talent pool
   side by side for each advert, and an invitation to apply or to take the
   interview that becomes an application with one yes
+- **Talks with a person**: the team offers times, the candidate picks one in
+  their own time zone, both get a calendar file, and either side can move or
+  cancel
+- **Offers**: role, pay, hours, dates and a text from a company template; owners
+  send, the candidate accepts or declines on a page by a tick and their name (a
+  simple electronic acceptance, not a qualified signature); a sent offer never
+  changes, and both sides can print it
+- **Contractors**: an engagement with a rate per hour and a weekly limit after
+  the hire; the contractor enters hours and submits the week, the company
+  approves it or sends it back; approved weeks are locked. No timers, no
+  screenshots
+- **Invoices and payouts**: invoices for approved hours, paid outside the site
+  or through Stripe Connect, which is off by default
+- **Projects with several places**: choose applicants and contacts and offer them
+  places in one step; a yes takes a place, and a waiting list starts when it is
+  full
+- **Referrals**: a company can promise a reward on an advert; people get a
+  personal link, the applicant is told before sending and can leave it out, and
+  the reward goes from waiting to due to paid. Recorded only, and no part of
+  the match
 - **Drafting adverts**: a draft from a few notes and remarks on a finished
   text; gaps the model left open have to be filled in before publishing
 - **Employer dashboard**: adverts per status, applicants per stage, the
   busiest adverts, adverts ending soon
+- **Where hiring gets stuck**: days per stage with those who still wait, who goes
+  on, time to hire and who waits now, per advert and by month, with a CSV and no
+  numbers about team members
+- **API and webhooks**: a company's own system reads its adverts and
+  applications with a token and is told by signed messages when something
+  changes, also when a candidate deleted their account and the copy has to go;
+  interviews, scores and notes cannot be fetched
 - **Adverts of your own**: whoever runs the board sets up one company of its
   own, and its admins post adverts and work on the applicants in the employer
   area, also for a client who has no account
@@ -119,47 +150,52 @@ lands in mailpit at http://localhost:8032. All ports are bound to
 ### Demo accounts
 
 On the first start the database is migrated and filled with five
-companies, fifteen adverts, candidates with CVs and applications at every
+companies, sixteen adverts, candidates with CVs and applications at every
 stage. Every demo account uses the password `demo-password`.
 
-| Email                   | Role                                    | Try                                                        |
-| ----------------------- | --------------------------------------- | ---------------------------------------------------------- |
-| `demo@example.com`      | Employer, owner of _Harbour Analytics_  | Dashboard, applicants of the backend advert, notes, CSV    |
-| `recruiter@example.com` | Employer, member of _Harbour Analytics_ | The same company as a member: ratings, no team management  |
-| `employer@example.com`  | Employer, owner of _Tidewater Health_   | Another company: none of Harbour's applicants are visible  |
-| `candidate@example.com` | Candidate                               | Applications in three stages, an invitation under Requests |
-| `admin@example.com`     | Admin                                   | An open report, accounts, log, "Our adverts" for a client  |
+| Email                      | Role                                    | Try                                                                          |
+| -------------------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
+| `demo@example.com`         | Employer, owner of _Harbour Analytics_  | Dashboard, applicants of the backend advert, notes, CSV                      |
+| `recruiter@example.com`    | Employer, member of _Harbour Analytics_ | The same company as a member: ratings, no team management                    |
+| `employer@example.com`     | Employer, owner of _Tidewater Health_   | Another company: none of Harbour's applicants are visible                    |
+| `candidate@example.com`    | Candidate                               | Applications in three stages, an invitation under Requests, weeks under Work |
+| `mira.ionescu@example.com` | Candidate                               | An offer to accept or decline                                                |
+| `admin@example.com`        | Admin                                   | An open report, accounts, log, "Our adverts" for a client                    |
 
 `docker compose down -v` removes the data; the next start seeds it again.
 
 Nothing here needs a language model or a Stripe account to start. To try the
 features that use a model, connect one on `/admin/llm` (as
 `admin@example.com`), or run the dev server with `LLM_KIND=fake LLM_MODEL=fake`
-for canned answers. `IDENTITY_PROVIDER=mock` does the same for identity checks.
-Both are for development only.
+for canned answers. `IDENTITY_PROVIDER=mock` does the same for identity checks,
+`SIGNING_PROVIDER=mock` for signing offers with an outside provider and
+`PAYMENTS_PROVIDER=mock` for paying invoices. All of them are for development
+only.
 
 ## Configuration
 
 Read from the environment (and `.env` in development):
 
-| Variable                    | Default                     | Purpose                                                      |
-| --------------------------- | --------------------------- | ------------------------------------------------------------ |
-| `APP_KEY`                   | (required)                  | Signs cookies and links; `node ace generate:key` makes one   |
-| `APP_URL`                   | `http://HOST:PORT`          | Used for links in emails, canonical links and the sitemap    |
-| `HOST`, `PORT`              | `localhost`, `3333`         | Where the server listens                                     |
-| `DB_HOST` ... `DB_DATABASE` | see `.env.example`          | PostgreSQL connection                                        |
-| `SESSION_DRIVER`            | `cookie`                    | `memory` in tests                                            |
-| `COOKIE_SECURE`             | `true` in production        | Set `false` when serving over plain http                     |
-| `SMTP_HOST`, `SMTP_PORT`    | `127.0.0.1`, `1025`         | Outgoing mail; `SMTP_USERNAME` and `SMTP_PASSWORD` if needed |
-| `MAIL_FROM`                 | `jobs@example.com`          | Sender address                                               |
-| `STORAGE_PATH`              | `./storage`                 | Where CV files are kept, outside `public/`                   |
-| `LIMITER_STORE`             | `database`                  | Rate limit counters; `memory` in tests                       |
-| `LLM_MODEL` and `LLM_*`     | (none)                      | A language model, see [docs/llm.md](docs/llm.md)             |
-| `WORKER_IN_WEB`             | `true` (`false` in compose) | Whether the web process does the background work             |
-| `CODE_RUNNER`               | (none)                      | `sandbox` for coding exercises; unset hides them             |
-| `IDENTITY_PROVIDER`         | (none)                      | `stripe`, `persona` or `mock`; unset hides identity checks   |
-| `SEED_DEMO`                 | `false` (`true` in compose) | Docker only: seed the demo data on start                     |
-| `RUN_MIGRATIONS`            | `true`                      | Docker only: run migrations on start                         |
+| Variable                                   | Default                     | Purpose                                                                                                            |
+| ------------------------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `APP_KEY`                                  | (required)                  | Signs cookies and links; `node ace generate:key` makes one                                                         |
+| `APP_URL`                                  | `http://HOST:PORT`          | Used for links in emails, canonical links and the sitemap                                                          |
+| `HOST`, `PORT`                             | `localhost`, `3333`         | Where the server listens                                                                                           |
+| `DB_HOST` ... `DB_DATABASE`                | see `.env.example`          | PostgreSQL connection                                                                                              |
+| `SESSION_DRIVER`                           | `cookie`                    | `memory` in tests                                                                                                  |
+| `COOKIE_SECURE`                            | `true` in production        | Set `false` when serving over plain http                                                                           |
+| `SMTP_HOST`, `SMTP_PORT`                   | `127.0.0.1`, `1025`         | Outgoing mail; `SMTP_USERNAME` and `SMTP_PASSWORD` if needed                                                       |
+| `MAIL_FROM`                                | `jobs@example.com`          | Sender address                                                                                                     |
+| `STORAGE_PATH`                             | `./storage`                 | Where CV files are kept, outside `public/`                                                                         |
+| `LIMITER_STORE`                            | `database`                  | Rate limit counters; `memory` in tests                                                                             |
+| `LLM_MODEL` and `LLM_*`                    | (none)                      | A language model, see [docs/llm.md](docs/llm.md)                                                                   |
+| `WORKER_IN_WEB`                            | `true` (`false` in compose) | Whether the web process does the background work                                                                   |
+| `CODE_RUNNER`                              | (none)                      | `sandbox` for coding exercises; unset hides them                                                                   |
+| `IDENTITY_PROVIDER`                        | (none)                      | `stripe`, `persona` or `mock`; unset hides identity checks                                                         |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | (none)                      | An OAuth app for suggestions from GitHub; unset hides them, see [docs/profile-sources.md](docs/profile-sources.md) |
+| `PAYMENTS_PROVIDER`                        | (none)                      | `stripe` or `mock`; unset leaves invoices to be paid outside, see [docs/payments.md](docs/payments.md)             |
+| `SEED_DEMO`                                | `false` (`true` in compose) | Docker only: seed the demo data on start                                                                           |
+| `RUN_MIGRATIONS`                           | `true`                      | Docker only: run migrations on start                                                                               |
 
 `STRIPE_SECRET_KEY`, `STRIPE_IDENTITY_WEBHOOK_SECRET`, `PERSONA_*` and
 `IDENTITY_MOCK_IN_PRODUCTION` belong to identity checks and are explained
@@ -271,11 +307,28 @@ docs/            architecture, routes, data model, operations
 - [docs/structured-profile.md](docs/structured-profile.md): skills,
   experience and education
 - [docs/cv-import.md](docs/cv-import.md): filling in a profile from the CV
+- [docs/profile-sources.md](docs/profile-sources.md): suggestions from GitHub and
+  from a LinkedIn file
 - [docs/matching.md](docs/matching.md): how the match score is worked out
+- [docs/semantic-matching.md](docs/semantic-matching.md): vectors, what is sent
+  to the model, pgvector and existing databases
 - [docs/talent-pool.md](docs/talent-pool.md): who finds whom, and what is shown
 - [docs/talent-invitations.md](docs/talent-invitations.md): the shortlist of an
   advert and inviting people from the pool
 - [docs/advert-drafting.md](docs/advert-drafting.md): drafts and remarks
+- [docs/talks.md](docs/talks.md): booking a talk, time zones and calendar files
+- [docs/offers.md](docs/offers.md): offers, what accepting one means, and what
+  is kept
+- [docs/contractors.md](docs/contractors.md): engagements, weeks and corrections
+- [docs/payments.md](docs/payments.md): invoices, the ledger, paying through a
+  provider, and what to do before real money moves
+- [docs/projects.md](docs/projects.md): places, offers, the waiting list
+- [docs/referrals.md](docs/referrals.md): rewards, who gets credit, and what
+  each side learns
+- [docs/hiring-analytics.md](docs/hiring-analytics.md): where hiring gets stuck,
+  and exactly what is counted
+- [docs/public-api.md](docs/public-api.md): the API and webhooks for a company's
+  own systems, with examples, and what never leaves the site
 
 ## Licence
 

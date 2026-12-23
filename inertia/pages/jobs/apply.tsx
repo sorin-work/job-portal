@@ -1,6 +1,7 @@
 import { Link, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import FetchNote from '~/components/fetch_note'
 import ScreeningQuestions from '~/components/screening_questions'
 import { ClientLine, HouseReaders } from '~/components/house'
 import { Button, Card, Field, TextArea } from '~/components/ui'
@@ -11,6 +12,7 @@ import {
   type PreferencesForm,
 } from '~/components/work_preferences'
 import { AttachInterviews, type AttachableInterview } from '~/components/general_attachments'
+import { FormReferral, type FormReferralData } from '~/components/referrals'
 import type { PreferenceAnswers } from '@domain/availability'
 import type { SalaryRange } from '@domain/salary'
 import type { QuestionSpec } from '@domain/screening'
@@ -32,6 +34,7 @@ type Props = {
   // Null while identity checks are switched off.
   identity: { asked: boolean; verified: boolean } | null
   generalInterviews: AttachableInterview[]
+  referral: FormReferralData | null
 }
 
 export default function Apply(props: Props) {
@@ -43,6 +46,7 @@ export default function Apply(props: Props) {
     answers: Record<string, string>
     preferences: PreferencesForm
     generalInterviews: string[]
+    referral: boolean
   }>({
     coverLetter: '',
     useProfileCv: !!profileCv,
@@ -50,6 +54,7 @@ export default function Apply(props: Props) {
     answers: {},
     preferences: preferencesForm(preferences),
     generalInterviews: [],
+    referral: props.referral !== null && props.referral.problem === null,
   })
   const errors = form.errors as Record<string, string>
 
@@ -62,6 +67,7 @@ export default function Apply(props: Props) {
       answers: data.answers,
       preferences: applicationPreferencesPayload(data.preferences),
       generalInterviews: data.generalInterviews,
+      referral: data.referral,
     }))
     form.post(`${job.path}/apply`, { forceFormData: true })
   }
@@ -171,14 +177,22 @@ export default function Apply(props: Props) {
           onChange={(value) => form.setData('generalInterviews', value)}
         />
 
+        <FormReferral
+          company={job.company}
+          referral={props.referral}
+          value={form.data.referral}
+          onChange={(value) => form.setData('referral', value)}
+        />
+
         <p className="text-xs text-slate-500">
           {job.company} sees your name, email, phone, headline, CV, cover letter, answers, the
-          preferences above, and the skills, experience and education from your profile as they are
-          now, with the skill tests you show. You can withdraw the application later.
+          preferences above, and the skills, experience, education and links from your profile as
+          they are now, with the skill tests you show. You can withdraw the application later.
           {identity
             ? ' They also see if your identity is verified, but not if a check failed.'
             : null}
         </p>
+        <FetchNote company={job.company} />
         <HouseReaders company={job.company} isHouse={job.isHouse} />
         <Button disabled={form.processing}>Send application</Button>
       </form>

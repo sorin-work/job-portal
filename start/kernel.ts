@@ -10,6 +10,7 @@
 
 import router from '@adonisjs/core/services/router'
 import server from '@adonisjs/core/services/server'
+import { notOnApi } from '#middleware/not_on_api'
 
 /**
  * The error handler is used to convert an exception
@@ -27,19 +28,20 @@ server.use([
   () => import('@adonisjs/static/static_middleware'),
   () => import('@adonisjs/cors/cors_middleware'),
   () => import('@adonisjs/vite/vite_middleware'),
-  () => import('@adonisjs/inertia/inertia_middleware'),
+  notOnApi(() => import('@adonisjs/inertia/inertia_middleware')),
 ])
 
 /**
  * The router middleware stack runs middleware on all the HTTP
- * requests with a registered route.
+ * requests with a registered route. The public API has no session and no
+ * cookies, so what is about them stays off its routes.
  */
 router.use([
   () => import('@adonisjs/core/bodyparser_middleware'),
-  () => import('@adonisjs/session/session_middleware'),
-  () => import('@adonisjs/shield/shield_middleware'),
-  () => import('@adonisjs/auth/initialize_auth_middleware'),
-  () => import('#middleware/silent_auth_middleware'),
+  notOnApi(() => import('@adonisjs/session/session_middleware')),
+  notOnApi(() => import('@adonisjs/shield/shield_middleware')),
+  notOnApi(() => import('@adonisjs/auth/initialize_auth_middleware')),
+  notOnApi(() => import('#middleware/silent_auth_middleware')),
 ])
 
 /**
@@ -53,5 +55,6 @@ export const middleware = router.named({
   employer: () => import('#middleware/employer_middleware'),
   candidate: () => import('#middleware/candidate_middleware'),
   admin: () => import('#middleware/admin_middleware'),
+  apiToken: () => import('#middleware/api_token_middleware'),
   noIndex: () => import('#middleware/no_index_middleware'),
 })

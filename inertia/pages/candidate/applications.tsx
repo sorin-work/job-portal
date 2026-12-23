@@ -3,7 +3,9 @@ import AppLayout from '~/layouts/app_layout'
 import { Card } from '~/components/ui'
 import StatusBadge from '~/components/status_badge'
 import { companyWithClient } from '@domain/house'
+import { MyPlaces, type MyPlace } from '~/components/project_places'
 import { VideoRequestLink } from '~/components/video_request_note'
+import { TalkLink } from '~/components/talk_card'
 import { STAGE_LABELS } from '@domain/pipeline'
 
 type Row = {
@@ -12,13 +14,15 @@ type Row = {
   createdAt: string
   interviewId: number | null
   videoRequestId: number | null
+  talk: { id: number; booked: boolean } | null
   job: { title: string; path: string; company: string; client: string | null; isOpen: boolean }
 }
 
-export default function MyApplications(props: { applications: Row[] }) {
+export default function MyApplications(props: { applications: Row[]; places: MyPlace[] }) {
   return (
     <AppLayout title="Your applications">
       <h1 className="mb-6 text-2xl font-semibold">Your applications</h1>
+      <MyPlaces places={props.places} />
       {props.applications.length === 0 ? (
         <Card>
           <p className="text-sm text-slate-600">
@@ -54,6 +58,7 @@ export default function MyApplications(props: { applications: Row[] }) {
                     </Link>
                   ) : null}
                   <VideoRequestLink id={application.videoRequestId} />
+                  <TalkLink talk={application.talk} />
                 </div>
                 <StatusBadge status={application.status} label={STAGE_LABELS[application.status]} />
               </li>

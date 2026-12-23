@@ -9,6 +9,7 @@ import { poolMatchProfile, type ShortlistPart } from '#domain/shortlist'
 import type { TalentSource } from '#domain/talent'
 import { openAdverts } from '#services/contact_request_service'
 import { matchApplication } from '#services/match_service'
+import { closeToAdvert } from '#services/meaning/search'
 import { loadTalentSources, visibleTo } from '#services/talent_service'
 
 /** Of the people in the pool that share the most skills, how many are compared. */
@@ -17,13 +18,16 @@ const PER_PAGE = 50
 const ACTIVE_STAGES = STAGES.filter(isActive)
 
 type Entry =
-  { type: 'applicant'; id: number } | { type: 'pool'; userId: number; source: TalentSource }
+  | { type: 'applicant'; id: number }
+  /** `byMeaning`: without a skill in common, see closePeople. */
+  | { type: 'pool'; userId: number; source: TalentSource; byMeaning?: true }
 
 /**
  * One page of the shortlist of an advert: everybody who applied and is still
  * in the running, and the people from the talent pool with a skill the advert
  * asks for, best match first. Like every match it is worked out for the page
- * and stored nowhere.
+ * and stored nowhere. At the end come people from the pool who are only close in
+ * meaning, if the app matches by that.
  *
  * Somebody from the pool who applied as well is in it twice, and the answer
  * says nothing about it: leaving them out would show the company who it is.
@@ -48,6 +52,8 @@ export async function shortlist(
   // Nobody can be invited to an advert that is not open.
   const people = isOpen ? await fittingPeople(company, job) : []
   const sources = await loadTalentSources(people)
+  const close = isOpen ? await closePeople(company, job) : []
+  const closeSources = options.part === 'applicants' ? [] : await loadTalentSources(close)
 
   const entries: Array<{ item: Entry; match: Match }> = []
   // First, so that of equal scores those who applied come first.
@@ -69,15 +75,24 @@ export async function shortlist(
   }
 
   const { known, unknown } = rankByMatch(entries)
-  const shown = [...known, ...unknown].slice((options.page - 1) * PER_PAGE, options.page * PER_PAGE)
+  // After everybody else, also after applicants without a score: who did not
+  // agree to have their profile sent to a model, and who applied, loses no
+  // place because of it.
+  const byMeaning = closeSources.map((source, index) => ({
+    item: { type: 'pool', userId: close[index].userId, source, byMeaning: true } as const,
+    match: matchScore(job, poolMatchProfile(source, now), now),
+  }))
+  const all: typeof entries = [...known, ...unknown, ...byMeaning]
+  const shown = all.slice((options.page - 1) * PER_PAGE, options.page * PER_PAGE)
   return {
     isOpen,
     counts: { applicants: applications.length, pool: people.length },
     /** There may be more people in the pool than were compared. */
     poolIsCut: people.length === COMPARED_PEOPLE,
     unknown: unknown.length,
+    byMeaning: close.length,
     currentPage: options.page,
-    lastPage: Math.max(1, Math.ceil(entries.length / PER_PAGE)),
+    lastPage: Math.max(1, Math.ceil(all.length / PER_PAGE)),
     entries: shown,
     ...(await loadShown(
       company,
@@ -87,12 +102,42 @@ export async function shortlist(
 }
 
 /**
- * People this company may see who have at least one skill of the advert,
- * those with the most first. A skill that is withheld from the company does
- * not count, or being listed here would confirm it.
+ * People this company may see. Somebody who said yes to an invitation to this
+ * advert is an applicant now.
+ */
+function inPool(company: Company, job: Job) {
+  return visibleTo(company).whereNotExists((invited) =>
+    invited
+      .from('contact_requests')
+      .whereColumn('contact_requests.candidate_id', 'talent_profiles.user_id')
+      .where('contact_requests.job_id', job.id)
+      .whereNotNull('contact_requests.application_id')
+  )
+}
+
+/**
+ * Those who say what the advert says in other words, the closest first, without
+ * a skill in common that the company could know of. None without vectors.
+ */
+async function closePeople(company: Company, job: Job): Promise<TalentProfile[]> {
+  const people = inPool(company, job).whereNotExists((shared) =>
+    shared
+      .from('candidate_skills')
+      .join('job_tags', 'job_tags.tag_id', 'candidate_skills.tag_id')
+      .where('job_tags.job_id', job.id)
+      .whereColumn('candidate_skills.user_id', 'talent_profiles.user_id')
+      .whereRaw('NOT candidate_skills.tag_id = ANY(talent_profiles.withheld_tag_ids)')
+  )
+  return closeToAdvert(people, job.id)
+}
+
+/**
+ * Those who have at least one skill of the advert, the ones with the most
+ * first. A skill that is withheld from the company does not count, or being
+ * listed here would confirm it.
  */
 async function fittingPeople(company: Company, job: Job): Promise<TalentProfile[]> {
-  return visibleTo(company)
+  return inPool(company, job)
     .joinRaw(
       `join (
          select candidate_skills.user_id, count(*) as shared
@@ -103,13 +148,6 @@ async function fittingPeople(company: Company, job: Job): Promise<TalentProfile[
          group by candidate_skills.user_id
        ) fitting on fitting.user_id = talent_profiles.user_id`,
       [job.id]
-    )
-    .whereNotExists((invited) =>
-      invited
-        .from('contact_requests')
-        .whereColumn('contact_requests.candidate_id', 'talent_profiles.user_id')
-        .where('contact_requests.job_id', job.id)
-        .whereNotNull('contact_requests.application_id')
     )
     .select('talent_profiles.*')
     .orderBy('fitting.shared', 'desc')

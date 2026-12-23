@@ -45,6 +45,11 @@ export const cvImportSaveValidator = vine.compile(
     skills: entries(PROFILE_LIMITS.skills),
     experiences: entries(PROFILE_LIMITS.experiences),
     educations: entries(PROFILE_LIMITS.educations),
+    /** Keys only: a link is taken as it was found, or not at all. */
+    links: vine
+      .array(vine.string().regex(/^link\d{1,2}$/))
+      .maxLength(PROFILE_LIMITS.links)
+      .optional(),
   })
 )
 cvImportSaveValidator.messagesProvider = new SimpleMessagesProvider({

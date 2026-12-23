@@ -9,8 +9,16 @@ import { inBackground } from '#services/identity/background'
 import { forgetJobsOf } from '#services/background/queue'
 import { forgetOwnConnection } from '#services/llm/company_connection'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
+import { forgetContractor } from '#services/engagement_service'
+import { moneyOnItsWay } from '#services/payments/payee_deletion'
 import { deleteFiles, recordingFilesOf } from '#services/recording_service'
+import { forgetReferralsOf } from '#services/referral_service'
+import { releaseAbsentPeople, removeTalks } from '#services/talk_service'
 import { removeVideoRequests } from '#services/video_answer_service'
+import { closeProjectsOf, forgetPlacesOf } from '#services/project_places'
+import { recordApplicationEvent } from '#services/webhook_service'
+import { forgetOffersOf } from '#services/offer_service'
+import { cancelSessions, type SigningSessions } from '#services/signing/signing_service'
 
 export class DeletionRefused extends Error {}
 
@@ -22,21 +30,32 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * Candidates: every application stays as an anonymous row, so the company's
  * counts and history still add up, but the name, contact details, headline,
  * profile copy, cover letter, answers, interviews with their recordings,
- * coding exercises, answers on video, work preferences and CV are removed. Profile, skills, experience, education,
- * preferences, saved jobs and alerts go with the account, and so do their
- * general interviews and where those were shown, the skill tests they took, the
- * tags that only their skills used, the entry in the talent pool, every contact
- * request with the details a company got through one, and the identity checks,
- * which the provider is asked to delete as well. Emails and other work still
- * waiting for the account go too.
+ * coding exercises, answers on video, talks, work preferences and CV are
+ * removed. Profile, skills, experience, education, preferences, saved jobs and
+ * alerts go with the account, and so do their general interviews and where those
+ * were shown, the skill tests they took, the tags that only their skills used,
+ * the entry in the talent pool, every contact request with the details a company
+ * got through one, their places in projects, and the identity checks, which the
+ * provider is asked to delete as well. Emails and other work still waiting for
+ * the account go too. Webhooks of the companies are told, so that copies fetched
+ * through the API can be deleted there.
+ * An offer they accepted stays with the company, with their name in it, because
+ * it is an agreement between the two; all other offers are deleted.
+ * What becomes of referrals, on both sides, is at `forgetReferralsOf`.
+ * Hours a company approved are kept without name or notes, all other weeks go;
+ * see forgetContractor.
+ * Issued invoices stay as they are, and while money is on its way to somebody the
+ * account stays as well; see moneyOnItsWay.
  * Notes and ratings the company wrote are kept; they are the company's records
  * (see the roadmap).
  *
  * Employers: the company stays with its other members. The last owner of a
  * company with other members has to hand over first. If nobody is left,
  * published adverts are closed so they stop taking applications, and the key
- * of the company's own AI model is deleted. Neither is so for the house
- * company: its admins are always there.
+ * of the company's own AI model is deleted; open projects are closed, and
+ * whoever waits for a place in them is told. None of this is so for the house
+ * company: its admins are always there. API tokens that
+ * they made stop.
  */
 export async function deleteAccount(user: User) {
   if (user.isAdmin) {
@@ -46,8 +65,11 @@ export async function deleteAccount(user: User) {
   const files: string[] = []
   const skillTags: number[] = []
   const recordings: string[] = []
+  const signings: SigningSessions = []
+  let leaves: number | undefined
 
   await db.transaction(async (trx) => {
+    await forgetReferralsOf(user, trx)
     if (user.isCandidate) {
       // Changes to the profile lock this row too, so no skill is added while
       // its tag is being cleaned up.
@@ -62,7 +84,9 @@ export async function deleteAccount(user: User) {
       )
 
       if (ids.length) {
+        signings.push(...(await forgetOffersOf(ids, trx)))
         await trx.from('application_answers').whereIn('application_id', ids).delete()
+        await removeTalks(ids, trx)
         recordings.push(...(await removeVideoRequests(ids, trx)))
         recordings.push(...(await recordingFilesOf(ids, trx)))
         // With everything said in them.
@@ -84,7 +108,12 @@ export async function deleteAccount(user: User) {
           anonymised_at: DateTime.now().toJSDate(),
           updated_at: DateTime.now().toJSDate(),
         })
+        // Their systems may hold copies, which have to go as well.
+        await recordApplicationEvent('application.erased', ids, trx)
       }
+
+      // After the applications, which are locked before projects everywhere.
+      await forgetPlacesOf(user.id, trx)
 
       // With the scores, and every company's corrections of them.
       await trx.from('interviews').where('candidate_id', user.id).delete()
@@ -110,6 +139,7 @@ export async function deleteAccount(user: User) {
         .where('user_id', user.id)
         .preload('company')
         .first()
+      leaves = membership?.companyId
       if (membership && !membership.company.isHouse) {
         const others = await CompanyMember.query({ client: trx })
           .where('company_id', membership.companyId)
@@ -126,10 +156,17 @@ export async function deleteAccount(user: User) {
             .where('status', 'published')
             .update({ status: 'closed', closed_at: DateTime.now().toJSDate() })
           await forgetOwnConnection(membership.companyId, trx)
+          await closeProjectsOf(membership.companyId, trx)
         }
       }
     }
 
+    if (await moneyOnItsWay(user.id, trx)) {
+      throw new DeletionRefused(
+        'Money for one of your invoices is still on its way to you. Wait until it is there, then delete your account. Your invoices show what is missing.'
+      )
+    }
+    await forgetContractor(user.id, trx)
     await forgetJobsOf(user.id, trx)
     await trx.from('users').where('id', user.id).delete()
     await Tag.deleteUnused(skillTags, trx)
@@ -138,6 +175,9 @@ export async function deleteAccount(user: User) {
   // Not awaited: a provider that is down must not hold up the deletion.
   if (user.isCandidate) inBackground('delete sessions at the provider', sendRedactions)
 
+  if (signings.length) inBackground('cancel signings', () => cancelSessions(signings))
+
+  if (leaves !== undefined) await releaseAbsentPeople(leaves)
   await deleteFiles(recordings)
   for (const key of files) {
     try {

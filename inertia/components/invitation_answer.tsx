@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
+import FetchNote from '~/components/fetch_note'
 import ScreeningQuestions from '~/components/screening_questions'
 import ShareChoices from '~/components/share_choices'
 import { Button, Card, Field, TextArea } from '~/components/ui'
@@ -162,6 +163,7 @@ function AnswerWithForm(props: Props) {
         You can withdraw the application later. They keep your name and email address until you
         delete your account.
       </p>
+      <FetchNote company={company} />
       <Button disabled={form.processing}>Yes, apply</Button>
     </form>
   )

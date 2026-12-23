@@ -2,6 +2,7 @@ import app from '@adonisjs/core/services/app'
 import { HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
 import { errors as limiterErrors } from '@adonisjs/limiter'
+import { ApiError, answerApiError, isApiRequest } from '#services/public_api/errors'
 
 export default class HttpExceptionHandler extends ExceptionHandler {
   /**
@@ -33,6 +34,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
+    if (isApiRequest(ctx)) return answerApiError(error, ctx)
     // Forms are posted by Inertia, which would show a bare 429 in a modal.
     // Back to the form with the message instead.
     if (error instanceof limiterErrors.E_TOO_MANY_REQUESTS && ctx.request.header('x-inertia')) {
@@ -51,6 +53,8 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * @note You should not attempt to send a response from this method.
    */
   async report(error: unknown, ctx: HttpContext) {
+    // A refusal by the API is an answer, not a fault.
+    if (error instanceof ApiError) return
     return super.report(error, ctx)
   }
 }

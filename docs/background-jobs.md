@@ -72,6 +72,8 @@ addresses), three for any other. `LLM_PARALLEL` replaces both.
   person waits, and do not queue.
 - When a worker dies in the middle of a call, its place in the lane is free
   again when the claim runs out.
+- Messages to webhooks have a lane of their own, five at a time, so that a slow
+  receiver does not hold up emails. See [public-api.md](public-api.md#events).
 - What the scheduler wants scored has low priority. A candidate waiting for
   their CV and a click on "score now" go first.
 
@@ -79,7 +81,7 @@ addresses), three for any other. `LLM_PARALLEL` replaces both.
 
 | Column                                 | What                                                                                              |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `kind`                                 | `mail`, `cv_import` or `scoring`                                                                  |
+| `kind`                                 | `mail`, `cv_import`, `scoring`, `vectors` and so on, see `kinds.ts`                               |
 | `payload`                              | What to do with which record, null when done                                                      |
 | `key`                                  | Two unfinished jobs never share one; null for most                                                |
 | `user_id`                              | Whose data it is about. No foreign key, see the migration                                         |

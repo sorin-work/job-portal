@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { AdminsAreOwners } from '~/components/house'
+import { OfferTemplatesLink } from '~/components/offer'
 import { Button, Card, Field, Select, TextArea, TextInput } from '~/components/ui'
 
 type Props = {
@@ -53,10 +54,16 @@ export default function CompanyPage(props: Props) {
         <h1 className="text-2xl font-semibold">Company</h1>
         <span className="flex gap-4 text-sm text-brand-700">
           {props.canManage ? (
-            <a href="/employer/usage" className="hover:underline">
-              AI usage
-            </a>
+            <>
+              <a href="/employer/usage" className="hover:underline">
+                AI usage
+              </a>
+              <a href="/employer/api" className="hover:underline">
+                API and webhooks
+              </a>
+            </>
           ) : null}
+          <OfferTemplatesLink />
           <a href={`/companies/${props.company.slug}`} className="hover:underline">
             See the public page
           </a>
@@ -136,7 +143,11 @@ export default function CompanyPage(props: Props) {
                       type="button"
                       variant="link"
                       onClick={() => {
-                        if (confirm(`Remove ${member.fullName} from the team?`)) {
+                        if (
+                          confirm(
+                            `Remove ${member.fullName} from the team? API tokens they made stop working.`
+                          )
+                        ) {
                           router.delete(`/employer/company/members/${member.id}`, {
                             preserveScroll: true,
                           })

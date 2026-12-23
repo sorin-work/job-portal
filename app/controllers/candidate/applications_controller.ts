@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import Job from '#models/job'
-import Application from '#models/application'
+import Application, { type ApplicationStatus } from '#models/application'
 import ApplicationStatusChange from '#models/application_status_change'
 import CandidateProfile from '#models/candidate_profile'
 import CandidatePreference from '#models/candidate_preference'
@@ -25,12 +25,23 @@ import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notif
 import { STAGE_LABELS, isActive } from '#domain/pipeline'
 import { identityOf } from '#services/identity/verification_service'
 import { interviewLinkForCandidate, waitingInterviews } from '#presenters/interview_presenter'
+import { talkLinkForCandidate, talksAhead } from '#presenters/talk_presenter'
+import { closeTalk } from '#services/talk_service'
 import { videoLinkForCandidate, waitingVideoRequests } from '#presenters/video_answer_presenter'
+import { recordApplicationEvent } from '#services/webhook_service'
 import { inviteOnApplying } from '#services/interview_service'
 import { announceApplication, insertApplication } from '#services/application_service'
 import { attachTo, attachable } from '#services/general_interview_service'
 import { attachableChoices, attachmentsForCandidate } from '#presenters/general_interview_presenter'
+import { referralForCandidate, referralOnForm } from '#presenters/referral_presenter'
+import { forgetReferral } from '#services/referral_cookie'
+import { creditReferral } from '#services/referral_service'
 import { exerciseLinkForCandidate } from '#presenters/exercise_presenter'
+import { placeOnApplication, placesOfCandidate } from '#presenters/project_presenter'
+import { placesAfterWithdrawal } from '#services/project_places'
+import { offerLinkForCandidate } from '#presenters/offer_presenter'
+import { endOffersWithApplication } from '#services/offer_service'
+import { engagementNote } from '#presenters/work_presenter'
 
 export default class ApplicationsController {
   async index({ inertia, auth }: HttpContext) {
@@ -41,14 +52,17 @@ export default class ApplicationsController {
     const active = applications.filter((row) => isActive(row.status)).map((row) => row.id)
     const interviews = await waitingInterviews(active)
     const videoRequests = await waitingVideoRequests(active)
+    const talks = await talksAhead(applications.map((row) => row.id))
 
     return inertia.render('candidate/applications', {
+      places: await placesOfCandidate(auth.user!.id),
       applications: applications.map((application) => ({
         id: application.id,
         status: application.status,
         createdAt: application.createdAt.toISO(),
         interviewId: interviews.get(application.id) ?? null,
         videoRequestId: videoRequests.get(application.id) ?? null,
+        talk: talks.get(application.id) ?? null,
         job: {
           title: application.job.title,
           path: application.job.path,
@@ -109,6 +123,11 @@ export default class ApplicationsController {
       generalInterviews: await attachmentsForCandidate(application),
       exercise: await exerciseLinkForCandidate(application),
       videoRequest: await videoLinkForCandidate(application),
+      referral: await referralForCandidate(application),
+      place: await placeOnApplication(application.id),
+      offer: await offerLinkForCandidate(application),
+      talk: await talkLinkForCandidate(application),
+      work: await engagementNote(application),
     })
   }
 
@@ -118,7 +137,7 @@ export default class ApplicationsController {
       .where('candidate_id', auth.user!.id)
       .firstOrFail()
 
-    if (['hired', 'rejected', 'withdrawn'].includes(application.status)) {
+    if (!isActive(application.status)) {
       session.flash('error', 'This application cannot be withdrawn any more.')
       return response.redirect().back()
     }
@@ -126,8 +145,17 @@ export default class ApplicationsController {
     await application.load('job')
     const team = await mailAddressesOf(application.job.companyId, 'applications')
 
-    await db.transaction(async (trx) => {
-      const from = application.status
+    const withdrawn = await db.transaction(async (trx) => {
+      // Read again under the lock: somebody may be hiring or rejecting them now.
+      const row = await trx
+        .from('applications')
+        .where('id', application.id)
+        .forUpdate()
+        .select('status')
+        .first()
+      if (!isActive(row.status)) return false
+      await endOffersWithApplication(application.id, trx)
+      const from: ApplicationStatus = row.status
       application.useTransaction(trx)
       application.status = 'withdrawn'
       application.withdrawnAt = DateTime.now()
@@ -141,13 +169,21 @@ export default class ApplicationsController {
         },
         { client: trx }
       )
+      await placesAfterWithdrawal(application.id, trx)
+      await recordApplicationEvent('application.withdrawn', application.id, trx)
+      await closeTalk(application.id, 'withdrawn', trx)
       if (team.length) {
         await mail.sendLater(
           new ApplicationWithdrawnNotification(team, application.job, application.id),
           { client: trx }
         )
       }
+      return true
     })
+    if (!withdrawn) {
+      session.flash('error', 'This application cannot be withdrawn any more.')
+      return response.redirect().back()
+    }
 
     session.flash(
       'success',
@@ -156,7 +192,8 @@ export default class ApplicationsController {
     return response.redirect().back()
   }
 
-  async create({ inertia, params, auth, response, session }: HttpContext) {
+  async create(ctx: HttpContext) {
+    const { inertia, params, auth, response, session } = ctx
     const job = await this.openJob(params.ref)
     if (!job) return response.notFound()
 
@@ -199,10 +236,12 @@ export default class ApplicationsController {
         : null,
       preferences: serializeOwnPreferences(await CandidatePreference.find(auth.user!.id)).answers,
       generalInterviews: await attachableChoices(auth.user!.id),
+      referral: await referralOnForm(ctx, job),
     })
   }
 
-  async store({ request, params, auth, response, session }: HttpContext) {
+  async store(ctx: HttpContext) {
+    const { request, params, auth, response, session } = ctx
     const user = auth.getUserOrFail()
     const job = await this.openJob(params.ref)
     if (!job) {
@@ -280,6 +319,7 @@ export default class ApplicationsController {
         )
         applicationId = application.id
         await attachTo(application.id, interviews, trx)
+        await creditReferral(ctx, application, job, trx)
       })
     } catch (error) {
       await deleteCv(cv.key)
@@ -291,6 +331,7 @@ export default class ApplicationsController {
       throw error
     }
 
+    forgetReferral(ctx, job.id)
     await announceApplication(applicationId, job, user)
     const invited = await inviteOnApplying(await Application.findOrFail(applicationId))
     session.flash(

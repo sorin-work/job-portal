@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import { ReferralsHint } from '~/components/referrals'
 import { Button, Card, Field, TextInput } from '~/components/ui'
 
 type Props = {
@@ -78,8 +79,12 @@ function DeleteAccount(props: { role: string }) {
           Your profile, CV, saved jobs and alerts are deleted, and so are the contact requests you
           got, with the details you shared through them. Applications you sent stay with the
           companies as anonymous entries: your name, contact details, CV, cover letter and answers
-          are removed from them. If you had your identity checked, we ask the provider to delete
-          your documents.
+          are removed from them. A company that fetched an application into a system of its own is
+          told to delete that copy; we cannot do it there. An offer you accepted stays with that
+          company, with your name: print it first if you want to keep it. If you work for a company
+          here, weeks that are not approved are deleted; approved hours stay with the company
+          without your notes. If you had your identity checked, we ask the provider to delete your
+          documents.
         </p>
       ) : (
         <p className="text-sm text-slate-700">
@@ -131,6 +136,7 @@ export default function AccountSettings({ account }: Props) {
         <h2 className="mb-4 text-lg font-semibold">Password</h2>
         <PasswordForm />
       </Card>
+      <ReferralsHint />
       {account.role !== 'admin' ? (
         <Card className="mt-6">
           <h2 className="mb-4 text-lg font-semibold">Delete the account</h2>

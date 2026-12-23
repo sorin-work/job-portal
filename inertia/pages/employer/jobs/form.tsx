@@ -11,6 +11,7 @@ import { ClientField } from '~/components/house'
 import StatusBadge from '~/components/status_badge'
 import { VideoQuestionsHint } from '~/components/video_answers'
 import { CheckAdvert, DraftFromNotes } from '~/components/advert_drafting'
+import { ReferralSetup } from '~/components/referrals'
 import { ExerciseSetup } from '~/components/exercise_card'
 import { gapsInAdvert, listGaps } from '@domain/advert_gaps'
 import { splitTags, type AdvertForm } from '@domain/advert_form'
@@ -536,6 +537,7 @@ export default function JobFormPage(props: {
 
         <ExerciseSetup jobId={job?.id} available={props.exercisesAvailable} />
         {job ? <VideoQuestionsHint jobId={job.id} /> : null}
+        {job ? <ReferralSetup jobId={job.id} /> : null}
 
         {props.identityChecks ? (
           <Card>
