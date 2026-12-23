@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Card } from '~/components/ui'
 import StatusBadge from '~/components/status_badge'
+import { useMay } from '~/lib/use_may'
 import {
   ENGAGEMENT_LABELS,
   TIMESHEET_LABELS,
@@ -246,7 +247,9 @@ export function EngagementNote(props: {
   applicationId: number
   work: Note
 }) {
-  const { engagement, canStart } = props.work
+  const { engagement } = props.work
+  const may = useMay()
+  const canStart = props.work.canStart && may('work.manage')
   const isCompany = props.side === 'company'
   if (!engagement && !(isCompany && canStart)) return null
   const another = isCompany && canStart && (!engagement || engagement.endsOn !== null)

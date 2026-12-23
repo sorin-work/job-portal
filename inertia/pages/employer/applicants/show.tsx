@@ -18,6 +18,7 @@ import { OffersCard, type TeamOffers } from '~/components/offer'
 import TalkCard, { type ApplicantTalk } from '~/components/talk_card'
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
 import { EngagementNote, type EngagementNoteData } from '~/components/work'
+import { Interviewers, type Givable } from '~/components/team'
 import { STAGE_LABELS } from '@domain/pipeline'
 import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
@@ -55,7 +56,7 @@ export type ApplicationDetail = {
   }
 }
 
-function Stars(props: { applicationId: number; value: number | null }) {
+export function Stars(props: { applicationId: number; value: number | null }) {
   return (
     <div className="flex gap-1" role="group" aria-label="Your rating">
       {[1, 2, 3, 4, 5].map((score) => (
@@ -83,7 +84,13 @@ function Stars(props: { applicationId: number; value: number | null }) {
   )
 }
 
-function Notes(props: { application: ApplicationDetail }) {
+type Note = { id: number; body: string; at: string; author?: string; mine?: boolean }
+
+export function Notes(props: {
+  application: { id: number; notes: Note[] }
+  title?: string
+  hint?: string
+}) {
   const form = useForm({ body: '' })
   const { application } = props
 
@@ -97,8 +104,8 @@ function Notes(props: { application: ApplicationDetail }) {
 
   return (
     <Card>
-      <h2 className="mb-1 font-semibold">Team notes</h2>
-      <p className="mb-3 text-xs text-slate-500">Only your company sees these.</p>
+      <h2 className="mb-1 font-semibold">{props.title ?? 'Team notes'}</h2>
+      <p className="mb-3 text-xs text-slate-500">{props.hint ?? 'Only your company sees these.'}</p>
       <form onSubmit={submit} className="space-y-2">
         <TextArea
           name="body"
@@ -117,7 +124,8 @@ function Notes(props: { application: ApplicationDetail }) {
           <li key={note.id} className="rounded-md bg-slate-50 p-3 text-sm">
             <p className="whitespace-pre-line">{note.body}</p>
             <p className="mt-1 text-xs text-slate-500">
-              {note.author}, {new Date(note.at).toLocaleString()}
+              {note.author ? `${note.author}, ` : ''}
+              {new Date(note.at).toLocaleString()}
               {note.mine ? (
                 <button
                   type="button"
@@ -156,6 +164,7 @@ type Props = {
   offers: TeamOffers
   talk: ApplicantTalk
   work: EngagementNoteData
+  interviewers: Givable[]
 }
 
 export default function ApplicantShow(props: Props) {
@@ -366,6 +375,7 @@ export default function ApplicantShow(props: Props) {
           <ReferralNote referral={props.referral} invited={invitation !== null} />
           <ApplicantProjects projects={props.projects} />
           <TalkCard applicationId={application.id} talk={props.talk} />
+          <Interviewers applicationId={application.id} interviewers={props.interviewers} />
           <InterviewCard
             applicationId={application.id}
             jobId={job.id}

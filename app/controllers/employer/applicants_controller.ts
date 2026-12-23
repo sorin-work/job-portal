@@ -2,7 +2,6 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { parsePage } from '#domain/paging'
 import { audit } from '#services/audit'
 import db from '@adonisjs/lucid/services/db'
-import Job from '#models/job'
 import Application from '#models/application'
 import { cvUrl } from '#services/cv_links'
 import { movesFrom, STAGES } from '#domain/pipeline'
@@ -29,6 +28,9 @@ import { invitationBehind } from '#presenters/contact_request_presenter'
 import { referralForEmployer } from '#presenters/referral_presenter'
 import { exerciseForEmployer } from '#presenters/exercise_presenter'
 import { codeRunner } from '#services/code_runner/registry'
+import { findAdvert, findApplication } from '#services/team_scope'
+import { interviewersOf } from '#services/team_service'
+import { applicantForInterviewer } from '#presenters/interviewer_presenter'
 import { recordingsForEmployer } from '#presenters/recording_presenter'
 import { talkForApplicant } from '#presenters/talk_presenter'
 import { videoAnswersForEmployer } from '#presenters/video_answer_presenter'
@@ -38,14 +40,11 @@ import { engagementNote } from '#presenters/work_presenter'
 
 /**
  * The applicants of one advert and one application in detail. Every query
- * joins through the advert to the signed-in member's company.
+ * starts from what the signed-in member reaches in their company.
  */
 export default class ApplicantsController {
-  async index({ inertia, params, request, company }: HttpContext) {
-    const job = await Job.query()
-      .where('company_id', company.id)
-      .where('id', Number(params.id) || 0)
-      .firstOrFail()
+  async index({ inertia, params, request, company, membership }: HttpContext) {
+    const job = await findAdvert({ company, membership }, params.id)
 
     const stage = request.input('stage')
     const sort = parseApplicantSort(request.input('sort'))
@@ -102,8 +101,14 @@ export default class ApplicantsController {
     })
   }
 
-  async show({ inertia, params, company, auth }: HttpContext) {
-    const application = await findApplication(company.id, params.id)
+  async show({ inertia, params, company, membership, auth }: HttpContext) {
+    const application = await findApplication({ company, membership }, params.id)
+    if (!membership.may('applicants.whole')) {
+      return inertia.render(
+        'employer/applicants/conversation',
+        await applicantForInterviewer(application, auth.user!)
+      )
+    }
     await application.load('answers', (q) => q.preload('question'))
     await application.load('history', (q) => q.preload('changedBy'))
     await application.load('notes', (q) => q.preload('author'))
@@ -165,7 +170,7 @@ export default class ApplicantsController {
       interviews: await interviewForEmployer(application),
       recordings: await recordingsForEmployer(application.id),
       videoAnswers: await videoAnswersForEmployer(application),
-      projects: await projectsOfApplicant(application.id),
+      projects: membership.may('projects.manage') ? await projectsOfApplicant(application.id) : [],
       talk: await talkForApplicant(application),
       scorecard: await scorecardForEmployer(application),
       invitation: await invitationBehind(application.id),
@@ -174,6 +179,9 @@ export default class ApplicantsController {
       referral: await referralForEmployer(application),
       offers: await offersForEmployer(application),
       work: await engagementNote(application),
+      interviewers: membership.may('applicants.assign')
+        ? await interviewersOf(company.id, application.id)
+        : [],
     })
   }
 
@@ -183,7 +191,7 @@ export default class ApplicantsController {
 
   async move(ctx: HttpContext) {
     const { params, request, response, company, auth, session } = ctx
-    const application = await findApplication(company.id, params.id)
+    const application = await findApplication(ctx, params.id)
     const to = String(request.input('status')) as ApplicationStatus
     let from: ApplicationStatus
     try {
@@ -214,10 +222,7 @@ export default class ApplicantsController {
  */
 export async function exportApplicants(ctx: HttpContext) {
   const { params, response, company } = ctx
-  const job = await Job.query()
-    .where('company_id', company.id)
-    .where('id', Number(params.id) || 0)
-    .firstOrFail()
+  const job = await findAdvert(ctx, params.id)
   const applications = await Application.query()
     .where('job_id', job.id)
     .preload('ratings')
@@ -259,12 +264,4 @@ export async function exportApplicants(ctx: HttpContext) {
   )
   response.header('cache-control', 'private, no-store')
   return csv
-}
-
-export async function findApplication(companyId: number, id: unknown) {
-  return Application.query()
-    .where('id', Number(id) || 0)
-    .whereHas('job', (q) => q.where('company_id', companyId))
-    .preload('job')
-    .firstOrFail()
 }

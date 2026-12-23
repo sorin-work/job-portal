@@ -78,7 +78,12 @@ export default class TalkCancelledNotification extends QueuedMail {
         other: companyWithClient(job.company.name, job.client),
       }
     } else if (data.party === 'company') {
-      const to = await mailAddressesOf(job.companyId, 'interviews', { trx })
+      const to = await mailAddressesOf(
+        job.companyId,
+        'interviews',
+        { applicationId: application.id },
+        { trx }
+      )
       if (!to.length) return null
       receiver = { ...about, to, name: job.company.name, userId: null }
     } else {

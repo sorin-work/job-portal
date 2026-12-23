@@ -4,6 +4,7 @@ import type User from '#models/user'
 import { formatCalendarDate } from '#domain/availability'
 import { SIGNING_TYPED, describeTerms, type OfferRecord } from '#domain/offer'
 import { isActive } from '#domain/pipeline'
+import type { Seat } from '#services/company_people'
 import { draftProblem, offersOf, previewOf, readRecord, stateOf } from '#services/offer_service'
 import { signingProviderNamed } from '#services/signing/registry'
 
@@ -70,8 +71,9 @@ function providerOf({ signing }: Offer) {
   return signingProviderNamed(signing)?.label ?? 'another service'
 }
 
-export async function offerPageForEmployer(offer: Offer, viewer: User, isOwner: boolean) {
+export async function offerPageForEmployer(offer: Offer, viewer: User, membership: Seat) {
   const { application } = offer
+  const mayBind = membership.may('offers.send')
   const isDraft = offer.status === 'draft'
   const preview = isDraft ? await previewOf(offer, application, viewer) : null
   const state = stateOf(offer, application)
@@ -102,11 +104,12 @@ export async function offerPageForEmployer(offer: Offer, viewer: User, isOwner: 
     },
     others: others.map((other) => lineOf(other, application)),
     provider: providerOf(offer),
-    isOwner,
+    /** Whether they may send offers at all, whatever the state of this one. */
+    mayBind,
     can: {
-      send: isDraft && isOwner && reachable,
-      withdraw: isOwner && (state === 'open' || state === 'hold'),
-      callOff: isOwner && state === 'accepted' && application.status !== 'hired',
+      send: isDraft && mayBind && reachable,
+      withdraw: mayBind && (state === 'open' || state === 'hold'),
+      callOff: mayBind && state === 'accepted' && application.status !== 'hired',
       change: !isDraft && reachable && !accepted,
     },
   }

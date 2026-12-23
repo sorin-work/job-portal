@@ -6,8 +6,8 @@ import { slugify } from '#domain/slug'
 import { hiringJobs, hiringNumbers, namesOf } from '#services/hiring_service'
 
 /**
- * How long hiring takes and where applicants wait, for all adverts of the
- * company or one of them. Numbers about the process: none is about a member of
+ * How long hiring takes and where applicants wait, for all adverts that
+ * somebody reaches or one of them. Numbers about the process: none is about a member of
  * the team, and the only applicants with a name are those who wait the longest.
  */
 export default class HiringController {
@@ -63,9 +63,9 @@ export default class HiringController {
     return toCsv(header, rows)
   }
 
-  /** The advert and the period in the address. Another company's advert is a 404. */
-  async #choice({ company, request }: HttpContext) {
-    const jobs = await hiringJobs(company.id)
+  /** The advert and the period in the address. An advert they do not reach is a 404. */
+  async #choice({ company, membership, request }: HttpContext) {
+    const jobs = await hiringJobs({ company, membership })
     const wanted = request.input('job')
     const job = wanted ? jobs.find((row) => row.id === Number(wanted)) : null
     if (job === undefined) throw new errors.E_ROW_NOT_FOUND()

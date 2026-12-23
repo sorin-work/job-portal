@@ -1,8 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { audit } from '#services/audit'
+import { findApplication } from '#services/team_scope'
 import ApplicationNote from '#models/application_note'
 import ApplicationRating from '#models/application_rating'
-import { findApplication } from '#controllers/employer/applicants_controller'
 import { noteValidator, ratingValidator } from '#validators/applicant'
 
 /**
@@ -13,7 +13,7 @@ import { noteValidator, ratingValidator } from '#validators/applicant'
 export default class ApplicantNotesController {
   async store(ctx: HttpContext) {
     const { params, request, response, company, auth, session } = ctx
-    const application = await findApplication(company.id, params.id)
+    const application = await findApplication(ctx, params.id)
     const { body } = await request.validateUsing(noteValidator)
     await ApplicationNote.create({ applicationId: application.id, authorId: auth.user!.id, body })
     await audit(ctx, 'application.note', {
@@ -25,11 +25,13 @@ export default class ApplicantNotesController {
   }
 
   async destroy(ctx: HttpContext) {
-    const { params, response, company, auth, session } = ctx
-    const application = await findApplication(company.id, params.id)
+    const { params, response, company, membership, auth, session } = ctx
+    const application = await findApplication(ctx, params.id)
     const note = await ApplicationNote.query()
       .where('application_id', application.id)
       .where('id', Number(params.noteId) || 0)
+      // Whoever does not see the notes of others is not told that there is one.
+      .if(!membership.may('applicants.whole'), (q) => q.where('author_id', auth.user!.id))
       .firstOrFail()
     if (note.authorId !== auth.user!.id) {
       session.flash('error', 'You can only delete your own notes.')
@@ -46,7 +48,7 @@ export default class ApplicantNotesController {
 
   async rate(ctx: HttpContext) {
     const { params, request, response, company, auth } = ctx
-    const application = await findApplication(company.id, params.id)
+    const application = await findApplication(ctx, params.id)
     const { score } = await request.validateUsing(ratingValidator)
     await ApplicationRating.updateOrCreate(
       { applicationId: application.id, userId: auth.user!.id },

@@ -589,7 +589,9 @@ async function tellTeam(interview: Interview, event: InterviewUpdate) {
   // Nobody is told about a general interview: a company finds it on the
   // applications the candidate attached it to.
   if (interview.field || !isActive(application.status)) return
-  const team = await mailAddressesOf(application.job.companyId, 'interviews')
+  const team = await mailAddressesOf(application.job.companyId, 'interviews', {
+    applicationId: application.id,
+  })
   if (team.length === 0) return
   await mail.sendLater(
     new InterviewUpdateNotification(team, application.job.title, application.id, event)

@@ -1,21 +1,27 @@
 import { Link, usePage } from '@inertiajs/react'
 import { cx } from '~/components/ui'
+import { useMay } from '~/lib/use_may'
+import type { TeamRight } from '@domain/team_rights'
 
 /** Below "Work" in the navigation; a side with one page shows no tabs. */
-const tabs: Record<'contractor' | 'company', Array<{ href: string; label: string }>> = {
+const tabs: Record<
+  'contractor' | 'company',
+  Array<{ href: string; label: string; right?: TeamRight }>
+> = {
   contractor: [
     { href: '/work', label: 'Hours' },
     { href: '/work/invoices', label: 'Invoices' },
   ],
   company: [
-    { href: '/employer/work', label: 'Contractors' },
-    { href: '/employer/work/invoices', label: 'Invoices' },
+    { href: '/employer/work', label: 'Contractors', right: 'work.view' },
+    { href: '/employer/work/invoices', label: 'Invoices', right: 'invoices.issue' },
   ],
 }
 
 export default function WorkTabs(props: { side: 'contractor' | 'company' }) {
   const path = usePage().url.split('?')[0]
-  const links = tabs[props.side]
+  const may = useMay()
+  const links = tabs[props.side].filter(({ right }) => !right || may(right))
   if (links.length < 2) return null
   return (
     <nav className="mb-6 flex gap-4 border-b border-slate-200 text-sm" aria-label="Work">

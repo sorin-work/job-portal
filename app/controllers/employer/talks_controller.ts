@@ -1,5 +1,4 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import { findApplication } from '#controllers/employer/applicants_controller'
 import type { AuditAction } from '#domain/audit'
 import { readPlace, readTimes, type TalkPlace, type TypedTime } from '#domain/talk'
 import { talkForTeam } from '#presenters/talk_presenter'
@@ -13,6 +12,7 @@ import {
   updateTalk,
   withdrawTime,
 } from '#services/talk_service'
+import { findApplication } from '#services/team_scope'
 import {
   readTalkForm,
   talkDetailsValidator,
@@ -22,8 +22,12 @@ import {
 
 /** The employer's side of a talk: offer times, change what is agreed, cancel. */
 export default class TalksController {
-  async show({ inertia, params, company, auth }: HttpContext) {
-    const application = await findApplication(company.id, params.id)
+  async show({ inertia, params, company, membership, auth, response }: HttpContext) {
+    const application = await findApplication({ company, membership }, params.id)
+    // The emails lead here. An interviewer finds the talk with the applicant.
+    if (!membership.may('applicants.whole')) {
+      return response.redirect().toPath(`/employer/applications/${application.id}`)
+    }
     return inertia.render('employer/applicants/talk', {
       application: {
         id: application.id,
@@ -35,8 +39,8 @@ export default class TalksController {
   }
 
   async store(ctx: HttpContext) {
-    const { params, company, session } = ctx
-    const application = await findApplication(company.id, params.id)
+    const { params, session } = ctx
+    const application = await findApplication(ctx, params.id)
     const data = await readTalkForm(ctx, talkValidator)
     if (!data) return this.#back(ctx, application.id)
     const times = this.#times(ctx, data.times, data.zone)
@@ -57,8 +61,8 @@ export default class TalksController {
   }
 
   async update(ctx: HttpContext) {
-    const { params, company, session } = ctx
-    const { id, application } = await findTalkForCompany(company.id, params.id)
+    const { params, session } = ctx
+    const { id, application } = await findTalkForCompany(ctx, params.id)
     const data = await readTalkForm(ctx, talkDetailsValidator)
     if (!data) return this.#back(ctx, application.id)
     const place = this.#place(ctx, data.placeKind, data.place)
@@ -71,8 +75,8 @@ export default class TalksController {
   }
 
   async addTimes(ctx: HttpContext) {
-    const { params, company, session } = ctx
-    const { id, application } = await findTalkForCompany(company.id, params.id)
+    const { params, session } = ctx
+    const { id, application } = await findTalkForCompany(ctx, params.id)
     const data = await readTalkForm(ctx, talkTimesValidator)
     if (!data) return this.#back(ctx, application.id)
     const times = this.#times(ctx, data.times, data.zone)
@@ -91,16 +95,16 @@ export default class TalksController {
   }
 
   async withdrawTime(ctx: HttpContext) {
-    const { params, company } = ctx
-    const { id, application } = await findTalkForCompany(company.id, params.id)
+    const { params } = ctx
+    const { id, application } = await findTalkForCompany(ctx, params.id)
     return this.#answer(ctx, application.id, 'talk.time_withdraw', application.jobId, () =>
       withdrawTime(id, Number(params.slotId))
     )
   }
 
   async cancel(ctx: HttpContext) {
-    const { params, company, session } = ctx
-    const { id, application } = await findTalkForCompany(company.id, params.id)
+    const { params, session } = ctx
+    const { id, application } = await findTalkForCompany(ctx, params.id)
     return this.#answer(ctx, application.id, 'talk.cancel', application.jobId, async () => {
       await cancelTalk(id, 'team')
       session.flash('success', `The talk is cancelled. ${application.candidateName} is told.`)

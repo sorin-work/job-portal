@@ -26,7 +26,7 @@ export default class AdvertEndingNotification extends QueuedMail {
     // Closed, hidden or over: then there is nothing to remind of.
     if (job?.status !== 'published' || job.hiddenAt) return null
     if (!job.expiresAt || job.expiresAt < DateTime.now()) return null
-    const team = await mailAddressesOf(job.companyId, 'adverts')
+    const team = await mailAddressesOf(job.companyId, 'adverts', { jobId })
     if (!team.length) return null
     const applicants = await Application.query().where('job_id', job.id).count('* as total')
     return new AdvertEndingNotification(team, {

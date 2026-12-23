@@ -18,8 +18,8 @@ import { approveValidator, askCorrectionValidator, sendBackValidator } from '#va
  * as they may about applicants, except for their own hours.
  */
 export default class TimesheetsController {
-  async show({ inertia, params, company, auth, response, session }: HttpContext) {
-    const sheet = await findSheetForCompany(company.id, params.id)
+  async show({ inertia, params, company, membership, auth, response, session }: HttpContext) {
+    const sheet = await findSheetForCompany({ company, membership }, params.id)
     if (sheet.status === 'draft') {
       session.flash('error', 'The contractor has taken this week back to change it.')
       return response.redirect().toPath('/employer/work')
@@ -47,8 +47,8 @@ export default class TimesheetsController {
   }
 
   async approve(ctx: HttpContext) {
-    const { request, params, company, auth, session, response } = ctx
-    const sheet = await findSheetForCompany(company.id, params.id)
+    const { request, params, auth, session, response } = ctx
+    const sheet = await findSheetForCompany(ctx, params.id)
     const { version, acceptOverLimit = false } = await request.validateUsing(approveValidator)
     const approved = await orRefuse(ctx, () =>
       approveSheet(sheet, auth.user!, { version, acceptOverLimit })
@@ -63,8 +63,8 @@ export default class TimesheetsController {
   }
 
   async sendBack(ctx: HttpContext) {
-    const { request, params, company, auth, session, response } = ctx
-    const sheet = await findSheetForCompany(company.id, params.id)
+    const { request, params, auth, session, response } = ctx
+    const sheet = await findSheetForCompany(ctx, params.id)
     const seen = await request.validateUsing(sendBackValidator)
     const done = await orRefuse(ctx, async () => {
       await sendBack(sheet, auth.user!, seen)
@@ -77,8 +77,8 @@ export default class TimesheetsController {
   }
 
   async askForCorrection(ctx: HttpContext) {
-    const { request, params, company, auth, session, response } = ctx
-    const sheet = await findSheetForCompany(company.id, params.id)
+    const { request, params, auth, session, response } = ctx
+    const sheet = await findSheetForCompany(ctx, params.id)
     const { reason } = await request.validateUsing(askCorrectionValidator)
     const done = await orRefuse(ctx, async () => {
       await askForCorrection(sheet, auth.user!, reason)

@@ -25,7 +25,8 @@ export default class TalkTimesWantedNotification extends QueuedMail {
   /** Those who take part; if none is left, whoever reads about interviews. */
   static async receivers(talk: Talk, trx?: TransactionClientContract) {
     if (talk.people.length) return talk.people.map((person) => person.email)
-    return mailAddressesOf(talk.application.job.companyId, 'interviews', { trx })
+    const about = { applicationId: talk.applicationId }
+    return mailAddressesOf(talk.application.job.companyId, 'interviews', about, { trx })
   }
 
   toQueue() {

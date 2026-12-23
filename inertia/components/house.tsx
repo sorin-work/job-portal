@@ -96,8 +96,8 @@ export function OwnAdvertNote(props: { company: string; byYou: boolean }) {
 export function AdminsAreOwners() {
   return (
     <p className="mb-3 text-sm text-slate-600">
-      Every admin of this site works here as an owner. Below are the people who were invited; they
-      see these adverts and applicants, and nothing of the moderation.
+      Every admin of this site works here as an owner. Below are the people who were invited; what
+      they see here depends on their role, and they see nothing of the moderation.
     </p>
   )
 }

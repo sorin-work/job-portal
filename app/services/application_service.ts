@@ -72,7 +72,7 @@ export async function insertApplication(
 
 /** Tells the team and the candidate. `job` needs its company. */
 export async function announceApplication(applicationId: number, job: Job, user: User) {
-  const team = await mailAddressesOf(job.companyId, 'applications')
+  const team = await mailAddressesOf(job.companyId, 'applications', { applicationId })
   if (team.length) {
     await mail.sendLater(new NewApplicationNotification(team, job, applicationId))
   }

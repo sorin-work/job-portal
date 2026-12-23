@@ -37,7 +37,7 @@ export async function remindEndingJobs(now = DateTime.now()) {
     .select('jobs.id', 'jobs.title', 'jobs.company_id', 'jobs.expires_at')
 
   for (const job of jobs) {
-    const team = await mailAddressesOf(job.company_id, 'adverts')
+    const team = await mailAddressesOf(job.company_id, 'adverts', { jobId: job.id })
     const applicants = await db
       .from('applications')
       .where('job_id', job.id)

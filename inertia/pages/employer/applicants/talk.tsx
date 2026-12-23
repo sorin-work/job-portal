@@ -41,7 +41,7 @@ type Props = {
   application: { id: number; name: string; job: { id: number; title: string } }
   active: boolean
   applicantZone: string | null
-  people: Array<{ id: number; name: string; me: boolean }>
+  people: Array<{ id: number; name: string; me: boolean; isGiven: boolean }>
   talk: Talk | null
   earlier: Array<{ id: number; state: TalkState; booked: Span | null }>
 }
@@ -119,11 +119,15 @@ function DetailsFields(props: {
               />
               {person.name}
               {person.me ? ' (you)' : ''}
+              {person.isGiven ? ', interviewer' : ''}
             </label>
           ))}
         </div>
         <p className="mt-1 text-xs text-slate-500">
           The applicant sees these names. Everybody gets the booking by email.
+          {people.some((person) => person.isGiven)
+            ? ' Choosing an interviewer lets them see this applicant.'
+            : ''}
         </p>
         {errors.people ? <p className="mt-1 text-sm text-red-700">{errors.people}</p> : null}
       </fieldset>
@@ -341,8 +345,8 @@ function TalkStatus({ talk, name, zone }: { talk: Talk; name: string; zone: stri
       {current && !talk.people.length ? (
         <div className="mb-3">
           <Alert kind="error">
-            Nobody who was to take part works for you any more, so {name} sees no times. Choose
-            somebody else below.
+            Nobody who was to take part can open this applicant any more, so {name} sees no times.
+            Choose somebody else below.
           </Alert>
         </div>
       ) : null}

@@ -82,6 +82,15 @@ export default function Privacy() {
             profile later.
           </li>
           <li>
+            The company decides who in its team reads your application. Owners and recruiters read
+            all of them. Others read only the applications to the adverts they were given, or only
+            the ones they are asked to talk about. Whoever only talks to you sees your name,
+            headline, CV, cover letter, profile, start date, hours and time zone, but no minimum
+            pay, answers, scores or notes of others. Your email and phone are not on that page, but
+            they can be in your CV. We store who was given which application, and delete that when
+            you delete your account.
+          </li>
+          <li>
             The company may fetch that application, with the CV, from this site into a hiring system
             of its own, which may be run by another company. It can fetch what is in the sentence
             before, but not a minimum pay, even a shared one, and not which skill tests you passed.
@@ -96,10 +105,10 @@ export default function Privacy() {
             Some adverts may be from whoever runs this site. They carry the mark "{HOUSE_MARK}" next
             to the company. The admins of this site read those applications, with the CV, answers
             and everything else that a company sees, and so do colleagues they invited to work on
-            these adverts. While such an advert is open, they can also search the candidates who
-            switched that on, like any other company. If the advert is for a client, the client has
-            no account and sees nothing here. In the app admins cannot open an application to any
-            other company.
+            these adverts, as far as their role allows. While such an advert is open, they can also
+            search the candidates who switched that on, like any other company. If the advert is for
+            a client, the client has no account and sees nothing here. In the app admins cannot open
+            an application to any other company.
           </li>
           <li>
             Your minimum pay is private unless you choose to share it. While it is private it is not
@@ -362,13 +371,20 @@ export default function Privacy() {
             pool, with a random code instead of a name.
           </li>
           <li>
+            For each member we store the role, and which adverts or applicants were given to them. A
+            change of either is in the activity log with their email. What was given is deleted when
+            they leave or get another role. Colleagues with an advert in common read its part of the
+            log; interviewers read none of it.
+          </li>
+          <li>
             An offer you send carries your name, and the candidate can read it. It keeps your name
             when you delete your account, because it is part of what was sent.
           </li>
           <li>
-            CV links work for ten minutes and only for members of the company; for our own adverts
-            that includes the admins of this site. A program of the company that has a token gets
-            links that work for five minutes for whoever has them.
+            CV links work for ten minutes and only for those of the company who may open the
+            application at that moment; for our own adverts that includes the admins of this site. A
+            program of the company that has a token gets links that work for five minutes for
+            whoever has them.
           </li>
           <li>
             If your owners make tokens for our API, we store the name of each, who made it, when it

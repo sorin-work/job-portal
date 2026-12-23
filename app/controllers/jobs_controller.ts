@@ -9,7 +9,7 @@ import { identityProvider } from '#services/identity/registry'
 import Tag from '#models/tag'
 import { matchCandidate } from '#services/match_service'
 import db from '@adonisjs/lucid/services/db'
-import { worksFor } from '#services/company_people'
+import { mayOpenAdvert } from '#services/company_people'
 import { referralOnAdvert } from '#presenters/referral_presenter'
 
 export default class JobsController {
@@ -50,9 +50,10 @@ export default class JobsController {
     if (!job) return response.notFound()
 
     // Drafts, hidden adverts and adverts of suspended companies are visible
-    // only to the company itself.
+    // only to the people of the company who work on them.
     if (job.status === 'draft' || job.hiddenAt || job.company.isSuspended) {
-      if (!auth.user || !(await worksFor(auth.user, job.companyId))) return response.notFound()
+      const mine = auth.user && (await mayOpenAdvert(auth.user, 'adverts.view', job))
+      if (!mine) return response.notFound()
     }
 
     if (ref.slug !== job.slug) {

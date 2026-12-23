@@ -9,19 +9,14 @@ import { apiTokenValidator } from '#validators/public_api'
 /** Tokens that do not work any more, for a look back. */
 const ENDED_SHOWN = 10
 
-/**
- * Whether somebody may give our data to other programs, or why not. Only
- * owners: it is about everybody who applied.
- */
-export function refusal({ membership, company }: HttpContext): string | null {
-  if (!membership.isOwner) return 'Only owners can do this.'
+/** Whether the company may give our data to other programs now, or why not. */
+export function refusal({ company }: HttpContext): string | null {
   return company.isSuspended ? 'Your company is suspended.' : null
 }
 
 /** The tokens of a company and the list of its webhooks. */
 export default class IntegrationsController {
-  async show({ inertia, company, membership, auth, response }: HttpContext) {
-    if (!membership.isOwner) return response.forbidden('Only owners can see this page.')
+  async show({ inertia, company, auth }: HttpContext) {
     const tokens = await tokensOf(company.id)
     const ended = tokens.filter(({ state }) => state !== 'active').slice(0, ENDED_SHOWN)
     const shown = [...tokens.filter(({ state }) => state === 'active'), ...ended]
@@ -78,8 +73,7 @@ export default class IntegrationsController {
   }
 
   async revokeToken(ctx: HttpContext) {
-    const { params, response, company, membership, session } = ctx
-    if (!membership.isOwner) return response.forbidden('Only owners can do this.')
+    const { params, response, company, session } = ctx
     const token = await ApiToken.query()
       .where('company_id', company.id)
       .where('id', parseId(params.id) ?? 0)

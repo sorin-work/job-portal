@@ -1,9 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import Job from '#models/job'
 import VideoQuestionSet from '#models/video_question_set'
-import { findApplication } from '#controllers/employer/applicants_controller'
 import { audit } from '#services/audit'
 import { VideoRefused, askForVideo } from '#services/video_answer_service'
+import { findAdvert, findApplication } from '#services/team_scope'
 import { DEFAULT_VIDEO_QUESTIONS } from '#domain/video_answer'
 import { videoQuestionsValidator } from '#validators/video_answer'
 
@@ -12,8 +11,8 @@ import { videoQuestionsValidator } from '#validators/video_answer'
  * asking an applicant. The answers are on the application.
  */
 export default class VideoQuestionsController {
-  async edit({ inertia, params, company }: HttpContext) {
-    const job = await findJob(company.id, params.id)
+  async edit({ inertia, params, company, membership }: HttpContext) {
+    const job = await findAdvert({ company, membership }, params.id)
     const set = await VideoQuestionSet.findBy('jobId', job.id)
     return inertia.render('employer/jobs/video_questions', {
       job: { id: job.id, title: job.title },
@@ -25,7 +24,7 @@ export default class VideoQuestionsController {
 
   async update(ctx: HttpContext) {
     const { request, response, params, company, session } = ctx
-    const job = await findJob(company.id, params.id)
+    const job = await findAdvert(ctx, params.id)
     // Checked by hand: the default puts the whole form into the session,
     // which is a cookie and too small for it. The page keeps what was typed.
     const [error, data] = await videoQuestionsValidator.tryValidate(request.all())
@@ -52,7 +51,7 @@ export default class VideoQuestionsController {
 
   async ask(ctx: HttpContext) {
     const { params, response, company, auth, session } = ctx
-    const application = await findApplication(company.id, params.id)
+    const application = await findApplication(ctx, params.id)
     try {
       const { again } = await askForVideo(application, auth.user!)
       await audit(ctx, again ? 'video.ask_again' : 'video.ask', {
@@ -67,11 +66,4 @@ export default class VideoQuestionsController {
     }
     return response.redirect().toPath(`/employer/applications/${application.id}`)
   }
-}
-
-function findJob(companyId: number, id: unknown) {
-  return Job.query()
-    .where('company_id', companyId)
-    .where('id', Number(id) || 0)
-    .firstOrFail()
 }

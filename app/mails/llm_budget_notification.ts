@@ -1,6 +1,6 @@
 import Company from '#models/company'
 import { moneyText, monthOf, resetText, type BudgetLevel } from '#domain/llm_usage'
-import { peopleOf } from '#services/company_people'
+import { peopleWith } from '#services/company_people'
 import { absoluteUrl } from '#services/links'
 import { budgetOf, type Budget } from '#services/llm/budget'
 import { QueuedMail } from '#services/mail_queue'
@@ -57,6 +57,6 @@ export default class LlmBudgetNotification extends QueuedMail {
 }
 
 export async function ownersOf(companyId: number) {
-  const people = await peopleOf(companyId)
-  return people.filter(({ role }) => role === 'owner').map(({ email }) => email)
+  const people = await peopleWith('usage.manage', companyId)
+  return people.map(({ email }) => email)
 }

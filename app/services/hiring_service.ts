@@ -1,6 +1,7 @@
 import db from '@adonisjs/lucid/services/db'
 import type { DatabaseQueryBuilderContract } from '@adonisjs/lucid/types/querybuilder'
 import type { ApplicationStatus } from '#models/application'
+import { onlyAdverts, type Team } from '#services/team_scope'
 import {
   WAITING_STAGES,
   hiringReport,
@@ -28,10 +29,8 @@ export type HiringJob = {
 }
 
 /** Adverts that have been up at some time, the newest first. Drafts have no applicants. */
-export async function hiringJobs(companyId: number): Promise<HiringJob[]> {
-  const rows = await db
-    .from('jobs')
-    .where('company_id', companyId)
+export async function hiringJobs(team: Team): Promise<HiringJob[]> {
+  const rows = await onlyAdverts(db.from('jobs').where('company_id', team.company.id), team)
     .whereNot('status', 'draft')
     .orderBy('id', 'desc')
     .select('id', 'title', 'client', 'status')

@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { TEAM_ROLES } from '#domain/team_rights'
 
 export const companyValidator = vine.compile(
   vine.object({
@@ -17,7 +18,7 @@ export const companyValidator = vine.compile(
 export const invitationValidator = vine.compile(
   vine.object({
     email: vine.string().trim().email().normalizeEmail({ all_lowercase: true }),
-    role: vine.enum(['owner', 'member'] as const),
+    role: vine.enum(TEAM_ROLES),
   })
 )
 

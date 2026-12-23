@@ -66,7 +66,7 @@ export default class InvoiceUpdateNotification extends QueuedMail {
       news === 'payment_failed' ||
       (news === 'issued' && invoice.issuedById !== null && invoice.issuedById === contractor?.id)
     const addresses = forCompany
-      ? await mailAddressesOf(invoice.companyId, 'work')
+      ? await mailAddressesOf(invoice.companyId, 'work', 'company', { needs: 'invoices.issue' })
       : contractor
         ? [contractor.email]
         : []

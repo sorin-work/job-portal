@@ -14,6 +14,7 @@ import { moneyOnItsWay } from '#services/payments/payee_deletion'
 import { deleteFiles, recordingFilesOf } from '#services/recording_service'
 import { forgetReferralsOf } from '#services/referral_service'
 import { releaseAbsentPeople, removeTalks } from '#services/talk_service'
+import { isLastManager } from '#services/team_service'
 import { removeVideoRequests } from '#services/video_answer_service'
 import { closeProjectsOf, forgetPlacesOf } from '#services/project_places'
 import { recordApplicationEvent } from '#services/webhook_service'
@@ -87,6 +88,8 @@ export async function deleteAccount(user: User) {
         signings.push(...(await forgetOffersOf(ids, trx)))
         await trx.from('application_answers').whereIn('application_id', ids).delete()
         await removeTalks(ids, trx)
+        // Nobody talks to them any more, so nobody needs the page for it.
+        await trx.from('company_member_applicants').whereIn('application_id', ids).delete()
         recordings.push(...(await removeVideoRequests(ids, trx)))
         recordings.push(...(await recordingFilesOf(ids, trx)))
         // With everything said in them.
@@ -141,10 +144,11 @@ export async function deleteAccount(user: User) {
         .first()
       leaves = membership?.companyId
       if (membership && !membership.company.isHouse) {
+        const last = await isLastManager(membership.company, membership.id, trx)
         const others = await CompanyMember.query({ client: trx })
           .where('company_id', membership.companyId)
           .whereNot('id', membership.id)
-        if (membership.isOwner && others.length > 0 && !others.some((m) => m.isOwner)) {
+        if (last && others.length > 0) {
           throw new DeletionRefused(
             'You are the only owner of your company. Make someone else owner first.'
           )

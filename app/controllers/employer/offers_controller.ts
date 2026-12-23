@@ -2,7 +2,6 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type Application from '#models/application'
 import type Offer from '#models/offer'
 import OfferTemplate from '#models/offer_template'
-import { findApplication } from '#controllers/employer/applicants_controller'
 import { audit } from '#services/audit'
 import {
   OfferRefused,
@@ -15,6 +14,7 @@ import {
   stateOf,
   withdrawOffer,
 } from '#services/offer_service'
+import { findApplication } from '#services/team_scope'
 import { offerPageForEmployer, printedOffer } from '#presenters/offer_presenter'
 import { calendarDate } from '#domain/availability'
 import {
@@ -33,8 +33,8 @@ import { offerDraftValidator, toDraft } from '#validators/offer'
  */
 export default class OffersController {
   /** The form: the draft of this application, or a new one filled in as far as we know. */
-  async edit({ inertia, params, company }: HttpContext) {
-    const application = await findApplication(company.id, params.id)
+  async edit({ inertia, params, company, membership }: HttpContext) {
+    const application = await findApplication({ company, membership }, params.id)
     await application.job.load('company')
     const offers = await offersOf(application.id)
     const templates = await OfferTemplate.query().where('company_id', company.id).orderBy('name')
@@ -58,7 +58,7 @@ export default class OffersController {
 
   async save(ctx: HttpContext) {
     const { request, response, params, company, auth, session } = ctx
-    const application = await findApplication(company.id, params.id)
+    const application = await findApplication(ctx, params.id)
     const form = `/employer/applications/${application.id}/offer`
     // Checked by hand: the default puts the whole form into the session,
     // which is a cookie and too small for it. The page keeps what was typed.
@@ -86,16 +86,16 @@ export default class OffersController {
   }
 
   async show({ inertia, params, company, membership, auth }: HttpContext) {
-    const offer = await findForCompany(company.id, params.id)
+    const offer = await findForCompany({ company, membership }, params.id)
     return inertia.render(
       'employer/offers/show',
-      await offerPageForEmployer(offer, auth.user!, membership.isOwner)
+      await offerPageForEmployer(offer, auth.user!, membership)
     )
   }
 
   async destroy(ctx: HttpContext) {
     const { params, response, company, session } = ctx
-    const offer = await findForCompany(company.id, params.id)
+    const offer = await findForCompany(ctx, params.id)
     if (await deleteDraft(offer)) {
       await audit(ctx, 'offer.draft_delete', about(offer, company.id))
       session.flash('success', 'The draft is deleted.')
@@ -104,7 +104,7 @@ export default class OffersController {
   }
 
   async send(ctx: HttpContext) {
-    return this.#asOwner(
+    return this.#binding(
       ctx,
       'offer.send',
       'The offer is sent. The candidate gets an email.',
@@ -113,7 +113,7 @@ export default class OffersController {
   }
 
   async withdraw(ctx: HttpContext) {
-    return this.#asOwner(
+    return this.#binding(
       ctx,
       'offer.withdraw',
       'The offer is withdrawn. The candidate gets an email.',
@@ -122,7 +122,7 @@ export default class OffersController {
   }
 
   async callOff(ctx: HttpContext) {
-    return this.#asOwner(
+    return this.#binding(
       ctx,
       'offer.call_off',
       'The offer is called off. The candidate gets an email.',
@@ -130,28 +130,25 @@ export default class OffersController {
     )
   }
 
-  async print({ inertia, params, company, response }: HttpContext) {
-    const offer = await findForCompany(company.id, params.id)
+  async print({ inertia, params, company, membership, response }: HttpContext) {
+    const offer = await findForCompany({ company, membership }, params.id)
     if (!offer.acceptedAt) return response.notFound()
     return inertia.render('offers/print', printedOffer(offer, `/employer/offers/${offer.id}`))
   }
 
-  async record({ params, company, response }: HttpContext) {
-    return sendRecord(await findForCompany(company.id, params.id), response)
+  async record({ params, company, membership, response }: HttpContext) {
+    return sendRecord(await findForCompany({ company, membership }, params.id), response)
   }
 
   /** `work` answers false when a first click did it already: then nothing is noted twice. */
-  async #asOwner(
+  async #binding(
     ctx: HttpContext,
     action: 'offer.send' | 'offer.withdraw' | 'offer.call_off',
     done: string,
     work: (offer: Offer) => Promise<boolean>
   ) {
-    const { params, response, company, membership, session } = ctx
-    const offer = await findForCompany(company.id, params.id)
-    if (!membership.isOwner) {
-      return response.forbidden('Only owners can send offers and take them back.')
-    }
+    const { params, response, company, session } = ctx
+    const offer = await findForCompany(ctx, params.id)
     try {
       if (await work(offer)) await audit(ctx, action, about(offer, company.id))
       session.flash('success', done)

@@ -1,50 +1,41 @@
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
+import { onlyAdverts, type Team } from '#services/team_scope'
 
 /**
  * The numbers on the employer dashboard. Plain counts from a handful of
  * grouped queries; nothing is cached, which is fine for companies with a few
- * hundred applications and would need a look for much larger ones.
+ * hundred applications and would need a look for much larger ones. They are
+ * about the adverts this person reaches; an interviewer reaches none.
  */
-export async function companyCounts(companyId: number) {
-  const jobs = await db
-    .from('jobs')
-    .where('company_id', companyId)
-    .groupBy('status')
-    .select('status')
-    .count('* as total')
+export async function companyCounts(team: Team) {
+  const adverts = () => onlyAdverts(db.from('jobs').where('jobs.company_id', team.company.id), team)
 
-  const stages = await db
-    .from('applications')
-    .join('jobs', 'jobs.id', 'applications.job_id')
-    .where('jobs.company_id', companyId)
+  const jobs = await adverts().groupBy('status').select('status').count('* as total')
+
+  const stages = await adverts()
+    .join('applications', 'applications.job_id', 'jobs.id')
     .groupBy('applications.status')
     .select('applications.status')
     .count('* as total')
 
   const weekAgo = DateTime.now().minus({ days: 7 }).toJSDate()
-  const lastWeek = await db
-    .from('applications')
-    .join('jobs', 'jobs.id', 'applications.job_id')
-    .where('jobs.company_id', companyId)
+  const lastWeek = await adverts()
+    .join('applications', 'applications.job_id', 'jobs.id')
     .where('applications.created_at', '>=', weekAgo)
     .count('* as total')
     .first()
 
   const soon = DateTime.now().plus({ days: 7 }).toJSDate()
-  const expiringSoon = await db
-    .from('jobs')
-    .where('company_id', companyId)
+  const expiringSoon = await adverts()
     .where('status', 'published')
     .whereNull('hidden_at')
     .where('expires_at', '<=', soon)
     .count('* as total')
     .first()
 
-  const topJobs = await db
-    .from('jobs')
+  const topJobs = await adverts()
     .leftJoin('applications', 'applications.job_id', 'jobs.id')
-    .where('jobs.company_id', companyId)
     .where('jobs.status', 'published')
     .groupBy('jobs.id', 'jobs.title')
     .select('jobs.id', 'jobs.title')
@@ -55,12 +46,7 @@ export async function companyCounts(companyId: number) {
     .orderBy('applicants', 'desc')
     .limit(5)
 
-  const hidden = await db
-    .from('jobs')
-    .where('company_id', companyId)
-    .whereNotNull('hidden_at')
-    .count('* as total')
-    .first()
+  const hidden = await adverts().whereNotNull('hidden_at').count('* as total').first()
 
   const toMap = (rows: Array<{ status: string; total: string | number }>) =>
     Object.fromEntries(rows.map((row) => [row.status, Number(row.total)]))

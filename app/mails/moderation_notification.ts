@@ -37,7 +37,9 @@ export default class ModerationNotification extends QueuedMail {
 
   static async fromQueue(data: { companyId: number; event: ModerationEvent }) {
     const company = await Company.find(data.companyId)
-    const owners = company ? await mailAddressesOf(company.id, 'adverts', { ownersOnly: true }) : []
+    const owners = company
+      ? await mailAddressesOf(company.id, 'adverts', 'company', { needs: 'company.update' })
+      : []
     if (!company || !owners.length) return null
     return new ModerationNotification(owners, company, data.event)
   }
