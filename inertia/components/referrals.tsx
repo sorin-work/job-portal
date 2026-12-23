@@ -108,7 +108,7 @@ export function ReferralCard(props: {
           </p>
           <Button
             type="button"
-            variant="link"
+            variant="secondary"
             onClick={() => router.post(`${path}/referral/forget`, {}, { preserveScroll: true })}
           >
             Forget the link
