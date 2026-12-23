@@ -72,6 +72,11 @@ are too few, those from longest ago fill up the test. A bank with twice the
 questions of a test is enough for a second try without repeats; the admin page
 says when there are fewer.
 
+## More time and breaks
+
+The candidate can choose [more time](adjustments.md) before the start, and
+breaks in which the questions are hidden. Nobody else is told.
+
 ## When the connection fails
 
 - **Reload**: the same questions, what was ticked, and the clock where it is.

@@ -1,9 +1,10 @@
 # How interview answers were written
 
-Under each answer of a [written interview](interviews.md) the team and the
-candidate see how it was written: how long the question was open, when the
-first text came, how many characters were pasted and how often the page was
-in the background. Pasting from another model cannot be prevented. This makes
+Under each answer of a [written interview](interviews.md) the candidate sees how
+it was written: how long the question was open, when the first text came, how
+many characters were pasted and how often the page was in the background. The
+team sees the last two. The times would tell who had [more
+time](adjustments.md), so it gets them for nobody (`forTeam`). Pasting from another model cannot be prevented. This makes
 it visible, without a camera, pictures of the screen or a log of keys.
 
 ```
@@ -80,8 +81,9 @@ version, also when it goes on later. The page of the team then says why there
 is nothing. A tab that was open during an update counts as the version it
 showed.
 
-The candidate sees the same lines under their own answers, during the
-interview and after it. The trial run of an employer records nothing.
+The candidate sees all four under their own answers, during the interview and
+after it. Everybody who agreed before the times were left out for the team
+agreed to more than happens now, so the version did not change. The trial run of an employer records nothing.
 
 ## Where it is
 
