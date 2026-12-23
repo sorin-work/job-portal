@@ -16,6 +16,7 @@ import type { NotificationKind } from './notification_kinds.js'
  */
 export const MAIL_KINDS: Record<MailName, NotificationKind | 'always_and_bell' | 'always'> = {
   advert_ending: 'adverts',
+  advert_question: 'adverts',
   application_received: 'always',
   application_status: 'moves',
   application_withdrawn: 'applications',
@@ -48,6 +49,7 @@ export const MAIL_KINDS: Record<MailName, NotificationKind | 'always_and_bell' |
   project_news: 'places',
   project_offer: 'places',
   project_team: 'applications',
+  question_answered: 'questions',
   referral_confirm: 'applications',
   talk_booked: 'talks',
   talk_cancelled: 'talks',

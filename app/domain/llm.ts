@@ -10,6 +10,7 @@ export const LLM_PURPOSES = {
   cv_import: 'Reading CVs',
   drafting: 'Drafting adverts',
   rejection: 'Drafting what to tell a rejected applicant',
+  advert_question: 'Answering questions about an advert',
   transcription: 'Writing down spoken answers',
   speech: 'Reading questions aloud',
   embedding: 'Matching by meaning',

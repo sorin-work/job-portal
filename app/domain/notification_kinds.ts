@@ -44,6 +44,12 @@ export const NOTIFICATION_KINDS = {
     side: 'candidate',
     canWait: true,
   },
+  questions: {
+    label: 'Your questions',
+    about: 'Answers of a company to what you asked about an advert.',
+    side: 'candidate',
+    canWait: true,
+  },
   requests: {
     label: 'Contact requests',
     about: 'Companies that found you in the talent pool.',
@@ -66,7 +72,10 @@ export const NOTIFICATION_KINDS = {
   interviews: team('interviews', 'Interviews'),
   contacts: team('contacts', 'Talent pool'),
   work: team('work', 'Hours of contractors'),
-  adverts: { ...team('adverts', 'Adverts'), about: 'Adverts that end soon.' },
+  adverts: {
+    ...team('adverts', 'Adverts'),
+    about: 'Adverts that end soon, and questions about them.',
+  },
   talks: {
     label: 'Talks',
     about:
