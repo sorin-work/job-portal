@@ -180,6 +180,7 @@ export const OFFER_PLACEHOLDERS = {
 export type OfferPlaceholder = keyof typeof OFFER_PLACEHOLDERS
 
 const PLACEHOLDER = /\{\{\s*([^{}]*?)\s*\}\}/g
+const TAG_OR_PLACEHOLDER = /<[^>]*>|\{\{\s*([^{}]*?)\s*\}\}/g
 
 const isPlaceholder = (name: string): name is OfferPlaceholder =>
   Object.hasOwn(OFFER_PLACEHOLDERS, name)
@@ -206,11 +207,12 @@ const escapeHtml = (value: string) =>
 /**
  * Puts the values into HTML that is rendered and sanitised already. They go
  * in as text: a candidate whose name is Markdown, HTML or another
- * placeholder is shown by exactly that name.
+ * placeholder is shown by exactly that name. Tags are passed over, so that
+ * no value becomes the address of a link.
  */
 export function fillPlaceholders(html: string, values: Record<OfferPlaceholder, string>): string {
-  return html.replace(PLACEHOLDER, (whole, name: string) =>
-    isPlaceholder(name) ? escapeHtml(values[name]) : whole
+  return html.replace(TAG_OR_PLACEHOLDER, (whole, name: string | undefined) =>
+    name !== undefined && isPlaceholder(name) ? escapeHtml(values[name]) : whole
   )
 }
 

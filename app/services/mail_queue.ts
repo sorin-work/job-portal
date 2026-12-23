@@ -39,6 +39,8 @@ export type MailName =
   | 'llm_budget'
   | 'moderation'
   | 'new_application'
+  | 'offer'
+  | 'offer_answer'
   | 'password_reset'
   | 'timesheet_decision'
   | 'timesheet_reminder'
@@ -64,6 +66,8 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   llm_budget: () => import('#mails/llm_budget_notification'),
   moderation: () => import('#mails/moderation_notification'),
   new_application: () => import('#mails/new_application_notification'),
+  offer: () => import('#mails/offer_notification'),
+  offer_answer: () => import('#mails/offer_answer_notification'),
   password_reset: () => import('#mails/password_reset_notification'),
   timesheet_decision: () => import('#mails/timesheet_decision_notification'),
   timesheet_reminder: () => import('#mails/timesheet_reminder_notification'),

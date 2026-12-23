@@ -30,6 +30,7 @@ import { exerciseForEmployer } from '#presenters/exercise_presenter'
 import { codeRunner } from '#services/code_runner/registry'
 import { recordingsForEmployer } from '#presenters/recording_presenter'
 import { videoAnswersForEmployer } from '#presenters/video_answer_presenter'
+import { offersForEmployer } from '#presenters/offer_presenter'
 import { engagementNote } from '#presenters/work_presenter'
 
 /**
@@ -165,6 +166,7 @@ export default class ApplicantsController {
       invitation: await invitationBehind(application.id),
       generalInterviews: await generalInterviewsForEmployer(application, company.id),
       exercise: await exerciseForEmployer(application),
+      offers: await offersForEmployer(application),
       work: await engagementNote(application),
     })
   }
