@@ -43,6 +43,9 @@ export function MeaningChoice({ choice }: { choice: MeaningChoiceData }) {
           software recognises them. Your text about yourself, places, dates and education are not
           sent. We keep a row of numbers that stands for the text.
         </p>
+        {!choice.offered ? (
+          <p>This site does not do that at the moment, so nothing is sent. You said yes before.</p>
+        ) : null}
         <p>
           {choice.agreed
             ? 'When you switch it off, these numbers are deleted at once.'
