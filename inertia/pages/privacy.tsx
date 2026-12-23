@@ -365,6 +365,20 @@ export default function Privacy() {
             list it notes why, which only its team reads; ask them if you want to know.
           </li>
           <li>
+            If you have a place, the company may give you a list of things to do before you start: a
+            text to read or to sign, a skill test of this site, a document to hand in, something to
+            tick. Its people who manage projects see what is done and what is not. Of a test they
+            see that it is done once you passed and chose to show the result, and "Not done yet" in
+            every other case, also when you did not pass. Only they and you can open a document. The
+            file is deleted when they do not accept it, when you hand in another one, 30 days after
+            they accepted it, when you leave the project or delete your account, and when the
+            project is over; a copy they made is not in our hands. No company may ask you for a
+            passport or an identity card this way. A text you signed is stored as you saw it, with
+            the time and the name you typed. It is an agreement, so it stays with the company when
+            you leave, and for ten years at most after you delete your account; print it before. We
+            remind you of what is left once a week at most.
+          </li>
+          <li>
             If this copy of the app offers identity checks, they are optional. An outside provider,
             named on your profile before you start, takes the photos of your document and your face
             and keeps them. We store that you were checked, when, how it ended and whether the name
@@ -381,8 +395,9 @@ export default function Privacy() {
             that are not approved are deleted, and so are all your notes and reasons. The approved
             ones stay with the company, because its accounts are made of them: the days, hours,
             rates and sums with the title and the dates of the engagement. Your name and contact
-            details are not in them, but an offer you accepted and the invoices here have your name,
-            and so may the company's own papers, so it can still tell whose hours they were.
+            details are not in them, but an offer you accepted, a text you signed and the invoices
+            here have your name, and so may the company's own papers, so it can still tell whose
+            hours they were.
           </li>
           <li>
             An invoice for approved weeks shows your name, the details you entered for invoices, and
@@ -410,13 +425,13 @@ export default function Privacy() {
             with every run, answers on video, talks, and preferences from every application. On this
             site the company keeps only that an anonymous application existed, how far it went and
             when, and if it hired you through a referral link, also who sent it and whether a reward
-            was due. An offer that you accepted, the hours a company approved and the invoices for
-            them stay there as well, as described above. If it fetched your application into a
-            system of its own, we let that system know that you are gone, but we cannot delete the
-            copy there; only the company can. The same goes for messages with your name in a chat of
-            the company, which is not told. If you had your identity checked, we also ask the
-            provider to delete what it collected, and keep the number of that check until the
-            provider confirms.
+            was due. An offer that you accepted, texts you signed for a project, the hours a company
+            approved and the invoices for them stay there as well, as described above. If it fetched
+            your application into a system of its own, we let that system know that you are gone,
+            but we cannot delete the copy there; only the company can. The same goes for messages
+            with your name in a chat of the company, which is not told. If you had your identity
+            checked, we also ask the provider to delete what it collected, and keep the number of
+            that check until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">If you refer somebody</h2>
@@ -440,9 +455,9 @@ export default function Privacy() {
         <ul className="list-disc space-y-1 pl-6">
           <li>
             What your team does in the company (adverts, moves of applicants, invitations, offers of
-            places in projects, rates, approvals and invoices of contractors) is recorded in the
-            activity log, with the email of who did it. So is every profile opened in the talent
-            pool, with a random code instead of a name.
+            places in projects and the lists before their start, rates, approvals and invoices of
+            contractors) is recorded in the activity log, with the email of who did it. So is every
+            profile opened in the talent pool, with a random code instead of a name.
           </li>
           <li>
             If a candidate asks that a person looks at their interview again, your answer is stored
