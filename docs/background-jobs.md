@@ -15,7 +15,8 @@ transaction as the change it belongs to.
 | Anything of your own | The web process, unless `WORKER_IN_WEB=false`. Then run `node ace background:work`. |
 
 Any number of workers can run at once, in one or many processes. The scheduler
-adds jobs and runs none. When work has been due for ten minutes and nobody
+adds jobs and runs none; its own periodic work is in
+[scheduler.md](scheduler.md). When work has been due for ten minutes and nobody
 does anything, the scheduler logs an error on every round and
 `/admin/background` says so at the top.
 
@@ -201,11 +202,11 @@ draining.
 
 Admins only, others get a 404.
 
-| Method | Path                          | What                                         |
-| ------ | ----------------------------- | -------------------------------------------- |
-| GET    | `/admin/background`           | How much waits and runs, and what has failed |
-| POST   | `/admin/background/retry`     | Try everything that failed again             |
-| POST   | `/admin/background/:id/retry` | Try one again                                |
+| Method | Path                          | What                                                                          |
+| ------ | ----------------------------- | ----------------------------------------------------------------------------- |
+| GET    | `/admin/background`           | How much waits and runs, what has failed, and the last round of the scheduler |
+| POST   | `/admin/background/retry`     | Try everything that failed again                                              |
+| POST   | `/admin/background/:id/retry` | Try one again                                                                 |
 
 The page names the kind of work and the error, not the person. Trying again is
 in the audit log as `admin.background_retry`.
