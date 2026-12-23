@@ -51,6 +51,16 @@ export default class CodingAttempt extends BaseModel {
   @column()
   declare secondsUsed: number
 
+  /** As on an interview: fixed at the start, forgotten at the end, never for a company. */
+  @column({ serializeAs: null })
+  declare minutesAllowed: number | null
+
+  @column.dateTime({ serializeAs: null })
+  declare breakUntil: DateTime | null
+
+  @column({ serializeAs: null })
+  declare breakSecondsUsed: number
+
   /** Null while the clock stands still. */
   @column.dateTime()
   declare clockStartedAt: DateTime | null

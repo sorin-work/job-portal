@@ -7,6 +7,12 @@
       <strong>{{ job }}</strong>
       would rather talk to a person than take the written interview. That says nothing about how well they fit; please get in touch with them.
     </p>
+  @elseif(event === 'person_reminder')
+    <p>
+      An applicant for
+      <strong>{{ job }}</strong>
+      asked a few days ago to talk to a person instead of taking the written interview, and waits for an answer. On the application you can offer times for a talk, say that you are in touch already, or ask for the interview after all.
+    </p>
   @else
     <p>
       An interview for

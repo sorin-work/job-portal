@@ -118,6 +118,8 @@ export async function deleteAccount(user: User) {
       // With the scores, and every company's corrections of them.
       await trx.from('interviews').where('candidate_id', user.id).delete()
 
+      await trx.from('time_choices').where('user_id', user.id).delete()
+
       const profile = await trx.from('candidate_profiles').where('user_id', user.id).first()
       if (profile?.cv_path) files.push(profile.cv_path)
 

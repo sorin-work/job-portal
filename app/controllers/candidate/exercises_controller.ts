@@ -5,11 +5,13 @@ import {
   decline,
   findForCandidate,
   handIn,
+  hasNewClock,
   resume,
   runCode,
   saveCode,
   start,
 } from '#services/exercise_service'
+import { choiceAtStart } from '#services/adjustments'
 import { RunnerUnavailable } from '#services/code_runner/runner'
 import { CODE_MAX, EXERCISE_TERMS, cleanText } from '#domain/coding'
 import { submittedCodeValidator } from '#validators/coding'
@@ -33,7 +35,8 @@ export default class ExercisesController {
       session.flash('error', 'Please read the explanation and agree to it first.')
       return this.#back(ctx, attempt.id)
     }
-    await this.#refusable(ctx, () => start(attempt, EXERCISE_TERMS))
+    const moreTime = await choiceAtStart(auth.user!.id, request.only(['moreTime', 'always']))
+    await this.#refusable(ctx, () => start(attempt, EXERCISE_TERMS, moreTime))
     return this.#back(ctx, attempt.id)
   }
 
@@ -73,7 +76,11 @@ export default class ExercisesController {
   async resume(ctx: HttpContext) {
     const { params, auth, request } = ctx
     const attempt = await findForCandidate(auth.user!.id, params.id)
-    await this.#refusable(ctx, () => resume(attempt, request.input('without') === true))
+    // The team let them continue: that is a start like the first one.
+    const moreTime = hasNewClock(attempt)
+      ? await choiceAtStart(auth.user!.id, request.only(['moreTime', 'always']))
+      : undefined
+    await this.#refusable(ctx, () => resume(attempt, request.input('without') === true, moreTime))
     return this.#back(ctx, attempt.id)
   }
 

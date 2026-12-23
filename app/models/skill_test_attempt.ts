@@ -26,11 +26,18 @@ export default class SkillTestAttempt extends BaseModel {
   @column.dateTime()
   declare startedAt: DateTime
 
+  /** With more time and breaks in it. */
   @column.dateTime()
   declare endsAt: DateTime
 
   @column.dateTime()
   declare finishedAt: DateTime | null
+
+  @column.dateTime({ serializeAs: null })
+  declare breakUntil: DateTime | null
+
+  @column({ serializeAs: null })
+  declare breakSecondsUsed: number
 
   @column()
   declare questionIds: number[]

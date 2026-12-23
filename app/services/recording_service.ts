@@ -23,6 +23,7 @@ import {
   blockOf,
   change,
   findForApplication,
+  limitOf,
   modelContext,
   openQuestion,
   secondsLeftOf,
@@ -83,7 +84,7 @@ async function refuseIfBlocked(interview: Interview) {
  */
 function holdClock(interview: Interview) {
   if (!interview.questionOpenedAt) return
-  const limit = (interview.guide?.minutes ?? 0) * 60
+  const limit = limitOf(interview)
   // More than the limit on purpose, for a recording that ends with the time:
   // otherwise every one of them would bring back the time of grace.
   interview.secondsUsed = Math.round(limit - secondsLeftOf(interview))

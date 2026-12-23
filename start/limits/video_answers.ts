@@ -16,12 +16,12 @@ export const throttleVideoUpload = limiter.define('video_upload', (ctx) => {
 })
 
 /**
- * Parts are 1 MB, so this is about 1.5 GB an hour: forty usual recordings
- * with some parts sent twice.
+ * Parts are 1 MB, so this is about 3 GB an hour: forty recordings of the
+ * longest length with some parts sent twice.
  */
 export const throttleVideoParts = limiter.define('video_parts', (ctx) => {
   return limiter
-    .allowRequests(1500)
+    .allowRequests(3000)
     .every('1 hour')
     .usingKey(perAccount('video_parts', ctx))
     .limitExceeded((error) => {

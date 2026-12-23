@@ -5,6 +5,7 @@ import Application from '#models/application'
 import InterviewMessage from '#models/interview_message'
 import User from '#models/user'
 import type { GeneralField } from '#domain/general_interview'
+import type { PersonAnswer } from '#domain/adjustments'
 import type { InterviewEnd, InterviewGuideCopy, InterviewStatus } from '#domain/interview'
 
 export default class Interview extends BaseModel {
@@ -59,7 +60,24 @@ export default class Interview extends BaseModel {
   declare personRequestedAt: DateTime | null
 
   @column()
+  declare personAnswer: PersonAnswer | null
+
+  @column.dateTime()
+  declare personAnsweredAt: DateTime | null
+
+  @column.dateTime()
+  declare personRemindedAt: DateTime | null
+
+  @column()
   declare secondsUsed: number
+
+  /**
+   * The minutes of the running clock, fixed at the start. Null when it does
+   * not run, and never for a company: more than the guide says tells it that
+   * somebody asked for more.
+   */
+  @column({ serializeAs: null })
+  declare minutesAllowed: number | null
 
   @column.dateTime()
   declare questionOpenedAt: DateTime | null

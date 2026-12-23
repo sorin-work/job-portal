@@ -9,12 +9,16 @@ import {
   type RunStatus,
   type TestResult,
 } from '#domain/coding'
+import { breakSecondsLeft, isOnBreak } from '#domain/adjustments'
 import { renderMarkdown } from '#domain/markdown'
 import { isActive } from '#domain/pipeline'
+import { dayOf } from '#presenters/interview_presenter'
+import { breaksOf, standingChoice } from '#services/adjustments'
 import { codeRunner } from '#services/code_runner/registry'
 import {
   blockOf,
   findForApplication,
+  hasNewClock,
   isLost,
   isRunning,
   maySendAgain,
@@ -34,7 +38,10 @@ export async function exerciseForCandidate(attempt: CodingAttempt) {
   const block = open ? await blockOf(attempt) : null
   const running = await isRunning(attempt)
   const paused = attempt.status === 'active' && !attempt.clockStartedAt && !running
-  const working = attempt.status === 'active' && !block && !paused
+  const now = new Date()
+  const breaks = breaksOf(attempt)
+  const onBreak = attempt.status === 'active' && isOnBreak(breaks, now)
+  const working = attempt.status === 'active' && !block && !paused && !onBreak
   const last = working
     ? await CodingRun.query()
         .where('attempt_id', attempt.id)
@@ -57,7 +64,17 @@ export async function exerciseForCandidate(attempt: CodingAttempt) {
       title: application.job.title,
       company: application.job.company.name,
     },
+    /** The usual limit. What they have themselves is in secondsLeft. */
     minutes: exercise?.minutes ?? 0,
+    /** Set where there is a start, and with it a choice. */
+    timeChoice:
+      attempt.status === 'invited' || hasNewClock(attempt)
+        ? await standingChoice(application.candidateId!)
+        : null,
+    onBreak,
+    breakSecondsLeft: onBreak
+      ? (attempt.breakUntil!.toMillis() - now.getTime()) / 1000
+      : breakSecondsLeft(exercise?.minutes ?? 0, breaks),
     languages: exercise?.languages ?? [],
     hasHiddenTests: (exercise?.hiddenTests.length ?? 0) > 0,
     paused,
@@ -138,12 +155,12 @@ export async function exerciseForEmployer(application: Application) {
       endReason: attempt.endReason,
       expired: attempt.status === 'invited' && maySendAgain(attempt),
       invitedAt: attempt.createdAt.toISO(),
-      expiresAt: attempt.expiresAt.toISO(),
-      startedAt: attempt.startedAt?.toISO() ?? null,
-      finishedAt: attempt.finishedAt?.toISO() ?? null,
-      declinedAt: attempt.declinedAt?.toISO() ?? null,
-      minutesUsed: Math.ceil(attempt.secondsUsed / 60),
-      minutes: attempt.exercise?.minutes ?? null,
+      // Days, and no time that was used: from the start and the end anybody
+      // could tell who had more time. It is the same for everybody.
+      expiresAt: attempt.status === 'invited' ? attempt.expiresAt.toISO() : null,
+      startedOn: dayOf(attempt.startedAt),
+      finishedOn: dayOf(attempt.finishedAt),
+      declinedOn: dayOf(attempt.declinedAt),
       readable: over && attempt.startedAt !== null,
       final: final && {
         status: statusOf(final),
@@ -163,8 +180,8 @@ function finalOf(attempt: CodingAttempt) {
 
 /**
  * Everything about one attempt for the team, once it is over: what was handed
- * in, every test with what came of it, and all runs. The list of runs holds no
- * code; `openRunId` is the one whose code is wanted.
+ * in, every test with what came of it, and all runs in their order, without
+ * when they were: that would tell how long it took. The list holds no code; `openRunId` is the one whose code is wanted.
  */
 export async function exerciseReport(application: Application, openRunId: number | null) {
   const summary = await exerciseForEmployer(application)
@@ -200,7 +217,6 @@ export async function exerciseReport(application: Application, openRunId: number
         kind: run.kind,
         status: statusOf(run),
         language: run.language,
-        at: run.createdAt.toISO(),
         visible: countOf(run.visibleResults),
       })),
       openRun: opened && {
