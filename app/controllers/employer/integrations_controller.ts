@@ -25,7 +25,9 @@ export default class IntegrationsController {
     const tokens = await tokensOf(company.id)
     const ended = tokens.filter(({ state }) => state !== 'active').slice(0, ENDED_SHOWN)
     const shown = [...tokens.filter(({ state }) => state === 'active'), ...ended]
-    const webhooks = await Webhook.query().where('company_id', company.id).orderBy('id')
+    const webhooks = await Webhook.query()
+      .where({ company_id: company.id, service: 'program' })
+      .orderBy('id')
     return inertia.render('employer/integrations/index', {
       tokens: shown.map(({ row, state }) => ({
         id: row.id,

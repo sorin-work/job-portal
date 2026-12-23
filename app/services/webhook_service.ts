@@ -10,6 +10,7 @@ import WebhookDelivery from '#models/webhook_delivery'
 import { ownersOf } from '#mails/llm_budget_notification'
 import WebhookOffNotification from '#mails/webhook_off_notification'
 import { pauseAfter } from '#domain/background_jobs'
+import { GROUP_SECONDS, isGoneForGood, secondsToWait } from '#domain/chat'
 import {
   DELIVERIES_KEPT_DAYS,
   ERASED,
@@ -25,13 +26,15 @@ import {
   type DeliveryError,
 } from '#domain/public_api'
 import { bringForward, defineJob, type JobRun } from '#services/background/queue'
+import { isChat, newsBody, openAddress, testBody, type ChatWebhook } from '#services/chat_service'
 import { peopleOf } from '#services/company_people'
 import { SafeFetchError, safeFetch } from '#services/safe_fetch'
 
 /**
- * Tells a company's own systems what happened to its applications. The
- * delivery is stored in the transaction of the change and sent by the queue.
- * docs/public-api.md says what receivers can rely on.
+ * Tells a company's own systems what happened to its applications, and its
+ * team in Slack or Microsoft Teams. The delivery is stored in the transaction
+ * of the change and sent by the queue. docs/public-api.md says what programs
+ * can rely on, docs/slack-and-teams.md what is different for a chat.
  */
 
 /* ----------------------------------------------------------------- secrets */
@@ -87,6 +90,8 @@ const keyOf = (deliveryId: number) => `webhook:${deliveryId}`
  *
  * The rows are locked against being deleted, or an owner who removes a webhook
  * in this moment would make somebody's application fail.
+ *
+ * Only programs: what goes to a chat is chosen in chat_news.ts.
  */
 export async function recordApplicationEvent(
   type: ChosenEvent | typeof ERASED,
@@ -103,12 +108,30 @@ export async function recordApplicationEvent(
      JOIN companies ON companies.id = jobs.company_id
      JOIN webhooks ON webhooks.company_id = jobs.company_id
      WHERE applications.id = ANY(:ids)
+       AND webhooks.service = 'program'
        AND (:type = :erased OR (:type = ANY(webhooks.events) AND webhooks.off_at IS NULL))
      ORDER BY webhooks.id, applications.id
      FOR KEY SHARE OF webhooks`,
     { ids, type, erased: ERASED } as any
   )
+  await storeDeliveries(type, rows, trx)
+}
 
+export type Hearing = {
+  application_id: number
+  job_id: number
+  company_id: number
+  webhook_id: number
+  off_at: Date | null
+  suspended_at: Date | null
+}
+
+/** One delivery with its job for each address, unless nobody could look after it. */
+export async function storeDeliveries(
+  type: ChosenEvent | typeof ERASED,
+  rows: Hearing[],
+  trx: TransactionClientContract
+) {
   const events = new Map<number, string>()
   const deserted = new Map<number, boolean>()
   for (const row of rows) {
@@ -194,7 +217,25 @@ export const webhookJob = defineJob<{ deliveryId: number }>('webhook', {
   run: ({ deliveryId }, job) => deliver(deliveryId, job),
 })
 
-type Outcome = { error: DeliveryError | null; status: number | null }
+type Outcome = {
+  error: DeliveryError | null
+  status: number | null
+  /** Seconds the server asked us to wait. */
+  wait: number | null
+  /** It said that it will never work again. */
+  gone: boolean
+}
+
+type Parcel = {
+  url: string
+  headers: Record<string, string>
+  body: string
+  /** What it tells about: one event, or for a chat all that has come up. */
+  deliveries: WebhookDelivery[]
+}
+
+/** Why there is nothing to send: for good, or for the moment. */
+type Unsent = { never: DeliveryError } | { later: 'held' | 'grouped' } | { done: true }
 
 async function deliver(id: number, job: JobRun) {
   const delivery = await WebhookDelivery.query()
@@ -206,45 +247,64 @@ async function deliver(id: number, job: JobRun) {
 
   const giveUp = async (error: DeliveryError) => {
     // Without the time, a deletion would be tried again at every round of the scheduler.
-    if (error === 'secret') delivery.lastAttemptAt = DateTime.now()
-    await delivery.merge({ state: 'failed', error }).save()
+    await note([delivery], {
+      state: 'failed',
+      error,
+      ...(error === 'secret' ? { last_attempt_at: new Date() } : {}),
+    })
     return error
   }
   if (webhook.offAt) return giveUp('off')
   // Asking a suspended company to delete something is still right.
   if (eventType !== ERASED && (await isQuiet(webhook))) return giveUp('suspended')
-  const secrets = secretsOf(webhook)
-  if (!secrets.length) return giveUp('secret')
 
   // A test is somebody at the page, who can press the button again.
   const last = eventType === TEST || pauseAfter(WEBHOOK_RETRIES, job.attempt) === null
-  if (!last && webhook.heldUntil && webhook.heldUntil > DateTime.now()) {
-    await delivery.merge({ error: 'held' }).save()
-    throw new NotDelivered('held')
+  const parcel = isChat(webhook) ? await packChat(delivery, webhook) : packEvent(delivery, last)
+  if ('done' in parcel) return 'gone'
+  if ('never' in parcel) return giveUp(parcel.never)
+  if ('later' in parcel) {
+    if (last) return giveUp(parcel.later)
+    await note([delivery], { error: parcel.later })
+    throw new NotDelivered(parcel.later)
   }
 
   const started = performance.now()
-  const { error, status } = await attempt(delivery, secrets)
-  delivery.merge({
-    attempts: delivery.attempts + 1,
-    lastAttemptAt: DateTime.now(),
-    durationMs: Math.round(performance.now() - started),
-    responseStatus: status,
+  const { error, status, wait, gone } = await attempt(webhook, parcel)
+  const columns = {
+    last_attempt_at: new Date(),
+    duration_ms: Math.round(performance.now() - started),
+    response_status: status,
     error,
-  })
+    ...(error ? {} : { state: 'delivered', delivered_at: new Date() }),
+  }
+  await note(parcel.deliveries, columns, 1)
+  if (wait) await holdBack(webhook, wait)
   if (!error) {
-    await delivery.merge({ state: 'delivered', deliveredAt: DateTime.now() }).save()
     await noteSuccess(webhook)
     return 'sent'
   }
 
-  const off = eventType !== TEST && (await noteFailure(webhook, error))
+  const off = eventType !== TEST && (await noteFailure(webhook, error, gone))
   if (last || off) {
-    await delivery.merge({ state: 'failed' }).save()
+    // With the address off, nothing that went along has to be tried either.
+    await note(off ? parcel.deliveries : [delivery], { state: 'failed' })
     return off ? 'switched_off' : 'failed'
   }
-  await delivery.save()
   throw new NotDelivered(status ? `HTTP_${status}` : error)
+}
+
+/** What became of deliveries that wait. One that is over by now stays as it is. */
+async function note(deliveries: WebhookDelivery[], columns: Record<string, unknown>, tries = 0) {
+  await db
+    .from('webhook_deliveries')
+    .whereIn(
+      'id',
+      deliveries.map(({ id }) => id)
+    )
+    .where('state', 'waiting')
+    .increment('attempts', tries)
+    .update(columns)
 }
 
 /** Nobody could look after it: the company is suspended, or its last member left. */
@@ -254,35 +314,109 @@ async function isQuiet({ company }: Webhook) {
   return people.length === 0
 }
 
-async function attempt(delivery: WebhookDelivery, secrets: string[]): Promise<Outcome> {
-  const { eventId, eventType, createdAt, data } = delivery
+const isAhead = (time: DateTime | null) => !!time && time > DateTime.now()
+
+/** For a program: one event, signed. */
+function packEvent(delivery: WebhookDelivery, last: boolean): Parcel | Unsent {
+  const { webhook, eventId, eventType, createdAt, data } = delivery
+  const secrets = secretsOf(webhook)
+  if (!secrets.length) return { never: 'secret' }
+  if (!last && isAhead(webhook.heldUntil)) return { later: 'held' }
+
   const body = eventBody({ id: eventId, type: eventType, at: createdAt.toJSDate(), data })
   // Of this try and not of the event: receivers refuse what is old.
   const timestamp = Math.floor(Date.now() / 1000)
+  return {
+    url: webhook.url,
+    headers: {
+      'webhook-id': eventId,
+      'webhook-timestamp': String(timestamp),
+      'webhook-signature': secrets
+        .map((secret) => signature(secret, eventId, timestamp, body))
+        .join(' '),
+    },
+    body,
+    deliveries: [delivery],
+  }
+}
+
+/**
+ * For a chat: one message about everything that waits for this address. Then a
+ * minute passes until the next one. Each event has a delivery and a job of its
+ * own, so nothing gets lost: the first job sends for all, and the others find
+ * that theirs is delivered, or wait for the next message.
+ */
+async function packChat(delivery: WebhookDelivery, webhook: ChatWebhook): Promise<Parcel | Unsent> {
+  const url = openAddress(webhook)
+  if (!url) return { never: 'sealed' }
+  const isTest = delivery.eventType === TEST
+
+  const taken = await db.transaction(async (trx): Promise<WebhookDelivery[] | Unsent> => {
+    // Two workers must not write about the same people.
+    const now = await Webhook.query({ client: trx }).where('id', webhook.id).forUpdate().first()
+    if (!now) return { done: true }
+    if (isAhead(now.heldUntil)) return { later: 'held' }
+    if (isTest) return [delivery]
+    if (isAhead(now.groupedUntil)) return { later: 'grouped' }
+    const waiting = await WebhookDelivery.query({ client: trx })
+      .where({ webhook_id: webhook.id, state: 'waiting' })
+      .whereNot('event_type', TEST)
+      .orderBy('id')
+    // Somebody else's message had it, a moment ago.
+    if (!waiting.some(({ id }) => id === delivery.id)) return { done: true }
+    // Longer than a request may take, so it also keeps others out during ours.
+    now.groupedUntil = DateTime.now().plus({ seconds: GROUP_SECONDS })
+    await now.save()
+    return waiting
+  })
+  if (!Array.isArray(taken)) return taken
+  if (isTest) return { url, headers: {}, body: testBody(webhook), deliveries: taken }
+
+  const { body, gone } = await newsBody(webhook, taken)
+  await note(gone, { state: 'failed', error: 'no_person' })
+  if (!body) {
+    await db.from('webhooks').where('id', webhook.id).update({ grouped_until: null })
+    return { done: true }
+  }
+  return { url, headers: {}, body, deliveries: taken.filter((one) => !gone.includes(one)) }
+}
+
+async function attempt(webhook: Webhook, { url, headers, body }: Parcel): Promise<Outcome> {
   try {
-    const { status } = await send(delivery.webhook.url, {
+    const answer = await send(url, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
         'user-agent': 'job-portal-webhooks/1',
-        'webhook-id': eventId,
-        'webhook-timestamp': String(timestamp),
-        'webhook-signature': secrets
-          .map((secret) => signature(secret, eventId, timestamp, body))
-          .join(' '),
+        ...headers,
       },
       body,
       timeoutMs: WEBHOOK_TIMEOUT_SECONDS * 1000,
       maxBytes: WEBHOOK_ANSWER_MAX_BYTES,
     })
-    return { status, error: status >= 200 && status < 300 ? null : 'status' }
+    const { status } = answer
+    return {
+      status,
+      error: status >= 200 && status < 300 ? null : 'status',
+      wait: [429, 503].includes(status) ? secondsToWait(answer.headers.get('retry-after')) : null,
+      gone: isChat(webhook) && isGoneForGood(webhook.service, status, answer.text),
+    }
   } catch (error) {
     if (!(error instanceof SafeFetchError)) throw error
-    return { status: null, error: error.reason }
+    return { status: null, error: error.reason, wait: null, gone: false }
   }
 }
 
 /* ------------------------------------------------------------- the address */
+
+/** Never shorter than what somebody else was told a moment ago. */
+async function holdBack(webhook: Webhook, seconds: number) {
+  const until = DateTime.now().plus({ seconds }).toJSDate()
+  await db.rawQuery(
+    'UPDATE webhooks SET held_until = GREATEST(held_until, :until) WHERE id = :id',
+    { until, id: webhook.id } as any
+  )
+}
 
 async function noteSuccess(webhook: Webhook) {
   if (!webhook.failingSince && !webhook.heldUntil) return
@@ -296,7 +430,11 @@ async function noteSuccess(webhook: Webhook) {
  * True when this was one failure too many and the webhook is off now. The
  * owners hear of it once, whichever of several deliveries gets here first.
  */
-async function noteFailure(webhook: Webhook, error: DeliveryError): Promise<boolean> {
+async function noteFailure(
+  webhook: Webhook,
+  error: DeliveryError,
+  gone: boolean
+): Promise<boolean> {
   const now = DateTime.now()
   return db.transaction(async (trx) => {
     const row = await trx
@@ -308,7 +446,7 @@ async function noteFailure(webhook: Webhook, error: DeliveryError): Promise<bool
     if (!row) return false
     if (row.off_at) return true
     const since: Date = row.failing_since ?? now.toJSDate()
-    const off = since <= now.minus({ days: WEBHOOK_OFF_AFTER_DAYS }).toJSDate()
+    const off = gone || since <= now.minus({ days: WEBHOOK_OFF_AFTER_DAYS }).toJSDate()
     await trx
       .from('webhooks')
       .where('id', webhook.id)
@@ -317,7 +455,7 @@ async function noteFailure(webhook: Webhook, error: DeliveryError): Promise<bool
         ...(error === 'timeout'
           ? { held_until: now.plus({ seconds: WEBHOOK_HOLD_SECONDS }).toJSDate() }
           : {}),
-        ...(off ? { off_at: now.toJSDate(), off_reason: 'failing' } : {}),
+        ...(off ? { off_at: now.toJSDate(), off_reason: gone ? 'gone' : 'failing' } : {}),
       })
     if (off) {
       const owners = await ownersOf(webhook.companyId)

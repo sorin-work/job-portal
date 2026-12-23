@@ -1,13 +1,30 @@
 @component('components/email_layout')
-  <p>
-    The server
-    {{ host }}
-    has not accepted anything from us for
-    {{ days }}
-    days, so we have stopped sending to it. New applications and moves are not reported to it any more.
-  </p>
-  <p>
-    The page of the webhook shows what went wrong. When the server works again, switch it on there and fetch what it has missed.
-    <a href="{{ url }}" style="color:#1f5fbf;">See the webhook</a>
-  </p>
+  @if(chat)
+    <p>
+      {{
+        gone
+          ? `${chat} says that the address we post to does not work any more, because it was removed or the channel is gone or archived.`
+          : `${chat} has not accepted anything from us for ${days} days.`
+      }}
+      So we have stopped posting news about applications there. Your team still finds them on the site and in its emails.
+    </p>
+    <p>
+      To go on, make a new address in
+      {{ chat }}
+      and enter it on the page of the connection. If the old one works again, you can switch it on there.
+      <a href="{{ url }}" style="color:#1f5fbf;">See the connection</a>
+    </p>
+  @else
+    <p>
+      The server
+      {{ host }}
+      has not accepted anything from us for
+      {{ days }}
+      days, so we have stopped sending to it. New applications and moves are not reported to it any more.
+    </p>
+    <p>
+      The page of the webhook shows what went wrong. When the server works again, switch it on there and fetch what it has missed.
+      <a href="{{ url }}" style="color:#1f5fbf;">See the webhook</a>
+    </p>
+  @end
 @end
