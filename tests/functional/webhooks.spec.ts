@@ -14,6 +14,7 @@ import mail from '@adonisjs/mail/services/main'
 import AuditLog from '#models/audit_log'
 import type Company from '#models/company'
 import CompanyMember from '#models/company_member'
+import Application from '#models/application'
 import Interview from '#models/interview'
 import type User from '#models/user'
 import Webhook from '#models/webhook'
@@ -22,6 +23,7 @@ import WebhookOffNotification from '#mails/webhook_off_notification'
 import { CHOSEN_EVENT_KEYS, ERASED, WEBHOOK_RETRIES, type ChosenEvent } from '#domain/public_api'
 import { deleteAccount } from '#services/account_deletion'
 import { change } from '#services/interview_service'
+import { previewOf, saveDraft, sendOffer } from '#services/offer_service'
 import { moveApplication } from '#services/pipeline_service'
 import { SafeFetchError, createSafeFetch, type SafeRequest } from '#services/safe_fetch'
 import {
@@ -186,6 +188,35 @@ test.group('Webhooks: what is told', (group) => {
     await drain()
     assert.lengthOf(sent, 2)
     assert.equal(sent[0].body.id, sent[1].body.id)
+  })
+
+  test('sending an offer moves the application too', async ({ assert }) => {
+    const { owner, job, webhook } = await setup(['application.moved'])
+    receiver()
+    const { id } = await createApplication(job, await createUser(), 'interview')
+    const application = await Application.query()
+      .where('id', id)
+      .preload('job', (query) => query.preload('company'))
+      .firstOrFail()
+    for (const amount of [50, 60]) {
+      const draft = await saveDraft(application, owner, {
+        body: 'Welcome',
+        terms: {
+          role: 'Cook',
+          kind: 'employee',
+          pay: { cents: amount * 100, currency: 'EUR', period: 'hour' },
+          hoursPerWeek: 40,
+          startDate: DateTime.now().plus({ days: 30 }).toISODate(),
+          endDate: null,
+          validUntil: DateTime.now().plus({ days: 7 }).toISODate(),
+        },
+      })
+      await sendOffer(draft, owner, (await previewOf(draft, application, owner)).hash)
+    }
+    // Once: the second offer finds the application in that stage already.
+    assert.deepEqual(await logged(webhook, 'eventType', 'data'), [
+      ['application.moved', { application_id: id, job_id: job.id }],
+    ])
   })
 
   test('a deleted account is told to everybody, asked for or not', async ({ assert }) => {

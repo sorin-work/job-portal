@@ -227,6 +227,18 @@ export default function Privacy() {
             phone numbers of the two accounts. A referral is no part of your match.
           </li>
           <li>
+            A company can send you an offer with pay, dates and a text. We store what it sent,
+            exactly as you saw it, and your answer: when you accepted and the name you typed, or
+            that you declined and the reason if you give one. The team of that company reads all of
+            it, and nobody else on this site. An offer you accepted is an agreement between you and
+            the company, so it stays with the company when you delete your account, with your name,
+            the terms, the text and the time, for ten years at most after that. You cannot read it
+            here any more then, so print it first. All other offers are deleted with your account.
+            If this copy of the app uses an outside service for signing, the page of the offer names
+            it, and the offer, your name and your email address go there only when you press the
+            button.
+          </li>
+          <li>
             You can withdraw an application at any time before a decision. The company sees that you
             withdrew.
           </li>
@@ -262,10 +274,11 @@ export default function Privacy() {
             with every run, answers on video, and preferences from every application. On this site
             the company keeps only that an anonymous application existed, how far it went and when,
             and if it hired you through a referral link, also who sent it and whether a reward was
-            due. If it fetched your application into a system of its own, we let that system know
-            that you are gone, but we cannot delete the copy there; only the company can. If you had
-            your identity checked, we also ask the provider to delete what it collected, and keep
-            the number of that check until the provider confirms.
+            due. An offer that you accepted stays there as well, as described above. If it fetched
+            your application into a system of its own, we let that system know that you are gone,
+            but we cannot delete the copy there; only the company can. If you had your identity
+            checked, we also ask the provider to delete what it collected, and keep the number of
+            that check until the provider confirms.
           </li>
         </ul>
         <h2 className="pt-2 text-lg font-semibold">If you refer somebody</h2>
@@ -291,6 +304,10 @@ export default function Privacy() {
             What your team does in the company (adverts, moves of applicants, invitations, offers of
             places in projects) is recorded in the activity log, with the email of who did it. So is
             every profile opened in the talent pool, with a random code instead of a name.
+          </li>
+          <li>
+            An offer you send carries your name, and the candidate can read it. It keeps your name
+            when you delete your account, because it is part of what was sent.
           </li>
           <li>
             CV links work for ten minutes and only for members of the company; for our own adverts

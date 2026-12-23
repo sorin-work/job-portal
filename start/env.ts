@@ -93,6 +93,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   | app/services/identity/registry.ts
   |----------------------------------------------------------
   */
+  // For offers: "mock" in development, or empty. See app/services/signing/registry.ts
+  SIGNING_PROVIDER: Env.schema.string.optional(),
   IDENTITY_PROVIDER: Env.schema.string.optional(),
   IDENTITY_MOCK_IN_PRODUCTION: Env.schema.boolean.optional(),
   STRIPE_SECRET_KEY: Env.schema.string.optional(),

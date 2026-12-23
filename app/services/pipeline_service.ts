@@ -10,6 +10,7 @@ import { referralAfterMove } from '#services/referral_service'
 import { canMove, notifiesCandidate } from '#domain/pipeline'
 import { placesAfterMove } from '#services/project_places'
 import { recordApplicationEvent } from '#services/webhook_service'
+import { offerBeforeMove } from '#services/offer_service'
 
 export class MoveRefused extends Error {}
 
@@ -37,6 +38,8 @@ export async function moveApplication(
     if (!canMove(current, to)) {
       throw new MoveRefused(`An application in "${current}" cannot move to "${to}".`)
     }
+    const refusal = await offerBeforeMove(application.id, to, trx)
+    if (refusal) throw new MoveRefused(refusal)
     await trx
       .from('applications')
       .where('id', application.id)

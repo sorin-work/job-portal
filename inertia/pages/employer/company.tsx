@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
 import { AdminsAreOwners } from '~/components/house'
+import { OfferTemplatesLink } from '~/components/offer'
 import { Button, Card, Field, Select, TextArea, TextInput } from '~/components/ui'
 
 type Props = {
@@ -62,6 +63,7 @@ export default function CompanyPage(props: Props) {
               </a>
             </>
           ) : null}
+          <OfferTemplatesLink />
           <a href={`/companies/${props.company.slug}`} className="hover:underline">
             See the public page
           </a>

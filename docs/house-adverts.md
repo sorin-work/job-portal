@@ -77,12 +77,12 @@ What the members of a company get by email goes to all admins and to the
 people who were invited. Each admin can turn off a kind for themselves on
 `/admin/house`:
 
-| `topic`        | What                                                                            |
-| -------------- | ------------------------------------------------------------------------------- |
-| `applications` | New and withdrawn applications, places in projects, referral rewards to confirm |
-| `interviews`   | A written interview is over, or somebody asks for a person                      |
-| `contacts`     | Somebody from the talent pool said yes                                          |
-| `adverts`      | An advert ends soon; a moderator hid or showed one again (owners)               |
+| `topic`        | What                                                                                               |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| `applications` | New and withdrawn applications, answers to offers, places in projects, referral rewards to confirm |
+| `interviews`   | A written interview is over, or somebody asks for a person                                         |
+| `contacts`     | Somebody from the talent pool said yes                                                             |
+| `adverts`      | An advert ends soon; a moderator hid or showed one again (owners)                                  |
 
 A row in `house_mail_mutes` means "not this one", so a new admin gets
 everything until they say otherwise. When a kind has nobody left, because all

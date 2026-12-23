@@ -32,6 +32,7 @@ import { codeRunner } from '#services/code_runner/registry'
 import { recordingsForEmployer } from '#presenters/recording_presenter'
 import { videoAnswersForEmployer } from '#presenters/video_answer_presenter'
 import { projectsOfApplicant } from '#presenters/project_presenter'
+import { offersForEmployer } from '#presenters/offer_presenter'
 
 /**
  * The applicants of one advert and one application in detail. Every query
@@ -168,6 +169,7 @@ export default class ApplicantsController {
       generalInterviews: await generalInterviewsForEmployer(application, company.id),
       exercise: await exerciseForEmployer(application),
       referral: await referralForEmployer(application),
+      offers: await offersForEmployer(application),
     })
   }
 

@@ -15,6 +15,7 @@ import InterviewGuide from '#models/interview_guide'
 import JobAlert from '#models/job_alert'
 import Project from '#models/project'
 import ProjectPerson from '#models/project_person'
+import Offer from '#models/offer'
 import UserToken from '#models/user_token'
 import AdvertEndingNotification from '#mails/advert_ending_notification'
 import ApplicationReceivedNotification from '#mails/application_received_notification'
@@ -39,6 +40,8 @@ import LlmBudgetNotification from '#mails/llm_budget_notification'
 import { budgetOf, setBudget } from '#services/llm/budget'
 import ModerationNotification from '#mails/moderation_notification'
 import NewApplicationNotification from '#mails/new_application_notification'
+import OfferAnswerNotification from '#mails/offer_answer_notification'
+import OfferNotification from '#mails/offer_notification'
 import PasswordResetNotification from '#mails/password_reset_notification'
 import Referral from '#models/referral'
 import ReferralConfirmNotification from '#mails/referral_confirm_notification'
@@ -464,6 +467,26 @@ test.group('Background jobs: emails', (group) => {
       unanswered: 0,
     })
     const offer = { person, user: candidate, project, company }
+    const offerData = {
+      applicationId: application.id,
+      role: job.title,
+      kind: 'employee' as const,
+      payCents: 100,
+      payCurrency: 'EUR',
+      payPeriod: 'hour' as const,
+      hoursPerWeek: 40,
+      startDate: DateTime.now().plus({ days: 30 }),
+      validUntil: DateTime.now().plus({ days: 7 }),
+      body: 'Secret text',
+      record: '{}',
+      recordHash: 'hash',
+      signing: 'typed',
+      sentAt: DateTime.now(),
+      expiresAt: DateTime.now().plus({ days: 8 }),
+    }
+    await application.job.load('company')
+    const sentOffer = await Offer.create({ ...offerData, status: 'sent', version: 2 })
+    const declined = await Offer.create({ ...offerData, status: 'declined', version: 1 })
 
     const originals: QueuedMail[] = [
       new AdvertEndingNotification(everyone, {
@@ -513,6 +536,8 @@ test.group('Background jobs: emails', (group) => {
       new LlmBudgetNotification([owner.email], company, budget),
       new ModerationNotification([owner.email], company, { kind: 'job_restored', job: 'Cook' }),
       new NewApplicationNotification(everyone, job, application.id),
+      new OfferAnswerNotification(everyone, job.title, declined),
+      new OfferNotification(candidate.email, 'sent', sentOffer, application),
       new PasswordResetNotification(candidate, resetToken),
       new ReferralConfirmNotification(everyone, {
         referralId: referral.id,
