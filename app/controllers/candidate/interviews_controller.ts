@@ -10,6 +10,7 @@ import {
 } from '#services/interview_service'
 import { LlmError } from '#services/llm/index'
 import { INTERVIEW_ANSWER_MAX, TERMS_WITH_GENERAL, agreedTerms } from '#domain/interview'
+import { practiceOffered } from '#services/practice_interview_service'
 import { tidyRecordings, wasSpoken } from '#services/recording_service'
 import { interviewAnswerValidator } from '#validators/interview'
 
@@ -25,6 +26,7 @@ export default class InterviewsController {
     response.header('cache-control', 'private, no-store')
     return inertia.render('candidate/interview', {
       interview: await interviewForCandidate(interview),
+      practice: interview.status === 'invited' && (await practiceOffered()),
     })
   }
 

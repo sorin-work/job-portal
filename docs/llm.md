@@ -154,7 +154,7 @@ const { data, model, connectionName } = await completeJson({
 ```
 
 - **Purposes** are listed in `app/domain/llm.ts`: `default`, `interview`,
-  `scoring`, `cv_import`, `drafting`, and the two for sound, `transcription`
+  `practice`, `scoring`, `cv_import`, `drafting`, and the two for sound, `transcription`
   and `speech`, and `embedding`.
 - **For whom**: calls on behalf of a company pass `{ companyId }` as the second
   argument. That finds the company's own model and counts towards its budget,

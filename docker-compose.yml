@@ -64,6 +64,9 @@ services:
       WORKER_IN_WEB: 'false'
       LLM_INPUT_PRICE: ${LLM_INPUT_PRICE:-}
       LLM_OUTPUT_PRICE: ${LLM_OUTPUT_PRICE:-}
+      # Practice interviews, see docs/practice-interviews.md.
+      PRACTICE_PER_MONTH: ${PRACTICE_PER_MONTH:-3}
+      PRACTICE_BUDGET: ${PRACTICE_BUDGET:-}
       # Identity checks, off unless set: see docs/identity.md.
       IDENTITY_PROVIDER: ${IDENTITY_PROVIDER:-}
       IDENTITY_MOCK_IN_PRODUCTION: ${IDENTITY_MOCK_IN_PRODUCTION:-false}

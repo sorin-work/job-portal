@@ -46,6 +46,7 @@ answers that arrive after a timeout are only on the provider's bill.
 | Interview, trial run, scorecard             | The one with the advert  |
 | Drafting and checking an advert             | The one of the member    |
 | Reading a CV                                | None                     |
+| Practice interview                          | None                     |
 | "Say hello" to one of the site's models     | None                     |
 | "Say hello" to a company's own model        | That company, as its own |
 | Anything that calls without an `LlmContext` | None                     |

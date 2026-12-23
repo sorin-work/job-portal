@@ -12,6 +12,7 @@ import {
   type GeneralInterview,
 } from '~/components/general_interview'
 import KeptRecordings, { type KeptRecording } from '~/components/kept_recordings'
+import PracticeLink from '~/components/practice_link'
 import SpokenAnswer, { speakingFact, type Voice } from '~/components/spoken_answer'
 import { PostFailed, postJson } from '~/lib/post_json'
 import { companyWithClient } from '@domain/house'
@@ -412,7 +413,11 @@ function Over({ interview }: { interview: InterviewProps }) {
   )
 }
 
-export default function CandidateInterview({ interview }: { interview: InterviewProps }) {
+export default function CandidateInterview(props: {
+  interview: InterviewProps
+  practice: boolean
+}) {
+  const { interview } = props
   const [justStarted, setJustStarted] = useState(false)
   const { job } = interview
   return (
@@ -443,7 +448,10 @@ export default function CandidateInterview({ interview }: { interview: Interview
       ) : interview.status === 'invited' && interview.block === 'closed' ? (
         <Alert kind="info">{INTERVIEW_BLOCKS.closed}</Alert>
       ) : interview.status === 'invited' ? (
-        <Introduction interview={interview} onStarted={() => setJustStarted(true)} />
+        <>
+          <PracticeLink offered={props.practice} />
+          <Introduction interview={interview} onStarted={() => setJustStarted(true)} />
+        </>
       ) : interview.status === 'active' ? (
         <Running interview={interview} justStarted={justStarted} />
       ) : (
