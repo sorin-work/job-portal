@@ -1,0 +1,18 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  @if(ready)
+    <p>
+      The data you asked for is ready. You can download it until
+      {{ until }}, then we delete the file. You need to be signed in and to enter your password.
+    </p>
+  @else
+    <p>
+      Something went wrong while we put your data together. We are sorry. You can ask for it again now.
+    </p>
+  @end
+
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Open the page with your data</a></p>
+  <p>
+    If you did not ask for this, somebody else knows your password. Change it on the account page.
+  </p>
+@end

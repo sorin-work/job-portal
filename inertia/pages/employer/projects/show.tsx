@@ -20,6 +20,7 @@ import {
   type PlaceStatus,
   type ProjectState,
 } from '@domain/projects'
+import { TEAM_HINT } from '@domain/data_export'
 
 type Person = {
   id: number
@@ -185,9 +186,10 @@ function MoveForm(props: { projectId: number; person: Person; position: number; 
       </Field>
       <div className="flex-1 basis-60">
         <Field
-          label="Why (only your team reads it)"
+          label="Why (for your team)"
           name={`why-${person.id}`}
           error={form.errors.reason}
+          hint={TEAM_HINT.replace('applicant', 'person')}
         >
           <TextInput
             name={`why-${person.id}`}

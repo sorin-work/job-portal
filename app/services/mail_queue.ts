@@ -39,6 +39,7 @@ export type MailName =
   | 'company_invitation'
   | 'contact_accepted'
   | 'contact_request'
+  | 'data_export'
   | 'engagement_update'
   | 'exercise_invitation'
   | 'exercise_update'
@@ -83,6 +84,7 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   company_invitation: () => import('#mails/company_invitation_notification'),
   contact_accepted: () => import('#mails/contact_accepted_notification'),
   contact_request: () => import('#mails/contact_request_notification'),
+  data_export: () => import('#mails/data_export_notification'),
   engagement_update: () => import('#mails/engagement_update_notification'),
   exercise_invitation: () => import('#mails/exercise_invitation_notification'),
   exercise_update: () => import('#mails/exercise_update_notification'),

@@ -38,7 +38,7 @@ export default function GeneralInterviews(props: {
             : ' That is a while ago, so it cannot be attached to new applications any more.'}
         </p>
         <p className="mt-1 text-xs text-slate-500">
-          {interview.model ? `Asked by ${interview.model}. ` : ''}Only your company sees what you
+          {interview.model ? `Asked by ${interview.model}. ` : ''}No other company sees what you
           correct below. The candidate can take the interview off this application.
         </p>
       </Card>

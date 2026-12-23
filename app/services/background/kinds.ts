@@ -6,6 +6,7 @@ export type JobKind =
   | 'billing_close'
   | 'billing_event'
   | 'cv_import'
+  | 'data_export'
   | 'github_import'
   | 'payment_event'
   | 'payout'
@@ -21,6 +22,7 @@ export type JobKind =
 const KINDS: Record<JobKind, () => Promise<JobDefinition>> = {
   mail: () => import('#services/mail_queue').then((file) => file.mailJob),
   cv_import: () => import('#services/cv_import_service').then((file) => file.cvImportJob),
+  data_export: () => import('#services/data_export/service').then((file) => file.dataExportJob),
   github_import: () =>
     import('#services/github_import_service').then((file) => file.githubImportJob),
   scoring: () => import('#services/scorecard_service').then((file) => file.scoringJob),

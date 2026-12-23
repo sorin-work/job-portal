@@ -29,6 +29,7 @@ import type { SharedPreferences } from '@domain/availability'
 import type { SalaryPeriod } from '@domain/job_options'
 import { badgeMonth, type IdentityBadge } from '@domain/identity'
 import type { Match } from '@domain/matching'
+import { TEAM_HINT } from '@domain/data_export'
 
 type Status = keyof typeof STAGE_LABELS
 
@@ -111,7 +112,9 @@ export function Notes(props: {
   return (
     <Card>
       <h2 className="mb-1 font-semibold">{props.title ?? 'Team notes'}</h2>
-      <p className="mb-3 text-xs text-slate-500">{props.hint ?? 'Only your company sees these.'}</p>
+      <p className="mb-3 text-xs text-slate-500">
+        {props.hint ?? 'Only your company sees these.'} {TEAM_HINT}
+      </p>
       <form onSubmit={submit} className="space-y-2">
         <TextArea
           name="body"
@@ -353,6 +356,7 @@ export default function ApplicantShow(props: Props) {
                 ))}
               </ul>
             ) : null}
+            <p className="mt-2 text-xs text-slate-500">{TEAM_HINT}</p>
           </Card>
           {moves.length > 0 ? (
             <Card>

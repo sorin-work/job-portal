@@ -105,6 +105,8 @@ export const AUDIT_ACTIONS = {
   'company.chat_off': 'switched messages to a chat off',
   'company.chat_test': 'sent a test to a chat',
   'company.chat_delete': 'disconnected a chat',
+  'account.export_ask': 'asked for a file with their data',
+  'account.export_download': 'downloaded the file with their data',
   'member.invite': 'invited someone',
   'member.invite_withdraw': 'withdrew an invitation',
   'member.join': 'joined the company',

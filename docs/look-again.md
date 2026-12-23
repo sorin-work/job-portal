@@ -148,8 +148,10 @@ knows the law there:
 - whether somebody who judged before may be the one who answers;
 - what has to happen when a company does not answer.
 
-People can ask for all data about them whatever this page shows. The numbers,
-reasons and corrections for such an answer are on the application page.
+People can ask for all data about them whatever this page shows. Whoever
+[downloads their data](data-export.md) gets the numbers, reasons and corrections
+too, by the same rule: once the company has decided or shows the scorecard, and
+not a word before that.
 
 ## How it is built
 

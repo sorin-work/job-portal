@@ -32,7 +32,7 @@ email.
 | Value             | Email                     | Bell | For                                                          |
 | ----------------- | ------------------------- | ---- | ------------------------------------------------------------ |
 | a kind            | as chosen                 | yes  | everything else                                              |
-| `always_and_bell` | always                    | yes  | money, and what stops working                                |
+| `always_and_bell` | always                    | yes  | money, what stops working, and one's own data being ready    |
 | `always`          | always, or its own switch | no   | links that open an account, receipts, moderation, job alerts |
 
 An email whose payload has a secret or somebody's words in it has to be `always`,
