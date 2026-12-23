@@ -51,6 +51,7 @@ import { seedDemoTalks } from '#database/demo/demo_talks'
 import { seedDemoWork } from '#database/demo/demo_work'
 import { seedMeaningConsents } from '#database/demo/meaning_data'
 import { seedDemoInvoices } from '#database/demo/demo_invoices'
+import { seedDemoTeam } from '#database/demo/team_data'
 
 export const DEMO_PASSWORD = 'demo-password'
 
@@ -92,9 +93,9 @@ export default class DemoSeeder extends BaseSeeder {
         companies.set(data.key, company)
       }
 
-      const members: Array<[User, string, 'owner' | 'member']> = [
+      const members: Array<[User, string, CompanyMember['role']]> = [
         [demo, 'harbour', 'owner'],
-        [colleague, 'harbour', 'member'],
+        [colleague, 'harbour', 'recruiter'],
         [employer, 'tidewater', 'owner'],
       ]
       for (const [user, key, role] of members) {
@@ -317,6 +318,14 @@ export default class DemoSeeder extends BaseSeeder {
       await seedDemoWork(backend.companyId, casey, demo, trx)
       await seedMeaningConsents(trx)
       await seedDemoInvoices(casey, trx)
+      await seedDemoTeam(
+        backend,
+        {
+          manager: await account('manager@example.com', 'Mira Manager', 'employer'),
+          interviewer: await account('interviewer@example.com', 'Ivo Interviewer', 'employer'),
+        },
+        trx
+      )
     })
   }
 }
