@@ -254,6 +254,11 @@ async function invite(talk: Talk, more: boolean, trx: TransactionClientContract)
 }
 
 async function refuseIfNoneFree(talk: Talk, trx: TransactionClientContract) {
+  if (!talk.people.length) {
+    throw new TalkRefused(
+      'Choose first who takes part. Whoever did does not work for you any more.'
+    )
+  }
   const free = await freeTimes(talk, trx)
   if (!free.length) {
     throw new TalkRefused('Whoever takes part has another talk at every one of these times.')

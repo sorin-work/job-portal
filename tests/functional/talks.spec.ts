@@ -918,6 +918,10 @@ test.group('Talks: when other things change', (group) => {
     // Times nobody would keep are not shown, until somebody else takes over.
     assert.lengthOf((await candidatePage(client, open.talk.id, open.candidate)).times, 0)
     await assert.rejects(() => pick(open.talk, open.slots[0]), /not available any more/)
+    await assert.rejects(
+      () => offerTimes(open.talk.id, { times: [hour(9)], zone: 'UTC', insteadOf: null }),
+      /Choose first who takes part/
+    )
     await updateTalk(open.talk.id, { ...DETAILS, people: [from.owner.id] })
     assert.lengthOf((await candidatePage(client, open.talk.id, open.candidate)).times, 1)
     assert.equal(await releaseAbsentPeople(), 0)
