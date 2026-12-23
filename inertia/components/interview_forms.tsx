@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import type { ReactNode } from 'react'
 import { Card } from '~/components/ui'
+import { useMay } from '~/lib/use_may'
 import type { FormBlock, KitTopic } from '@domain/interview_kit'
 import type { TalkState } from '@domain/talk'
 
@@ -34,7 +35,11 @@ export default function InterviewFormsCard(props: {
   jobId: number
   forms: FormsStanding
 }) {
-  const { own, mayRead, sent, block } = props.forms
+  const { own, sent, block } = props.forms
+  // Interviewers write theirs and do not read those of the others.
+  const readsOthers = useMay()('applicants.whole')
+  const mayRead = props.forms.mayRead && readsOthers
+  if (!readsOthers && block && own === 'none') return null
   if (block === 'erased' || (block === 'closed' && sent === 0)) return null
   const base = `/employer/applications/${props.applicationId}`
 
@@ -47,7 +52,9 @@ export default function InterviewFormsCard(props: {
           ? null
           : own === 'draft'
             ? 'Yours is a draft that only you see.'
-            : 'Everybody writes their own before reading the others.'}
+            : readsOthers
+              ? 'Everybody writes their own before reading the others.'
+              : 'Your colleagues who decide about the applicant read them.'}
       </p>
       <div className="flex flex-wrap gap-x-4 gap-y-2">
         {mayRead ? (

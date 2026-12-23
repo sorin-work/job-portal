@@ -20,8 +20,7 @@ const PAGE = '/employer/usage'
  */
 export default class UsageController {
   async show(ctx: HttpContext) {
-    const { inertia, request, company, membership, response, auth } = ctx
-    if (!membership.isOwner) return response.forbidden('Only owners can see the AI usage.')
+    const { inertia, request, company, auth } = ctx
     const now = new Date()
     const month = parseMonth(request.input('month'), now)
     const connection = await CompanyLlmConnection.find(company.id)
@@ -66,7 +65,6 @@ export default class UsageController {
   async remove(ctx: HttpContext) {
     const { response, company, session } = ctx
     // Taking a key back is possible for a suspended company as well.
-    if (!ctx.membership.isOwner) return response.forbidden('Only owners can do this.')
     const connection = await CompanyLlmConnection.find(company.id)
     if (connection) {
       await forgetOwnConnection(company.id)
@@ -101,8 +99,7 @@ export default class UsageController {
     return response.redirect().toPath(PAGE)
   }
 
-  #refusal({ membership, company }: HttpContext) {
-    if (!membership.isOwner) return 'Only owners can do this.'
+  #refusal({ company }: HttpContext) {
     return company.isSuspended ? 'Your company is suspended.' : null
   }
 

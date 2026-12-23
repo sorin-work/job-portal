@@ -122,8 +122,8 @@ Every instance and the scheduler need the same folder. A file without a row is
 deleted after a day.
 
 `GET /files/media/recording/:id` plays one. It needs a link signed for an hour
-and a signed-in user: the candidate, or a member of the company once the
-interview is over. It answers with parts of the file, without which Safari
+and a signed-in user: the candidate, or somebody of the company who decides about
+the applicant once the interview is over. It answers with parts of the file, without which Safari
 plays nothing.
 
 Players use the site's own address, which the content security policy allows

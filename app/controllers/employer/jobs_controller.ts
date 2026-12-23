@@ -24,12 +24,14 @@ import { ADVERT_DAYS, JOB_STATUSES, type JobStatus } from '#domain/job_options'
 import { gapsInAdvert, gapsMessage, newGaps, type AdvertText } from '#domain/advert_gaps'
 import { llmAvailable } from '#services/llm/index'
 import { allowance } from '#services/billing/allowance'
+import { managersOf } from '#services/team_service'
+import { advertsOf, findAdvert, onlyAdverts } from '#services/team_scope'
 
 export default class JobsController {
-  async index({ inertia, company, request }: HttpContext) {
+  async index({ inertia, company, membership, request }: HttpContext) {
+    const team = { company, membership }
     const status = request.input('status') as JobStatus | undefined
-    const query = Job.query()
-      .where('company_id', company.id)
+    const query = advertsOf(team)
       .select('jobs.*')
       .select(
         db.raw('(select count(*) from applications a where a.job_id = jobs.id) as applicants'),
@@ -43,9 +45,7 @@ export default class JobsController {
     }
     const jobs = await query
 
-    const counts = await db
-      .from('jobs')
-      .where('company_id', company.id)
+    const counts = await onlyAdverts(db.from('jobs').where('company_id', company.id), team)
       .groupBy('status')
       .select('status')
       .count('* as total')
@@ -107,7 +107,7 @@ export default class JobsController {
 
   async edit(ctx: HttpContext) {
     const { inertia, params, company } = ctx
-    const job = await this.findJob(company.id, params.id)
+    const job = await findAdvert(ctx, params.id)
     await job.load('tags')
     await job.load('questions')
     return inertia.render('employer/jobs/form', {
@@ -117,12 +117,13 @@ export default class JobsController {
       isHouse: ctx.company.isHouse,
       interviewsAvailable: await llmAvailable('interview', { companyId: company.id }),
       exercisesAvailable: codeRunner() !== null,
+      managers: ctx.membership.may('adverts.assign') ? await managersOf(company.id, job.id) : [],
     })
   }
 
   async update(ctx: HttpContext) {
     const { request, response, params, company, session } = ctx
-    const job = await this.findJob(company.id, params.id)
+    const job = await findAdvert(ctx, params.id)
     const data = await request.validateUsing(jobValidator)
     if (
       data.salaryMin !== undefined &&
@@ -167,7 +168,7 @@ export default class JobsController {
 
   async transition(ctx: HttpContext) {
     const { params, response, company, session, auth } = ctx
-    const job = await this.findJob(company.id, params.id)
+    const job = await findAdvert(ctx, params.id)
     const action = params.action as JobAction
 
     if (!['publish', 'close', 'reopen'].includes(action) || !canDo(action, job.status)) {
@@ -249,7 +250,7 @@ export default class JobsController {
    */
   async duplicate(ctx: HttpContext) {
     const { params, response, company, auth, session } = ctx
-    const original = await this.findJob(company.id, params.id)
+    const original = await findAdvert(ctx, params.id)
     await original.load('tags')
     await original.load('questions')
 
@@ -309,7 +310,7 @@ export default class JobsController {
 
   async destroy(ctx: HttpContext) {
     const { params, response, company, session } = ctx
-    const job = await this.findJob(company.id, params.id)
+    const job = await findAdvert(ctx, params.id)
     if (!canDo('delete', job.status)) {
       session.flash('error', 'Only drafts can be deleted. Close the advert instead.')
       return response.redirect().back()
@@ -363,17 +364,6 @@ export default class JobsController {
     if (removed.length) {
       await ScreeningQuestion.query({ client: trx }).whereIn('id', removed).delete()
     }
-  }
-
-  /**
-   * Every lookup goes through the company, so an id from another company is
-   * a 404, not a 403 that would confirm the advert exists.
-   */
-  private async findJob(companyId: number, id: unknown) {
-    return Job.query()
-      .where('company_id', companyId)
-      .where('id', Number(id) || 0)
-      .firstOrFail()
   }
 
   /**

@@ -31,7 +31,7 @@ export default class VideoAnswersSentNotification extends QueuedMail {
       .preload('job')
       .first()
     const team = application
-      ? await mailAddressesOf(application.job.companyId, 'interviews', { about: { applicationId } })
+      ? await mailAddressesOf(application.job.companyId, 'interviews', { applicationId })
       : []
     if (!application || !team.length) return null
     return new VideoAnswersSentNotification(team, application.job.title, applicationId)

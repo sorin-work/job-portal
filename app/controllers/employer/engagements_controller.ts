@@ -5,7 +5,6 @@ import { formatMinutes, parseRate } from '#domain/hourly_pay'
 import { formatAmount } from '#domain/offer'
 import { parsePage } from '#domain/paging'
 import { addDays } from '#domain/weeks'
-import { findApplication } from '#controllers/employer/applicants_controller'
 import { engagementForCompany, serializeSheet, weeksPage } from '#presenters/work_presenter'
 import { audit } from '#services/audit'
 import {
@@ -20,6 +19,7 @@ import {
 } from '#services/engagement_service'
 import { acceptedOfferOf } from '#services/offer_service'
 import { sheetsOf, waitingSheets } from '#services/timesheet_service'
+import { findApplication, onlyApplicants } from '#services/team_scope'
 import {
   parseWeeklyLimit,
   rateValidator,
@@ -29,11 +29,13 @@ import {
 
 /** Who works for the company, on what terms, and which weeks wait for it. */
 export default class EngagementsController {
-  async index({ inertia, request, company, auth }: HttpContext) {
+  async index({ inertia, request, company, membership, auth }: HttpContext) {
+    const team = { company, membership }
     const ended = request.input('show') === 'ended'
     const me = auth.user!.id
     const query = Engagement.query()
       .where('company_id', company.id)
+      .whereHas('application', (q) => onlyApplicants(q, team))
       .preload('rates')
       .preload('application')
     // By the calendar in UTC; the page says for each one what it is today.
@@ -46,7 +48,7 @@ export default class EngagementsController {
     }
     const result = await query.orderBy('id', 'desc').paginate(parsePage(request.input('page')), 30)
 
-    const submitted = await waitingSheets(company.id)
+    const submitted = await waitingSheets(team)
     const waiting = await Promise.all(
       submitted.map(async (sheet) => {
         const sheets = sheet.isCorrection
@@ -85,8 +87,8 @@ export default class EngagementsController {
   }
 
   /** The form, filled in from the accepted offer or from the engagement before. */
-  async create({ inertia, request, response, company, session }: HttpContext) {
-    const application = await findApplication(company.id, request.input('application'))
+  async create({ inertia, request, response, company, membership, session }: HttpContext) {
+    const application = await findApplication({ company, membership }, request.input('application'))
     if (application.status !== 'hired' || application.candidateId === null) {
       session.flash('error', 'Only somebody who was hired can start to work.')
       return response.redirect().toPath(`/employer/applications/${application.id}`)
@@ -137,7 +139,7 @@ export default class EngagementsController {
   async store(ctx: HttpContext) {
     const { request, response, company, auth, session } = ctx
     const data = await request.validateUsing(startEngagementValidator)
-    const application = await findApplication(company.id, data.applicationId)
+    const application = await findApplication(ctx, data.applicationId)
     const terms = {
       title: data.title,
       currency: data.currency,
@@ -160,8 +162,8 @@ export default class EngagementsController {
     return response.redirect().toPath(`/employer/work/${started.id}`)
   }
 
-  async show({ inertia, params, company, auth, request }: HttpContext) {
-    const engagement = await findForCompany(company.id, params.id)
+  async show({ inertia, params, company, membership, auth, request }: HttpContext) {
+    const engagement = await findForCompany({ company, membership }, params.id)
     const until = await approvedUntil(engagement)
     return inertia.render('employer/work/engagement', {
       engagement: engagementForCompany(engagement, auth.user!.id),
@@ -176,7 +178,7 @@ export default class EngagementsController {
 
   async update(ctx: HttpContext) {
     const { request, params, company, auth, session } = ctx
-    const engagement = await findForCompany(company.id, params.id)
+    const engagement = await findForCompany(ctx, params.id)
     const data = await request.validateUsing(updateEngagementValidator)
     const terms = {
       title: data.title,
@@ -198,7 +200,7 @@ export default class EngagementsController {
 
   async rate(ctx: HttpContext) {
     const { request, params, company, auth, session } = ctx
-    const engagement = await findForCompany(company.id, params.id)
+    const engagement = await findForCompany(ctx, params.id)
     const data = await request.validateUsing(rateValidator)
     const change = { rate: parseRate(data.rate)!, startsOn: data.startsOn }
     const done = await orRefuse(ctx, async () => {
@@ -218,7 +220,7 @@ export default class EngagementsController {
 
   async destroy(ctx: HttpContext) {
     const { params, company, auth, session, response } = ctx
-    const engagement = await findForCompany(company.id, params.id)
+    const engagement = await findForCompany(ctx, params.id)
     const removed = await orRefuse(ctx, async () => {
       await removeEngagement(engagement.id, auth.user!)
       return true

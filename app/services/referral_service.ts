@@ -313,12 +313,16 @@ export async function askAboutRewards(now = DateTime.now()) {
       'referrals.id',
       'referrals.stay_days as stayDays',
       'jobs.title',
+      'jobs.id as jobId',
       'jobs.company_id as companyId'
     )
 
   let asked = 0
   for (const row of waiting) {
-    const team = await mailAddressesOf(row.companyId, 'applications')
+    const about = { jobId: row.jobId }
+    const team = await mailAddressesOf(row.companyId, 'applications', about, {
+      needs: 'rewards.manage',
+    })
     await db.transaction(async (trx) => {
       const claimed = await trx
         .from('referrals')

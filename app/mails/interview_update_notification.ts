@@ -43,7 +43,7 @@ export default class InterviewUpdateNotification extends QueuedMail {
       .preload('job')
       .first()
     const team = application
-      ? await mailAddressesOf(application.job.companyId, 'interviews', { about: { applicationId } })
+      ? await mailAddressesOf(application.job.companyId, 'interviews', { applicationId })
       : []
     if (!application || !team.length) return null
     // Answered or closed since: then nobody has to be reminded.

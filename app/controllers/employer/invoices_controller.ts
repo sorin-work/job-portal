@@ -46,14 +46,14 @@ export default class EmployerInvoicesController {
       invoices: page.all().map((invoice) => invoiceRow(invoice, 'company')),
       meta: { currentPage: page.currentPage, lastPage: page.lastPage },
       details,
-      canManage: membership.isOwner,
+      canManage: membership.may('invoices.manage'),
     })
   }
 
   async store(ctx: HttpContext) {
     const { request, response, company, auth, session } = ctx
     const { engagementId, weeks } = await request.validateUsing(issueInvoiceValidator)
-    const engagement = await findForCompany(company.id, engagementId)
+    const engagement = await findForCompany(ctx, engagementId)
     const invoice = await orRefuse(ctx, () => {
       refuseOwn(engagement, auth.user!)
       return issueInvoice(engagement.id, auth.user!, weeks)
@@ -69,8 +69,7 @@ export default class EmployerInvoicesController {
   }
 
   async details(ctx: HttpContext) {
-    const { request, response, company, membership, session } = ctx
-    if (!membership.isOwner) return response.forbidden(OWNERS)
+    const { request, response, company, session } = ctx
     const { details } = await request.validateUsing(billingDetailsValidator)
     await saveBillingDetails({ companyId: company.id }, details)
     await audit(ctx, 'work.billing_details', { companyId: company.id })
@@ -88,7 +87,7 @@ export default class EmployerInvoicesController {
     const readiness = payable ? await payoutReadiness(invoice.contractorId, provider) : null
     return inertia.render('employer/work/invoice', {
       invoice: invoiceDetail(invoice, 'company'),
-      canManage: membership.isOwner && invoice.contractorId !== auth.user!.id,
+      canManage: membership.may('invoices.manage') && invoice.contractorId !== auth.user!.id,
       reasonMax: CREDIT_REASON_MAX,
       online: readiness && { provider: provider!.label, ready: readiness.ready },
     })
@@ -96,8 +95,7 @@ export default class EmployerInvoicesController {
 
   /** Sends an owner to the provider's page. */
   async pay(ctx: HttpContext) {
-    const { params, response, company, membership, auth, session } = ctx
-    if (!membership.isOwner) return response.forbidden(OWNERS)
+    const { params, company, auth, session } = ctx
     const invoice = await findInvoice({ companyId: company.id }, params.id)
     let url: string | null | undefined
     try {
@@ -124,7 +122,7 @@ export default class EmployerInvoicesController {
   }
 
   /**
-   * Where the provider sends the browser afterwards. Anyone in the company can
+   * Where the provider sends the browser afterwards. Anyone who sees invoices can
    * open this address, so it proves nothing: the provider is asked.
    */
   async return(ctx: HttpContext) {
@@ -169,8 +167,6 @@ export default class EmployerInvoicesController {
   }
 }
 
-const OWNERS = 'Only owners can do this.'
-
 function toInvoice({ response }: HttpContext, { id }: { id: number }) {
   return response.redirect().toPath(`/employer/work/invoices/${id}`)
 }
@@ -182,8 +178,7 @@ async function change(
   work: (invoice: Invoice, actor: User) => Promise<unknown>,
   message: string
 ) {
-  const { params, response, company, membership, auth, session } = ctx
-  if (!membership.isOwner) return response.forbidden(OWNERS)
+  const { params, company, auth, session } = ctx
   const invoice = await findInvoice({ companyId: company.id }, params.id)
   let done = false
   try {

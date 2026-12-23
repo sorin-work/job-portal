@@ -21,8 +21,8 @@ import {
   type WorkedDay,
 } from '#domain/engagements'
 import { amountOf, formatMinutes } from '#domain/hourly_pay'
-import { mailAddressesOf } from '#services/company_people'
 import { WorkRefused, changeEngagement, refuseOwn, todayOf } from '#services/engagement_service'
+import { onlyApplicants, type Team } from '#services/team_scope'
 
 /**
  * The weeks of an engagement. The contractor writes, submits and takes back;
@@ -56,21 +56,29 @@ export function sheetsOf(engagementId: number, monday: string, trx?: Transaction
  * back is found too, so that a click on an old page gets an explanation; what
  * is in it must not be shown.
  */
-export function findSheetForCompany(companyId: number, id: unknown) {
+export function findSheetForCompany(team: Team, id: unknown) {
   return Timesheet.query()
     .where('id', Number(id) || 0)
-    .whereHas('engagement', (q) => q.where('company_id', companyId))
+    .whereHas('engagement', (q) =>
+      q
+        .where('company_id', team.company.id)
+        .whereHas('application', (application) => onlyApplicants(application, team))
+    )
     .preload('days')
     .preload('approvedBy')
     .preload('engagement', (q) => q.preload('rates').preload('company').preload('application'))
     .firstOrFail()
 }
 
-/** What waits for a decision of the company, the oldest week first. */
-export function waitingSheets(companyId: number) {
+/** What waits for a decision of this person, the oldest week first. */
+export function waitingSheets(team: Team) {
   return Timesheet.query()
     .where('status', 'submitted')
-    .whereHas('engagement', (q) => q.where('company_id', companyId))
+    .whereHas('engagement', (q) =>
+      q
+        .where('company_id', team.company.id)
+        .whereHas('application', (application) => onlyApplicants(application, team))
+    )
     .preload('days')
     .preload('engagement', (q) => q.preload('rates').preload('application'))
     .orderBy('week_starts_on', 'asc')
@@ -401,7 +409,6 @@ export async function announceWaitingWeeks(now = DateTime.now()) {
     .select('e.company_id')
   let sent = 0
   for (const { company_id: companyId } of due) {
-    const team = await mailAddressesOf(companyId, 'work')
     sent += await db.transaction(async (trx) => {
       const claimed = await trx
         .from('timesheets')
@@ -412,12 +419,12 @@ export async function announceWaitingWeeks(now = DateTime.now()) {
           trx.from('engagements').where('company_id', companyId).select('id')
         )
         .update({ announced_at: now.toJSDate() }, ['id'])
-      // Another scheduler was faster, or nobody is left in the company.
-      if (!claimed.length || !team.length) return 0
-      const message = await TimesheetsWaitingNotification.forCompany(companyId, trx)
-      if (!message) return 0
-      await mail.sendLater(message, { client: trx })
-      return 1
+      // Another scheduler was faster.
+      if (!claimed.length) return 0
+      // None when nobody is left in the company.
+      const messages = await TimesheetsWaitingNotification.forTeam(companyId, trx)
+      for (const message of messages) await mail.sendLater(message, { client: trx })
+      return messages.length
     })
   }
   return sent

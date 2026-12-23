@@ -22,10 +22,9 @@ export default class BillingController {
    * Also where the provider sends people back to. That somebody comes back
    * proves nothing and changes nothing: the page waits for the event.
    */
-  async show({ inertia, request, response, company, membership, auth }: HttpContext) {
+  async show({ inertia, request, response, company, auth }: HttpContext) {
     const inUse = billing()
     if (!inUse) return response.notFound()
-    if (!membership.isOwner) return response.forbidden(OWNERS)
     return inertia.render('employer/billing', {
       ...(await planPage(company, inUse, { back: request.input('paid') === '1' })),
       canChoose: auth.user!.isVerified && !company.isSuspended,
@@ -33,9 +32,8 @@ export default class BillingController {
   }
 
   async checkout(ctx: HttpContext) {
-    const { request, response, company, membership, auth } = ctx
+    const { request, response, company, auth } = ctx
     if (!billing()) return response.notFound()
-    if (!membership.isOwner) return response.forbidden(OWNERS)
     if (company.isSuspended) return response.forbidden('Your company is suspended.')
     if (!auth.user!.isVerified) {
       ctx.session.flash('error', 'Confirm your email address before choosing a plan.')
@@ -50,17 +48,14 @@ export default class BillingController {
 
   /** Open to a suspended company as well: it has to be able to cancel. */
   async portal(ctx: HttpContext) {
-    const { response, company, membership } = ctx
+    const { response, company } = ctx
     if (!billing()) return response.notFound()
-    if (!membership.isOwner) return response.forbidden(OWNERS)
     const url = await tryTo(ctx, () => openPortal(company.id))
     if (!url) return response.redirect().toPath(BILLING_PAGE)
     await audit(ctx, 'company.plan_manage', { companyId: company.id })
     return toProvider(ctx, url)
   }
 }
-
-const OWNERS = 'Only owners can see and change the plan.'
 
 /** Runs it, and shows a refusal at the top of the next page. */
 async function tryTo({ session, company }: HttpContext, work: () => Promise<string>) {

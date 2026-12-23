@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react'
 import { useRef, useState } from 'react'
 import { Button, Card } from '~/components/ui'
 import StatusBadge from '~/components/status_badge'
+import { useMay } from '~/lib/use_may'
 import {
   REWARD_LABELS,
   VISIT_DAYS,
@@ -247,6 +248,7 @@ export function OwnReferral(props: { referral: OwnReferralData | null; company: 
 export type TeamReferral = { by: string | null; reward: RewardTerms; status: ReferralStatus }
 
 export function ReferralNote(props: { referral: TeamReferral | null; invited: boolean }) {
+  const may = useMay()
   if (!props.referral) return null
   const { by, reward, status } = props.referral
   return (
@@ -269,9 +271,11 @@ export function ReferralNote(props: { referral: TeamReferral | null; invited: bo
       {status !== 'applied' ? (
         <p className="mt-3 flex items-center gap-3 text-sm">
           <RewardBadge status={status} />
-          <Link href="/employer/referrals" className="text-brand-700 underline">
-            Referral rewards
-          </Link>
+          {may('rewards.manage') ? (
+            <Link href="/employer/referrals" className="text-brand-700 underline">
+              Referral rewards
+            </Link>
+          ) : null}
         </p>
       ) : null}
     </Card>
@@ -280,6 +284,8 @@ export function ReferralNote(props: { referral: TeamReferral | null; invited: bo
 
 /** On the form of an advert. */
 export function ReferralSetup({ jobId }: { jobId: number }) {
+  const may = useMay()
+  if (!may('rewards.manage')) return null
   return (
     <Card>
       <h2 className="mb-1 text-sm font-semibold text-slate-700">Referral reward</h2>

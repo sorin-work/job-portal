@@ -6,6 +6,7 @@ import { Alert, Button, Card, Field, TextInput } from '~/components/ui'
 type Props = {
   token: string
   company: { name: string }
+  role: string
   email: string
   hasAccount: boolean
   signedIn: boolean
@@ -42,14 +43,15 @@ export default function AcceptInvitation(props: Props) {
           ) : props.hasAccount ? (
             <form onSubmit={submit} className="space-y-4">
               <p className="text-sm text-slate-700">
-                Join the team as {props.email}. You will see its adverts and applicants.
+                Join the team as {props.email}. Your role will be: {props.role}.
               </p>
               <Button disabled={form.processing}>Accept the invitation</Button>
             </form>
           ) : (
             <form onSubmit={submit} className="space-y-4">
               <p className="text-sm text-slate-700">
-                Create an account for <strong>{props.email}</strong> to accept.
+                Create an account for <strong>{props.email}</strong> to accept. Your role will be:{' '}
+                {props.role}.
               </p>
               <Field label="Full name" name="fullName" error={form.errors.fullName}>
                 <TextInput

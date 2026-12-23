@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type Application from '#models/application'
 import type { AuditAction } from '#domain/audit'
 import { slugify } from '#domain/slug'
-import { findApplication } from '#controllers/employer/applicants_controller'
+import { findApplication } from '#services/team_scope'
 import {
   draftOf,
   formPage,
@@ -36,7 +36,7 @@ export default class InterviewFormsController {
     this.#keepOut(ctx)
     return ctx.inertia.render(
       'employer/applicants/form',
-      await formPage(application, ctx.auth.user!)
+      await formPage(application, ctx.auth.user!, ctx.membership.may('applicants.whole'))
     )
   }
 
@@ -134,8 +134,8 @@ export default class InterviewFormsController {
   }
 
   /** The one place where these routes find an applicant. */
-  #find({ company, params }: HttpContext) {
-    return findApplication(company.id, params.id)
+  #find(ctx: HttpContext) {
+    return findApplication(ctx, ctx.params.id)
   }
 
   /** Going back in the browser must not show an old draft, and no proxy keeps one. */

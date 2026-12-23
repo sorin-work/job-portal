@@ -3,6 +3,7 @@ import AppLayout from '~/layouts/app_layout'
 import { ReferralsToDo } from '~/components/referrals'
 import { Card } from '~/components/ui'
 import { HiringLink } from '~/components/hiring_charts'
+import { useMay } from '~/lib/use_may'
 import { STAGE_LABELS, STAGES } from '@domain/pipeline'
 
 type Props = {
@@ -39,16 +40,19 @@ function Stat(props: { label: string; value: number; href?: string }) {
 }
 
 export default function Dashboard({ company, counts, referrals }: Props) {
+  const may = useMay()
   return (
     <AppLayout title="Employer dashboard" wide>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{company.name}</h1>
-        <Link
-          href="/employer/jobs/new"
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-        >
-          New advert
-        </Link>
+        {may('adverts.create') ? (
+          <Link
+            href="/employer/jobs/new"
+            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+          >
+            New advert
+          </Link>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">

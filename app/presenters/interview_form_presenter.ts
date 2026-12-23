@@ -54,11 +54,11 @@ const correction = (row: InterviewFormCorrection) => ({
   at: row.createdAt.toISO()!,
 })
 
-/** The page with the viewer's own form. */
-export async function formPage(application: Application, viewer: User) {
+/** The page with the viewer's own form. `whole`: they may know of the interview's scorecard. */
+export async function formPage(application: Application, viewer: User, whole: boolean) {
   const form = await ownForm(application.id, viewer.id)
   const kit = await InterviewKit.findBy('jobId', application.jobId)
-  const scorecard = await scorecardForEmployer(application)
+  const scorecard = whole ? await scorecardForEmployer(application) : null
   return {
     application: about(application),
     standing: await standing(application, viewer),

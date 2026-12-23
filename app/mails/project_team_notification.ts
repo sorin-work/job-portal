@@ -36,7 +36,9 @@ export default class ProjectTeamNotification extends QueuedMail {
     if (project?.state !== 'open') return null
     const isFull = openPlaces(await countsOf(project)) === 0
     if (isFull !== (news === 'full')) return null
-    const team = await mailAddressesOf(project.companyId, 'applications', { about: { projectId } })
+    const team = await mailAddressesOf(project.companyId, 'applications', 'company', {
+      needs: 'projects.manage',
+    })
     return team.length ? new ProjectTeamNotification(team, project, news) : null
   }
 

@@ -1,9 +1,18 @@
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Company from '#models/company'
-import CompanyMember, { type MemberRole } from '#models/company_member'
+import CompanyMember from '#models/company_member'
 import type User from '#models/user'
 import type { TeamMail } from '#domain/house'
+import {
+  MAIL_RIGHTS,
+  ROLE_REACH,
+  roleMay,
+  type Reach,
+  type TeamRight,
+  type TeamRole,
+} from '#domain/team_rights'
+import { applicantsOf, onlyAdverts, whoReaches, type About } from '#services/team_scope'
 
 /**
  * Who works for a company. For most companies those are the rows in
@@ -12,12 +21,33 @@ import type { TeamMail } from '#domain/house'
  * here instead of reading company_members.
  */
 
+/**
+ * What somebody may do in a company, and how far they see. Not what their role
+ * is called: whoever wants to know if something is allowed asks for the right.
+ * `id` is their row in company_members, and null for an admin in the house
+ * company, who has none.
+ */
+export type Seat = {
+  readonly id: number | null
+  readonly reach: Reach
+  may(right: TeamRight): boolean
+}
+
+function seatWith(id: number | null, role: TeamRole): Seat {
+  return Object.freeze({
+    id,
+    reach: ROLE_REACH[role],
+    may: (right: TeamRight) => roleMay(role, right),
+  })
+}
+
 export type CompanyPerson = {
   id: number
   email: string
   fullName: string
-  role: MemberRole
+  role: TeamRole
   isAdmin: boolean
+  seat: Seat
 }
 
 export async function peopleOf(
@@ -42,35 +72,69 @@ export async function peopleOf(
     )
     .orderBy('users.id')
     .select('users.id', 'users.email', 'users.full_name', 'users.role as account', 'm.role')
-  return rows.map((row) => ({
-    id: row.id,
-    email: row.email,
-    fullName: row.full_name,
-    role: row.role ?? 'owner',
-    isAdmin: row.account === 'admin',
-  }))
+    .select('m.id as member_id')
+  return rows.map((row) => {
+    const role: TeamRole = row.role ?? 'owner'
+    return {
+      id: row.id,
+      email: row.email,
+      fullName: row.full_name,
+      role,
+      isAdmin: row.account === 'admin',
+      seat: seatWith(row.member_id, role),
+    }
+  })
 }
 
-/** What a piece of news to a company is about, if it is about one of these. */
-export type NewsAbout = { applicationId: number } | { jobId: number } | { projectId: number }
+/** Of these people the ones who reach an advert or an application. */
+export async function reaching(
+  people: CompanyPerson[],
+  about: About,
+  trx?: TransactionClientContract
+): Promise<CompanyPerson[]> {
+  const seats = new Set(
+    await whoReaches(
+      people.map(({ seat }) => seat),
+      about,
+      trx
+    )
+  )
+  return people.filter(({ seat }) => seats.has(seat))
+}
+
+/** Everybody with this right over the whole company. */
+export async function peopleWith(
+  right: TeamRight,
+  companyId: number,
+  trx?: TransactionClientContract
+) {
+  const people = await peopleOf(companyId, trx)
+  return people.filter(({ seat }) => seat.reach === 'company' && seat.may(right))
+}
 
 /**
- * Who in a company gets a piece of news, by email and at the bell: both ask
- * here, and the bell asks again whenever it is opened. So this is the one place
- * to say that somebody may not see an application or an advert.
+ * Who in a company gets a piece of news, by email and at the bell: those who
+ * have the right to deal with it and can open the advert or the applicant it is
+ * `about`. That has to be said, so that nobody hears of an applicant they do not
+ * see. The bell asks again whenever it is opened. `needs` is for news that asks
+ * for more than its topic does.
  *
  * Admins can turn off what they do not want to hear about the house company;
  * when that leaves nobody, all of them get it, so that no application waits
- * unseen. How the news arrives, as an email or only at the bell, is decided
- * later, in the mail queue.
+ * unseen. When nobody has the right, the owners get it. How the news arrives, as
+ * an email or only at the bell, is decided later, in the mail queue.
  */
 export async function mailAddressesOf(
   companyId: number,
   topic: TeamMail,
-  options: { ownersOnly?: boolean; about?: NewsAbout; trx?: TransactionClientContract } = {}
+  about: About,
+  options: { needs?: TeamRight; trx?: TransactionClientContract } = {}
 ): Promise<string[]> {
   const everybody = await peopleOf(companyId, options.trx)
-  const people = everybody.filter((person) => !options.ownersOnly || person.role === 'owner')
+  const right = options.needs ?? MAIL_RIGHTS[topic]
+  const entitled = everybody.filter(({ seat }) => seat.may(right))
+  const reached = await reaching(entitled, about, options.trx)
+  const people = reached.length ? reached : everybody.filter(({ seat }) => seat.may('team.manage'))
   const mutes = people.some((person) => person.isAdmin)
     ? await (options.trx ?? db).from('house_mail_mutes').where('topic', topic).select('user_id')
     : []
@@ -79,13 +143,7 @@ export async function mailAddressesOf(
   return (wanting.length ? wanting : people).map((person) => person.email)
 }
 
-/**
- * What somebody may do in a company. `id` is their row in company_members,
- * and null for an admin in the house company, who has none.
- */
-export type Seat = { id: number | null; role: MemberRole; readonly isOwner: boolean }
-
-const ADMIN_SEAT: Seat = Object.freeze({ id: null, role: 'owner', isOwner: true })
+const ADMIN_SEAT: Seat = seatWith(null, 'owner')
 
 export function houseCompany() {
   return Company.query().where('is_house', true).first()
@@ -106,7 +164,12 @@ export async function seatOf(user: User): Promise<{ company: Company; membership
     .where('user_id', user.id)
     .preload('company')
     .first()
-  return membership && { company: membership.company, membership }
+  return (
+    membership && {
+      company: membership.company,
+      membership: seatWith(membership.id, membership.role),
+    }
+  )
 }
 
 export async function worksFor(user: User, companyId: number) {
@@ -132,4 +195,32 @@ export function worksForSql(user: string, company: string) {
     OR EXISTS (SELECT 1 FROM users AS person, companies AS house
                WHERE person.id = ${user} AND person.role = 'admin'
                  AND house.id = ${company} AND house.is_house))`
+}
+
+/** `worksFor` with a right, for what belongs to the company as a whole. */
+export async function mayFor(user: User, right: TeamRight, companyId: number) {
+  const seat = await seatOf(user)
+  return seat?.company.id === companyId && seat.membership.may(right)
+}
+
+/**
+ * Whether somebody may open an application of whatever company, for the pages
+ * outside the employer area: files and recordings. Asked at every request,
+ * so a link from before stops working with the right.
+ */
+export async function mayOpenApplication(user: User, right: TeamRight, applicationId: number) {
+  const team = await seatOf(user)
+  if (!team?.membership.may(right)) return false
+  return (await applicantsOf(team).where('applications.id', applicationId).first()) !== null
+}
+
+/** The same for an advert, such as a draft on its public address. */
+export async function mayOpenAdvert(
+  user: User,
+  right: TeamRight,
+  job: { id: number; companyId: number }
+) {
+  const team = await seatOf(user)
+  if (team?.company.id !== job.companyId || !team.membership.may(right)) return false
+  return (await onlyAdverts(db.from('jobs').where('id', job.id), team, 'id').first()) !== null
 }

@@ -13,6 +13,8 @@ export const AUDIT_ACTIONS = {
   'job.duplicate': 'duplicated the advert',
   'job.draft_ai': 'asked AI for a draft of an advert',
   'job.check_ai': 'asked AI to check an advert',
+  'job.managers': 'chose the hiring managers of the advert',
+  'application.interviewers': 'chose the interviewers of an applicant',
   'application.move': 'moved an applicant',
   'application.rejection_ai': 'asked AI for a draft of what to tell a rejected applicant',
   'application.note': 'added a note',

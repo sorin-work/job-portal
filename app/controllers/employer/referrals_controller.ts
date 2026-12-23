@@ -1,18 +1,18 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import Job from '#models/job'
 import ReferralOffer from '#models/referral_offer'
 import { parsePage } from '#domain/paging'
 import { formatReward } from '#domain/referrals'
 import { referredApplicants, serializeReward } from '#presenters/referral_presenter'
 import { audit } from '#services/audit'
 import { ReferralRefused, answerStay, markPaid, rewardsOf } from '#services/referral_service'
+import { findAdvert } from '#services/team_scope'
 import { referralOfferValidator, stayAnswerValidator } from '#validators/referral'
 import type Referral from '#models/referral'
 
 /** The reward of an advert, and what the company owes for the people it hired. */
 export default class ReferralsController {
-  async edit({ inertia, params, company }: HttpContext) {
-    const job = await findJob(company.id, params.id)
+  async edit({ inertia, params, company, membership }: HttpContext) {
+    const job = await findAdvert({ company, membership }, params.id)
     const offer = await ReferralOffer.find(job.id)
     return inertia.render('employer/jobs/referral', {
       job: { id: job.id, title: job.title },
@@ -28,7 +28,7 @@ export default class ReferralsController {
 
   async update(ctx: HttpContext) {
     const { params, request, response, company, session } = ctx
-    const job = await findJob(company.id, params.id)
+    const job = await findAdvert(ctx, params.id)
     const { amount, currency, stayDays } = await request.validateUsing(referralOfferValidator)
     await ReferralOffer.updateOrCreate({ jobId: job.id }, { amount, currency, stayDays })
     await audit(ctx, 'referral.offer', {
@@ -42,7 +42,7 @@ export default class ReferralsController {
 
   async destroy(ctx: HttpContext) {
     const { params, response, company, session } = ctx
-    const job = await findJob(company.id, params.id)
+    const job = await findAdvert(ctx, params.id)
     const removed = await ReferralOffer.query().where('job_id', job.id).delete()
     if (Number(removed)) {
       await audit(ctx, 'referral.offer_remove', {
@@ -123,11 +123,4 @@ export default class ReferralsController {
     }
     return response.redirect().back()
   }
-}
-
-function findJob(companyId: number, id: unknown) {
-  return Job.query()
-    .where('company_id', companyId)
-    .where('id', Number(id) || 0)
-    .firstOrFail()
 }

@@ -10,10 +10,7 @@ import { invitationValidator } from '#validators/company'
 
 export default class InvitationsController {
   async store(ctx: HttpContext) {
-    const { request, response, company, membership, auth, session } = ctx
-    if (!membership.isOwner) {
-      return response.forbidden('Only owners can invite people.')
-    }
+    const { request, response, company, auth, session } = ctx
     const data = await request.validateUsing(invitationValidator)
 
     const existing = await User.findBy('email', data.email)
@@ -62,13 +59,10 @@ export default class InvitationsController {
   }
 
   async destroy(ctx: HttpContext) {
-    const { params, response, company, membership, session } = ctx
-    if (!membership.isOwner) {
-      return response.forbidden('Only owners can withdraw invitations.')
-    }
+    const { params, response, company, session } = ctx
     const invitation = await CompanyInvitation.query()
       .where('company_id', company.id)
-      .where('id', params.id)
+      .where('id', Number(params.id) || 0)
       .firstOrFail()
     await invitation.delete()
     await audit(ctx, 'member.invite_withdraw', {
@@ -84,17 +78,19 @@ export default class InvitationsController {
    * A fresh link and seven more days. The old link stops working.
    */
   async resend(ctx: HttpContext) {
-    const { params, response, company, membership, auth, session } = ctx
-    if (!membership.isOwner) {
-      return response.forbidden('Only owners can resend invitations.')
-    }
+    const { params, response, company, auth, session } = ctx
     const invitation = await CompanyInvitation.query()
       .where('company_id', company.id)
       .where('id', Number(params.id) || 0)
       .whereNull('accepted_at')
       .firstOrFail()
     const { token, tokenHash } = CompanyInvitation.newToken()
-    invitation.merge({ tokenHash, expiresAt: DateTime.now().plus({ days: 7 }) })
+    invitation.merge({
+      tokenHash,
+      expiresAt: DateTime.now().plus({ days: 7 }),
+      // Theirs from now on, also when whoever invited first is not an owner any more.
+      invitedById: auth.user!.id,
+    })
     await invitation.save()
     await mail.sendLater(new CompanyInvitationNotification(invitation, company, auth.user!, token))
     await audit(ctx, 'member.invite', {

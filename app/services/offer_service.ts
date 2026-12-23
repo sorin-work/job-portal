@@ -32,6 +32,7 @@ import { isActive } from '#domain/pipeline'
 import { mailAddressesOf } from '#services/company_people'
 import { signingMethod } from '#services/signing/registry'
 import { recordApplicationEvent } from '#services/webhook_service'
+import { onlyApplicants, type Team } from '#services/team_scope'
 
 /**
  * Offers. The team writes a draft and sends it, the candidate says yes or
@@ -70,11 +71,16 @@ function withApplication(trx?: TransactionClientContract) {
   )
 }
 
-/** An offer of this company. 404 for everyone else's. */
-export function findForCompany(companyId: number, id: unknown) {
+/** An offer of this company to somebody they reach. 404 for everyone else's. */
+export function findForCompany(team: Team, id: unknown) {
   return withApplication()
     .where('id', Number(id) || 0)
-    .whereHas('application', (q) => q.whereHas('job', (job) => job.where('company_id', companyId)))
+    .whereHas('application', (q) =>
+      onlyApplicants(
+        q.whereHas('job', (job) => job.where('company_id', team.company.id)),
+        team
+      )
+    )
     .firstOrFail()
 }
 
@@ -159,7 +165,8 @@ async function teamBehind(offer: Offer) {
     .where('applications.id', offer.applicationId)
     .select('jobs.company_id')
     .first()
-  return row ? mailAddressesOf(row.company_id, 'applications') : []
+  const about = { applicationId: offer.applicationId }
+  return row ? mailAddressesOf(row.company_id, 'applications', about) : []
 }
 
 async function tellTeam(team: string[], offer: Offer, { job }: Application, trx: Trx) {

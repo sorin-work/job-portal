@@ -1,5 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import { findApplication } from '#controllers/employer/applicants_controller'
+import { findApplication } from '#services/team_scope'
 import { audit } from '#services/audit'
 import { LookAgainRefused, answerRequest, releaseScorecard } from '#services/look_again_service'
 import { lookAgainAnswerValidator } from '#validators/look_again'
@@ -47,8 +47,8 @@ export default class LookAgainController {
   }
 
   /** The one place where these routes find an application. */
-  #application({ company, params }: HttpContext) {
-    return findApplication(company.id, params.id)
+  #application(ctx: HttpContext) {
+    return findApplication(ctx, ctx.params.id)
   }
 
   async #refusable(ctx: HttpContext, applicationId: number, action: () => Promise<void>) {

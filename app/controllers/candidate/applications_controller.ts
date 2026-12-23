@@ -149,7 +149,9 @@ export default class ApplicationsController {
     }
 
     await application.load('job')
-    const team = await mailAddressesOf(application.job.companyId, 'applications')
+    const team = await mailAddressesOf(application.job.companyId, 'applications', {
+      applicationId: application.id,
+    })
 
     const withdrawn = await db.transaction(async (trx) => {
       // Read again under the lock: somebody may be hiring or rejecting them now.

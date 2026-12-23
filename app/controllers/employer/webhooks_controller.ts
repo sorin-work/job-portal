@@ -22,8 +22,7 @@ const PER_PAGE = 25
 /** The addresses a company wants to be told at, and what was sent there. */
 export default class WebhooksController {
   async show(ctx: HttpContext) {
-    const { inertia, request, response, membership, company, auth } = ctx
-    if (!membership.isOwner) return response.forbidden('Only owners can see this page.')
+    const { inertia, request, company, auth } = ctx
     const webhook = await this.#find(ctx)
     const deliveries = await WebhookDelivery.query()
       .where('webhook_id', webhook.id)
@@ -139,8 +138,7 @@ export default class WebhooksController {
   // Stopping is possible for a suspended company as well.
 
   async off(ctx: HttpContext) {
-    const { response, membership, session } = ctx
-    if (!membership.isOwner) return response.forbidden('Only owners can do this.')
+    const { response, session } = ctx
     const webhook = await this.#find(ctx)
     if (!webhook.offAt) {
       await switchOff(webhook)
@@ -151,8 +149,7 @@ export default class WebhooksController {
   }
 
   async destroy(ctx: HttpContext) {
-    const { response, membership, session } = ctx
-    if (!membership.isOwner) return response.forbidden('Only owners can do this.')
+    const { response, session } = ctx
     const webhook = await this.#find(ctx)
     await webhook.delete()
     await this.#audit(ctx, 'company.webhook_delete', webhook)

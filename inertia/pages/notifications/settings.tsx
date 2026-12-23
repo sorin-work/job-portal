@@ -15,7 +15,7 @@ type Props = {
   choices: Array<{ kind: NotificationKind; way: Way }>
   email: string
   /** For whom somebody works, or null. */
-  company: { name: string; isHouse: boolean; isOwner: boolean } | null
+  company: { name: string; isHouse: boolean; managesIntegrations: boolean } | null
 }
 
 function Choice(props: { kind: NotificationKind; way: Way; onChange: (way: Way) => void }) {

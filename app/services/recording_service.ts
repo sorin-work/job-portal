@@ -28,7 +28,7 @@ import {
   openQuestion,
   secondsLeftOf,
 } from '#services/interview_service'
-import { worksFor } from '#services/company_people'
+import { mayOpenApplication } from '#services/company_people'
 import { speak, transcribe } from '#services/llm/audio'
 import { LlmError, llmAvailable } from '#services/llm/index'
 import { deleteMedia, deleteUnknownMedia, readMedia, storeMedia } from '#services/media_storage'
@@ -461,7 +461,7 @@ export async function recordingToPlay(id: number, user: User) {
   if (!recording) return null
   const { application } = recording.interview
   if (application.candidateId !== user.id) {
-    const member = await worksFor(user, application.job.companyId)
+    const member = await mayOpenApplication(user, 'applicants.whole', application.id)
     const team = member && (await recordingsForTeam(application.id))
     if (!team || !team.recordings.some((item) => item.id === id)) return null
   }

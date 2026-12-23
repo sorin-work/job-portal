@@ -140,7 +140,7 @@ export async function remindOfPersonRequests(): Promise<number> {
       })
       if (!mine) continue
       const team = await mailAddressesOf(application.job.companyId, 'interviews', {
-        about: { applicationId: application.id },
+        applicationId: application.id,
       })
       if (!team.length) continue
       await mail.sendLater(

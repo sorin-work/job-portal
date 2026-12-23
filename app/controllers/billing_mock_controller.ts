@@ -59,7 +59,7 @@ async function find(user: User, kind: string, id: string) {
   const provider = inUse?.provider
   if (!inUse || !(provider instanceof MockBilling)) return null
   const seat = await seatOf(user)
-  if (!seat?.membership.isOwner) return null
+  if (!seat?.membership.may('plan.manage')) return null
   const account = await BillingAccount.query()
     .where({ provider: provider.name, company_id: seat.company.id })
     .where(kind === 'checkout' ? 'checkout_id' : 'customer_id', id)

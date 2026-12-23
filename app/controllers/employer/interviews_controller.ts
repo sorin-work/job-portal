@@ -1,11 +1,10 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import Job from '#models/job'
 import InterviewGuide from '#models/interview_guide'
-import { findApplication } from '#controllers/employer/applicants_controller'
 import { audit } from '#services/audit'
 import { InterviewRefused, invite } from '#services/interview_service'
 import { nextTurn } from '#services/interviewer'
 import { LlmError, errorOfBlock, llmBlock } from '#services/llm/index'
+import { findAdvert, findApplication } from '#services/team_scope'
 import { DEFAULT_GUIDE, guideProblem } from '#domain/interview'
 import { interviewGuideValidator, interviewTrialValidator } from '#validators/interview'
 
@@ -14,8 +13,8 @@ import { interviewGuideValidator, interviewTrialValidator } from '#validators/in
  * of it, and inviting an applicant. The transcript is on the application.
  */
 export default class InterviewsController {
-  async edit({ inertia, params, company }: HttpContext) {
-    const job = await this.#findJob(company.id, params.id)
+  async edit({ inertia, params, company, membership }: HttpContext) {
+    const job = await findAdvert({ company, membership }, params.id)
     const guide = await InterviewGuide.findBy('jobId', job.id)
     const block = await llmBlock('interview', { companyId: company.id })
     return inertia.render('employer/jobs/interview', {
@@ -33,7 +32,7 @@ export default class InterviewsController {
 
   async update(ctx: HttpContext) {
     const { request, response, params, company, session } = ctx
-    const job = await this.#findJob(company.id, params.id)
+    const job = await findAdvert(ctx, params.id)
     // Checked by hand: the default puts the whole form into the session,
     // which is a cookie and too small for it. The page keeps what was typed.
     const [error, data] = await interviewGuideValidator.tryValidate(request.all())
@@ -77,8 +76,8 @@ export default class InterviewsController {
     return response.redirect().toPath(`/employer/jobs/${job.id}/interview`)
   }
 
-  async trial({ inertia, params, company, response, session }: HttpContext) {
-    const job = await this.#findJob(company.id, params.id)
+  async trial({ inertia, params, company, membership, response, session }: HttpContext) {
+    const job = await findAdvert({ company, membership }, params.id)
     const guide = await InterviewGuide.findBy('jobId', job.id)
     const block = await llmBlock('interview', { companyId: company.id })
     if (!guide || block) {
@@ -96,8 +95,8 @@ export default class InterviewsController {
    * One step of a trial run. The browser keeps the conversation and sends it
    * along; nothing is stored, so no trial can be mistaken for a candidate.
    */
-  async trialTurn({ request, params, company, response }: HttpContext) {
-    const job = await this.#findJob(company.id, params.id)
+  async trialTurn({ request, params, company, membership, response }: HttpContext) {
+    const job = await findAdvert({ company, membership }, params.id)
     const guide = await InterviewGuide.findByOrFail('jobId', job.id)
     const { exchanges } = await request.validateUsing(interviewTrialValidator)
     try {
@@ -116,7 +115,7 @@ export default class InterviewsController {
 
   async invite(ctx: HttpContext) {
     const { params, response, company, auth, session } = ctx
-    const application = await findApplication(company.id, params.id)
+    const application = await findApplication(ctx, params.id)
     try {
       const { again } = await invite(application, auth.user!)
       await audit(ctx, again ? 'interview.invite_again' : 'interview.invite', {
@@ -130,12 +129,5 @@ export default class InterviewsController {
       session.flash('error', error.message)
     }
     return response.redirect().toPath(`/employer/applications/${application.id}`)
-  }
-
-  async #findJob(companyId: number, id: unknown) {
-    return Job.query()
-      .where('company_id', companyId)
-      .where('id', Number(id) || 0)
-      .firstOrFail()
   }
 }

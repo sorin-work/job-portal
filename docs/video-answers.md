@@ -51,14 +51,14 @@ length) and never decodes a picture.
 
 ## Who sees what, and for how long
 
-| What                                    | Who                                     | Until                                                                                   |
-| --------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
-| A recording that was not used           | The candidate, in the browser           | The page is left                                                                        |
-| Answers that are not sent               | The candidate                           | The 14 days are over, the candidate deletes them, or the team asks again                |
-| Half a recording                        | Nobody                                  | A day after the last part arrived                                                       |
-| A video that was sent                   | The candidate and the company's members | 90 days after sending, or the candidate deletes it, also once the application is closed |
-| A written answer that was sent          | The same                                | Stays with the application, like the cover letter                                       |
-| Everything, when the account is deleted | -                                       | Deleted at once, with the request                                                       |
+| What                                    | Who                                  | Until                                                                                   |
+| --------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------- |
+| A recording that was not used           | The candidate, in the browser        | The page is left                                                                        |
+| Answers that are not sent               | The candidate                        | The 14 days are over, the candidate deletes them, or the team asks again                |
+| Half a recording                        | Nobody                               | A day after the last part arrived                                                       |
+| A video that was sent                   | The candidate and the company's team | 90 days after sending, or the candidate deletes it, also once the application is closed |
+| A written answer that was sent          | The same                             | Stays with the application, like the cover letter                                       |
+| Everything, when the account is deleted | -                                    | Deleted at once, with the request                                                       |
 
 - `delete_videos_at` is written when the answers are sent, so changing
   `VIDEO_KEEP_DAYS` later does not change what somebody was promised. From that
@@ -146,7 +146,8 @@ app makes up. All instances and the scheduler need the same folder. Plan for abo
 120 MB for each.
 
 `GET /files/media/video/:id` plays one, with a link signed for an hour and only
-for the candidate and, once it is sent, members of the company. Everyone else
+for the candidate and, once it is sent, those of the company who decide about
+the applicant. Everyone else
 gets a 404.
 
 The content security policy has `media-src 'self' blob:` for looking at a

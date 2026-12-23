@@ -138,7 +138,8 @@ again.
 | Last week is not submitted | The contractor | Once, on Monday from nine where they are; on Tuesday if the scheduler was away. Not for a week that was sent back. Holidays are not known |
 | Started, changed, removed  | The contractor | At once, with the terms as they are                                                                                                       |
 
-The team is everybody in the company. Admins can turn the first one off on
+The team is every owner and recruiter; a hiring manager gets an email of their
+own with the weeks of the people hired for their adverts. Admins can turn the first one off on
 `/admin/house` (topic `work`).
 
 ## When things change

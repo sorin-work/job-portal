@@ -12,6 +12,7 @@ import { renderMarkdown } from '#domain/markdown'
 import { slugify } from '#domain/slug'
 import { LLM_PURPOSE_KEYS, type LlmMessage, type LlmPurpose } from '#domain/llm'
 import { setLlmStandIn } from '#services/llm/index'
+import type { Team } from '#services/team_scope'
 import { workOff } from '#services/background/worker'
 import { queueFinishedInterviews } from '#services/scorecard_service'
 
@@ -52,10 +53,15 @@ export async function createCompany(overrides: Partial<{ name: string; ownerEmai
   return { company, owner, membership }
 }
 
-export async function addMember(company: Company, role: MemberRole = 'member') {
+export async function addMember(company: Company, role: MemberRole = 'recruiter') {
   const user = await createUser({ role: 'employer' })
   await CompanyMember.create({ companyId: company.id, userId: user.id, role })
   return user
+}
+
+/** Somebody who reaches everything of a company, for calling a service directly. */
+export function wholeTeam(company: { id: number }): Team {
+  return { company, membership: { id: null, reach: 'company', may: () => true } }
 }
 
 export async function createJob(

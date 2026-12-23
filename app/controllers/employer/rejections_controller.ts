@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import ApplicationNote from '#models/application_note'
 import { canMove } from '#domain/pipeline'
-import { findApplication } from '#controllers/employer/applicants_controller'
+import { findApplication } from '#services/team_scope'
 import { audit } from '#services/audit'
 import { LlmError, LlmUnavailable } from '#services/llm/index'
 import { draftRejection, rememberDraft } from '#services/rejection_drafting'
@@ -15,7 +15,7 @@ import { rejectionDraftValidator } from '#validators/rejection'
 export default class RejectionsController {
   async draft(ctx: HttpContext) {
     const { params, request, response, company, session } = ctx
-    const application = await findApplication(company.id, params.id)
+    const application = await findApplication(ctx, params.id)
     const { notes: ids, reason } = await request.validateUsing(rejectionDraftValidator)
     if (company.isSuspended) {
       return response.forbidden({ message: 'Your company is suspended.' })

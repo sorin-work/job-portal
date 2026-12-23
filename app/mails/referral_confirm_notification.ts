@@ -30,9 +30,12 @@ export default class ReferralConfirmNotification extends QueuedMail {
     if (referral?.status !== 'waiting') return null
     const { job } = referral.application
     if (job.company.isSuspended) return null
-    const team = await mailAddressesOf(job.companyId, 'applications', {
-      about: { applicationId: referral.application.id },
-    })
+    const team = await mailAddressesOf(
+      job.companyId,
+      'applications',
+      { jobId: job.id },
+      { needs: 'rewards.manage' }
+    )
     if (!team.length) return null
     return new ReferralConfirmNotification(team, {
       referralId,

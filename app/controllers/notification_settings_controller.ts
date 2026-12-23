@@ -1,9 +1,13 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import User from '#models/user'
 import { KIND_KEYS, NOTIFICATION_KINDS, isKind, kindsFor, wayOf } from '#domain/notification_kinds'
+import { MAIL_RIGHTS } from '#domain/team_rights'
+import type { TeamMail } from '#domain/house'
 import { seatOf } from '#services/company_people'
 import { choicesOf, saveChoices, stopKind, stopSummary } from '#services/notification_service'
 import { notificationSettingsValidator } from '#validators/notifications'
+
+const isTopic = (kind: string): kind is TeamMail => Object.hasOwn(MAIL_RIGHTS, kind)
 
 /** What somebody wants to get by email, and the links that turn a kind off. */
 export default class NotificationSettingsController {
@@ -11,7 +15,10 @@ export default class NotificationSettingsController {
     const user = auth.user!
     const seat = await seatOf(user)
     const choices = await choicesOf(user.id)
-    const usual = kindsFor({ applies: user.isCandidate, hires: !user.isCandidate })
+    const usual = kindsFor({ applies: user.isCandidate, hires: !user.isCandidate }).filter(
+      // Without news that their role never gets.
+      (kind) => !seat || !isTopic(kind) || seat.membership.may(MAIL_RIGHTS[kind])
+    )
     // And what a link in an email turned off, such as for an admin who also
     // works as a contractor: it has to be possible to turn it on again.
     const kinds = KIND_KEYS.filter((kind) => usual.includes(kind) || choices[kind])
@@ -21,7 +28,7 @@ export default class NotificationSettingsController {
       company: seat && {
         name: seat.company.name,
         isHouse: seat.company.isHouse,
-        isOwner: seat.membership.isOwner,
+        managesIntegrations: seat.membership.may('integrations.manage'),
       },
     })
   }

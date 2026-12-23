@@ -1,32 +1,49 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
+import Job from '#models/job'
+import { ROLE_LABELS } from '#domain/team_rights'
 import { audit } from '#services/audit'
-import CompanyMember from '#models/company_member'
-import { releaseAbsentPeople } from '#services/talk_service'
 import { dropDraftsOfAbsent } from '#services/interview_form_service'
 import { endBilling } from '#services/billing/billing_service'
 import { forgetOwnConnection } from '#services/llm/company_connection'
-import vine from '@vinejs/vine'
+import { releaseAbsentPeople } from '#services/talk_service'
+import { TeamRefused, changeRole, findMember, removeMember } from '#services/team_service'
+import { memberRoleValidator } from '#validators/team'
 
-const roleValidator = vine.compile(vine.object({ role: vine.enum(['owner', 'member'] as const) }))
-
+/** The people of the company: their roles, the adverts given to them, and leaving. */
 export default class MembersController {
+  /** The page to choose a role and the adverts that go with it. */
+  async show({ inertia, params, company, membership }: HttpContext) {
+    const member = await findMember(company.id, params.id)
+    const given = await db
+      .from('company_member_adverts')
+      .where('member_id', member.id)
+      .select('job_id')
+    const jobs = await Job.query().where('company_id', company.id).orderBy('id', 'desc')
+    return inertia.render('employer/member', {
+      member: {
+        id: member.id,
+        role: member.role,
+        fullName: member.user.fullName,
+        email: member.user.email,
+        isYou: member.id === membership.id,
+      },
+      given: given.map((row) => row.job_id as number),
+      adverts: jobs.map(({ id, title, status }) => ({ id, title, status })),
+    })
+  }
+
   async destroy(ctx: HttpContext) {
     const { params, response, company, membership, session } = ctx
-    if (!membership.isOwner) {
-      return response.forbidden('Only owners can remove people.')
-    }
-    const member = await CompanyMember.query()
-      .where('company_id', company.id)
-      .where('id', params.id)
-      .preload('user')
-      .firstOrFail()
-
-    if (member.id === membership.id) {
+    const { id } = await findMember(company.id, params.id)
+    if (id === membership.id) {
       session.flash('error', 'You cannot remove yourself.')
       return response.redirect().back()
     }
+    const done = await this.#orRefuse(ctx, () => removeMember(company, id, { byThemselves: false }))
+    if (!done) return response.redirect().back()
 
-    await member.delete()
+    const { member } = done
     await releaseAbsentPeople(company.id)
     await dropDraftsOfAbsent(company.id)
     await audit(ctx, 'member.remove', {
@@ -35,50 +52,35 @@ export default class MembersController {
       meta: { email: member.user.email },
     })
     session.flash('success', `${member.user.fullName} no longer has access to ${company.name}.`)
-    return response.redirect().back()
+    return response.redirect().toPath('/employer/company')
   }
 
   /**
-   * Owners promote members or step down. A company always keeps at least
-   * one owner.
+   * Owners give roles and can step down themselves. A company always keeps at
+   * least one owner. It counts from the next click, also in pages that are open.
    */
   async updateRole(ctx: HttpContext) {
-    const { params, request, response, company, membership, session } = ctx
-    if (!membership.isOwner) {
-      return response.forbidden('Only owners can change roles.')
-    }
-    const { role } = await request.validateUsing(roleValidator)
-    const member = await CompanyMember.query()
-      .where('company_id', company.id)
-      .where('id', Number(params.id) || 0)
-      .preload('user')
-      .firstOrFail()
+    const { params, request, response, company, auth, session } = ctx
+    const { role, adverts } = await request.validateUsing(memberRoleValidator)
+    const done = await this.#orRefuse(ctx, () =>
+      changeRole(company, params.id, role, adverts ?? [])
+    )
+    if (!done) return response.redirect().back()
 
-    // The house company has its admins as owners, so any other may step down.
-    if (member.role === 'owner' && role === 'member' && !company.isHouse) {
-      const owners = await CompanyMember.query()
-        .where('company_id', company.id)
-        .where('role', 'owner')
-        .count('* as total')
-        .first()
-      if (Number(owners?.$extras.total ?? 0) <= 1) {
-        session.flash('error', 'A company needs at least one owner. Make someone else owner first.')
-        return response.redirect().back()
-      }
-    }
-
-    member.role = role
-    await member.save()
+    const { member, from, given } = done
+    await releaseAbsentPeople(company.id)
     await audit(ctx, 'member.role', {
       companyId: company.id,
       subject: { type: 'user', id: member.userId },
-      meta: { email: member.user.email, role },
+      meta: { email: member.user.email, from, role, adverts: given },
     })
-    session.flash(
-      'success',
-      `${member.user.fullName} is now ${role === 'owner' ? 'an owner' : 'a member'}.`
+    const label = ROLE_LABELS[role].toLowerCase()
+    const article = /^[aeiou]/.test(label) ? 'an' : 'a'
+    session.flash('success', `${member.user.fullName} is now ${article} ${label}.`)
+    return response.redirect().toPath(
+      // Whoever stepped down may not open the page any more.
+      member.userId === auth.user!.id ? '/employer' : '/employer/company'
     )
-    return response.redirect().back()
   }
 
   /**
@@ -88,20 +90,15 @@ export default class MembersController {
    */
   async leave(ctx: HttpContext) {
     const { response, company, membership, auth, session } = ctx
-    if (membership.id === null) {
+    const { id } = membership
+    if (id === null) {
       session.flash('error', `Admins work for ${company.name} as long as they are admins.`)
       return response.redirect().back()
     }
-    const others = await CompanyMember.query()
-      .where('company_id', company.id)
-      .whereNot('id', membership.id)
-    const leavesNoOwner = membership.isOwner && !others.some((m) => m.isOwner)
-    if (leavesNoOwner && others.length > 0 && !company.isHouse) {
-      session.flash('error', 'You are the only owner. Make someone else owner before you leave.')
-      return response.redirect().back()
-    }
-    await CompanyMember.query().where('id', membership.id).delete()
-    if (others.length === 0) {
+    const done = await this.#orRefuse(ctx, () => removeMember(company, id, { byThemselves: true }))
+    if (!done) return response.redirect().back()
+
+    if (done.nobodyLeft) {
       await forgetOwnConnection(company.id)
       await endBilling(company.id)
     }
@@ -113,5 +110,16 @@ export default class MembersController {
     })
     session.flash('success', `You left ${company.name}.`)
     return response.redirect('/')
+  }
+
+  /** Null after telling why it cannot be done. */
+  async #orRefuse<T>({ session }: HttpContext, work: () => Promise<T>): Promise<T | null> {
+    try {
+      return await work()
+    } catch (error) {
+      if (!(error instanceof TeamRefused)) throw error
+      session.flash('error', error.message)
+      return null
+    }
   }
 }

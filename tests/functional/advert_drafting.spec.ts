@@ -151,7 +151,7 @@ test.group('Drafting an advert', (group) => {
     assert.isTrue(await offered(owner))
 
     const unconfirmed = await createUser({ role: 'employer', verified: false })
-    await CompanyMember.create({ companyId: company.id, userId: unconfirmed.id, role: 'member' })
+    await CompanyMember.create({ companyId: company.id, userId: unconfirmed.id, role: 'recruiter' })
     assert.isFalse(await offered(unconfirmed))
     const early = await post(client, 'draft', unconfirmed, { notes: NOTES })
     early.assertStatus(403)

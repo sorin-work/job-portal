@@ -44,7 +44,7 @@ async function tellPeople(
   trx: TransactionClientContract
 ) {
   const topic = news.what === 'interview' ? 'interviews' : 'applications'
-  const team = await mailAddressesOf(job.companyId, topic, { about: { applicationId }, trx })
+  const team = await mailAddressesOf(job.companyId, topic, { applicationId }, { trx })
   if (!team.length) return
   const message =
     news.what === 'interview'

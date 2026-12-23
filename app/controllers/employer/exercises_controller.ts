@@ -1,12 +1,11 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import Job from '#models/job'
 import CodingExercise from '#models/coding_exercise'
-import { findApplication } from '#controllers/employer/applicants_controller'
 import { exerciseReport } from '#presenters/exercise_presenter'
 import { audit } from '#services/audit'
 import { codeRunner } from '#services/code_runner/registry'
 import { RunnerUnavailable } from '#services/code_runner/runner'
 import { ExerciseRefused, invite, runTests } from '#services/exercise_service'
+import { findAdvert, findApplication } from '#services/team_scope'
 import {
   CODE_MAX,
   DEFAULT_EXERCISE,
@@ -24,8 +23,8 @@ type TestInput = { name?: string | null; input?: string | null; expected?: strin
  * trial of it, sending it to an applicant and reading what came back.
  */
 export default class ExercisesController {
-  async edit({ inertia, params, company }: HttpContext) {
-    const job = await this.#findJob(company.id, params.id)
+  async edit({ inertia, params, company, membership }: HttpContext) {
+    const job = await findAdvert({ company, membership }, params.id)
     const exercise = await CodingExercise.findBy('jobId', job.id)
     return inertia.render('employer/jobs/exercise', {
       job: { id: job.id, title: job.title },
@@ -37,7 +36,7 @@ export default class ExercisesController {
 
   async update(ctx: HttpContext) {
     const { request, response, params, company, session } = ctx
-    const job = await this.#findJob(company.id, params.id)
+    const job = await findAdvert(ctx, params.id)
     // Checked by hand: the default puts the whole form into the session,
     // which is a cookie and too small for it. The page keeps what was typed.
     const [error, data] = await codingExerciseValidator.tryValidate(request.all())
@@ -90,8 +89,8 @@ export default class ExercisesController {
     return response.redirect().toPath(`/employer/jobs/${job.id}/exercise`)
   }
 
-  async trial({ inertia, params, company, response, session }: HttpContext) {
-    const job = await this.#findJob(company.id, params.id)
+  async trial({ inertia, params, company, membership, response, session }: HttpContext) {
+    const job = await findAdvert({ company, membership }, params.id)
     const exercise = await CodingExercise.findBy('jobId', job.id)
     if (!exercise || !codeRunner()) {
       session.flash(
@@ -113,8 +112,8 @@ export default class ExercisesController {
   }
 
   /** All tests with the team's own code. Nothing of it is stored. */
-  async trialRun({ request, params, company, response }: HttpContext) {
-    const job = await this.#findJob(company.id, params.id)
+  async trialRun({ request, params, company, membership, response }: HttpContext) {
+    const job = await findAdvert({ company, membership }, params.id)
     const exercise = await CodingExercise.findByOrFail('jobId', job.id)
     const { language, code } = await request.validateUsing(submittedCodeValidator)
     try {
@@ -133,7 +132,7 @@ export default class ExercisesController {
 
   async invite(ctx: HttpContext) {
     const { params, response, company, auth, session } = ctx
-    const application = await findApplication(company.id, params.id)
+    const application = await findApplication(ctx, params.id)
     try {
       const { again } = await invite(application, auth.user!)
       await audit(ctx, again ? 'exercise.invite_again' : 'exercise.invite', {
@@ -149,19 +148,12 @@ export default class ExercisesController {
     return response.redirect().toPath(`/employer/applications/${application.id}`)
   }
 
-  async show({ inertia, params, request, company }: HttpContext) {
-    const application = await findApplication(company.id, params.id)
+  async show({ inertia, params, request, company, membership }: HttpContext) {
+    const application = await findApplication({ company, membership }, params.id)
     return inertia.render('employer/applicants/exercise', {
       application: { id: application.id, name: application.candidateName },
       job: { id: application.job.id, title: application.job.title },
       exercise: await exerciseReport(application, Number(request.input('run')) || null),
     })
-  }
-
-  async #findJob(companyId: number, id: unknown) {
-    return Job.query()
-      .where('company_id', companyId)
-      .where('id', Number(id) || 0)
-      .firstOrFail()
   }
 }

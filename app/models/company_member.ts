@@ -3,8 +3,10 @@ import { BaseModel, belongsTo, column } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import Company from '#models/company'
 import User from '#models/user'
+import type { TeamRole } from '#domain/team_rights'
 
-export type MemberRole = 'owner' | 'member'
+/** What a role may do: app/domain/team_rights.ts. Ask a seat, not this column. */
+export type MemberRole = TeamRole
 
 export default class CompanyMember extends BaseModel {
   @column({ isPrimary: true })
@@ -27,8 +29,4 @@ export default class CompanyMember extends BaseModel {
 
   @belongsTo(() => User)
   declare user: BelongsTo<typeof User>
-
-  get isOwner() {
-    return this.role === 'owner'
-  }
 }

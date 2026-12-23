@@ -436,7 +436,7 @@ test.group('Background jobs: emails', (group) => {
     const invitation = await CompanyInvitation.create({
       companyId: company.id,
       email: 'new.secret@example.com',
-      role: 'member',
+      role: 'recruiter',
       tokenHash,
       invitedById: owner.id,
       expiresAt: DateTime.now().plus({ days: 7 }),

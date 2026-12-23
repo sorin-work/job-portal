@@ -62,7 +62,10 @@ export default class BillingNotification extends QueuedMail {
       if (!account || !isUnpaid(account.status)) return null
     } else if (isLive(account?.status ?? null)) return null
 
-    const owners = await mailAddressesOf(companyId, 'adverts', { ownersOnly: true, trx })
+    const owners = await mailAddressesOf(companyId, 'adverts', 'company', {
+      needs: 'plan.manage',
+      trx,
+    })
     if (!owners.length) return null
     return new BillingNotification(owners, company, news, {
       plan: plans.paid.find(({ key }) => key === account?.plan)?.name ?? null,

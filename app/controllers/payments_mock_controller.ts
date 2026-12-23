@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import vine from '@vinejs/vine'
 import InvoicePayment from '#models/invoice_payment'
 import PayoutAccount from '#models/payout_account'
-import { worksFor } from '#services/company_people'
+import { mayFor } from '#services/company_people'
 import MockPayments, { MOCK_ACTIONS, type MockAction } from '#services/payments/mock'
 import { receivePaymentWebhook } from '#services/payments/events'
 import { paymentProvider } from '#services/payments/registry'
@@ -66,7 +66,7 @@ async function find(user: User, kind: string, id: string) {
     .where({ provider: provider.name, session_id: id })
     .preload('invoice')
     .first()
-  if (!payment || !(await worksFor(user, payment.invoice.companyId))) return null
+  if (!payment || !(await mayFor(user, 'invoices.manage', payment.invoice.companyId))) return null
   const back = `/employer/work/invoices/${payment.invoiceId}/return`
   return { provider, kind: 'checkout' as const, back }
 }

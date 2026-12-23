@@ -710,7 +710,7 @@ test.group('Public API: who gets in', (group) => {
     await assertStatus(get(client, 'jobs', theirs), 200)
 
     const seat = await CompanyMember.findByOrFail('userId', second.id)
-    await seat.merge({ role: 'member' }).save()
+    await seat.merge({ role: 'recruiter' }).save()
     assert.equal(errorCode(await get(client, 'jobs', theirs)), 'token_maker_left')
     await seat.merge({ role: 'owner' }).save()
     await assertStatus(get(client, 'jobs', theirs), 200)

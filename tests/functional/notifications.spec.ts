@@ -317,7 +317,7 @@ test.group('Notifications: the bell', (group) => {
 
     // Nor what is on its way, nor after joining another one.
     const other = await createCompany()
-    await CompanyMember.create({ companyId: other.company.id, userId: left.id, role: 'member' })
+    await CompanyMember.create({ companyId: other.company.id, userId: left.id, role: 'recruiter' })
     await applied(job)
     await delivered(() => work())
     assert.equal(await page(client, '/notifications', left).then((after) => after.unread), 0)
@@ -573,7 +573,16 @@ test.group('Notifications: choosing', (group) => {
     assert.include(await kinds(candidate), 'moves')
     assert.notInclude(await kinds(candidate), 'applications')
     const props = await page(client, '/notifications/settings', people[0])
-    assert.deepEqual(props.company, { name: company.name, isHouse: false, isOwner: true })
+    assert.deepEqual(props.company, {
+      name: company.name,
+      isHouse: false,
+      managesIntegrations: true,
+    })
+    // No choice about news that a role never gets.
+    const interviewer = await addMember(company, 'interviewer')
+    assert.deepEqual(await kinds(interviewer), ['talks'])
+    const manager = await addMember(company, 'hiring_manager')
+    assert.include(await kinds(manager), 'applications')
     const visitor = await client.get('/notifications/settings').redirects(0)
     assert.match(visitor.header('location')!, /^\/login\?next=/)
   })

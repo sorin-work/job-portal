@@ -1,6 +1,7 @@
 import { Link, router, useForm } from '@inertiajs/react'
 import { useEffect, useState, type FormEvent } from 'react'
 import AppLayout from '~/layouts/app_layout'
+import { useMay } from '~/lib/use_may'
 import {
   Said,
   TopicHelp,
@@ -185,6 +186,7 @@ function TwoVersions(props: { draft: ReturnType<typeof useDraft>; topics: KitTop
 }
 
 function DraftForm({ application, form }: { application: Props['application']; form: OwnForm }) {
+  const readsOthers = useMay()('applicants.whole')
   const draft = useDraft(`${url(application)}/form`, form.id, form)
   const { content, change } = draft
   const [sending, setSending] = useState(false)
@@ -202,16 +204,14 @@ function DraftForm({ application, form }: { application: Props['application']; f
     const missing = sendProblem(form.topics, content)
     setProblem(missing)
     if (missing) return
-    if (
-      !confirm(
-        'Send your form? The others who sent theirs can read it then, and you can read theirs. It cannot be changed afterwards, only corrected next to it.'
-      )
-    ) {
-      return
-    }
+    const readers = readsOthers
+      ? 'The others who sent theirs can read it then, and you can read theirs.'
+      : 'Your colleagues who decide about the applicant can read it then.'
+    const final = 'It cannot be changed afterwards, only corrected next to it.'
+    if (!confirm(`Send your form? ${readers} ${final}`)) return
     setSending(true)
     const failed = await draft.send()
-    if (failed === null) return router.visit(`${url(application)}/forms`)
+    if (failed === null) return router.visit(`${url(application)}/form${readsOthers ? 's' : ''}`)
     setProblem(failed)
     setSending(false)
   }
@@ -393,14 +393,17 @@ function CorrectionForm({
 function SentForm({ application, form }: { application: Props['application']; form: OwnForm }) {
   // Another tab may have left something behind.
   useEffect(() => forgetDraft(form.id), [form.id])
+  const readsOthers = useMay()('applicants.whole')
   const { content, corrections } = form
   return (
     <div className="space-y-6">
       <Alert kind="info">
         You sent this form on {new Date(form.sentAt!).toLocaleString()}.{' '}
-        <Link href={`${url(application)}/forms`} className="font-medium underline">
-          Read all forms side by side
-        </Link>
+        {readsOthers ? (
+          <Link href={`${url(application)}/forms`} className="font-medium underline">
+            Read all forms side by side
+          </Link>
+        ) : null}
       </Alert>
       <Card className="space-y-5">
         {form.topics.map((topic, index) => (
@@ -431,13 +434,14 @@ function SentForm({ application, form }: { application: Props['application']; fo
 
 /** Before the form: what to ask, and the button that begins it. */
 function Preparation({ application, standing, kit }: Props) {
+  const may = useMay()
   const [busy, setBusy] = useState(false)
   const options = { onStart: () => setBusy(true), onFinish: () => setBusy(false) }
   if (standing.block) {
     return (
       <Alert kind="info">
         {FORM_BLOCKS[standing.block]}{' '}
-        {standing.block === 'no_kit' ? (
+        {standing.block === 'no_kit' && may('adverts.edit') ? (
           <Link
             href={`/employer/jobs/${application.job.id}/interview-kit`}
             className="font-medium underline"
@@ -483,7 +487,8 @@ function Preparation({ application, standing, kit }: Props) {
 
 /** For those who take no part in the interviews. */
 function ReadOnly({ application, standing }: Pick<Props, 'application' | 'standing'>) {
-  if (standing.mayRead || standing.block === 'erased') return null
+  const may = useMay()
+  if (!may('applicants.whole') || standing.mayRead || standing.block === 'erased') return null
   return (
     <Card>
       <h2 className="mb-1 font-semibold">You do not talk to {application.name}?</h2>

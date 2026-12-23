@@ -1,5 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import { findApplication } from '#controllers/employer/applicants_controller'
+import { findApplication } from '#services/team_scope'
 import { audit } from '#services/audit'
 import { InterviewRefused } from '#services/interview_service'
 import { answerPerson } from '#services/person_requests'
@@ -9,7 +9,7 @@ import { personAnswerValidator } from '#validators/adjustments'
 export default class PersonRequestsController {
   async answer(ctx: HttpContext) {
     const { params, request, response, company, session } = ctx
-    const application = await findApplication(company.id, params.id)
+    const application = await findApplication(ctx, params.id)
     const { answer } = await request.validateUsing(personAnswerValidator)
     try {
       await answerPerson(application, answer)

@@ -4,6 +4,8 @@ import type { PageProps } from '~/types'
 import { Bell } from '~/components/bell'
 import { HouseBar } from '~/components/house'
 import { Alert } from '~/components/ui'
+import { useMay } from '~/lib/use_may'
+import type { TeamRight } from '@domain/team_rights'
 
 function NavLink(props: { href: string; children: ReactNode; exact?: boolean }) {
   const { url } = usePage()
@@ -21,8 +23,19 @@ function NavLink(props: { href: string; children: ReactNode; exact?: boolean }) 
   )
 }
 
+/** Next to the dashboard, each with the right its page needs. */
+const EMPLOYER_NAV: Array<[href: string, label: string, right: TeamRight]> = [
+  ['/employer/jobs', 'Adverts', 'adverts.view'],
+  ['/employer/talent', 'Talent', 'pool.use'],
+  ['/employer/projects', 'Projects', 'projects.manage'],
+  ['/employer/work', 'Work', 'work.view'],
+  ['/employer/company', 'Company', 'area.open'],
+  ['/employer/activity', 'Activity', 'reports.view'],
+]
+
 export default function AppLayout(props: { title?: string; children: ReactNode; wide?: boolean }) {
   const { user, flash, companyNotice, openReports, workingFor, unread } = usePage<PageProps>().props
+  const may = useMay()
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -68,12 +81,11 @@ export default function AppLayout(props: { title?: string; children: ReactNode; 
               <NavLink href="/employer" exact>
                 Dashboard
               </NavLink>
-              <NavLink href="/employer/jobs">Adverts</NavLink>
-              <NavLink href="/employer/talent">Talent</NavLink>
-              <NavLink href="/employer/projects">Projects</NavLink>
-              <NavLink href="/employer/work">Work</NavLink>
-              <NavLink href="/employer/company">Company</NavLink>
-              <NavLink href="/employer/activity">Activity</NavLink>
+              {EMPLOYER_NAV.filter(([, , right]) => may(right)).map(([href, label]) => (
+                <NavLink key={href} href={href}>
+                  {label}
+                </NavLink>
+              ))}
             </>
           ) : null}
           <div className="flex w-full items-center gap-4 border-t border-slate-100 pt-2 sm:ml-auto sm:w-auto sm:border-0 sm:pt-0">

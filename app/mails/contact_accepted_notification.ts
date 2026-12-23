@@ -31,7 +31,7 @@ export default class ContactAcceptedNotification extends QueuedMail {
   static async fromQueue({ requestId }: { requestId: number }) {
     const request = await ContactRequest.query().where('id', requestId).preload('job').first()
     const team = request
-      ? await mailAddressesOf(request.companyId, 'contacts', { about: { jobId: request.jobId } })
+      ? await mailAddressesOf(request.companyId, 'contacts', { jobId: request.jobId })
       : []
     if (!request || !team.length) return null
     return new ContactAcceptedNotification(team, request.job.title, requestId, request.kind)

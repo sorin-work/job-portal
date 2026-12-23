@@ -24,7 +24,7 @@ import {
   saveCorrection,
   saveWeek,
 } from '#services/timesheet_service'
-import { createApplication, createCompany, createJob, drainJobs } from '#tests/helpers'
+import { createApplication, createCompany, createJob, drainJobs, wholeTeam } from '#tests/helpers'
 
 export const LAST_WEEK = addDays(mondayOf(localTime('UTC').day), -7)
 
@@ -69,7 +69,7 @@ export async function approvedWeek(
 ) {
   const monday = addDays(LAST_WEEK, -7 * back)
   const sheet = await saveWeek(engagement.id, contractor, monday, typed(monday, times), true)
-  const found = await findSheetForCompany(company.id, sheet.id)
+  const found = await findSheetForCompany(wholeTeam(company), sheet.id)
   return approveSheet(found, owner, { version: found.version, acceptOverLimit: true })
 }
 
@@ -82,7 +82,7 @@ export async function correctedWeek(
   const monday = addDays(LAST_WEEK, -7 * back)
   const days = typed(monday, times)
   const sheet = await saveCorrection(engagement.id, contractor, monday, days, 'Miscounted', true)
-  const found = await findSheetForCompany(company.id, sheet.id)
+  const found = await findSheetForCompany(wholeTeam(company), sheet.id)
   return approveSheet(found, owner, { version: found.version, acceptOverLimit: true })
 }
 

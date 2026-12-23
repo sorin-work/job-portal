@@ -27,9 +27,7 @@ export default class ApplicationWithdrawnNotification extends QueuedMail {
       .preload('job')
       .first()
     const team = application
-      ? await mailAddressesOf(application.job.companyId, 'applications', {
-          about: { applicationId },
-        })
+      ? await mailAddressesOf(application.job.companyId, 'applications', { applicationId })
       : []
     if (!application || !team.length) return null
     return new ApplicationWithdrawnNotification(team, application.job, applicationId)

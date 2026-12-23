@@ -1,15 +1,15 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import InterviewGuide from '#models/interview_guide'
 import InterviewKit from '#models/interview_kit'
-import Job from '#models/job'
 import { DEFAULT_KIT, kitFromGuide, kitProblem } from '#domain/interview_kit'
 import { audit } from '#services/audit'
+import { findAdvert } from '#services/team_scope'
 import { interviewKitValidator } from '#validators/interview_kit'
 
 /** What people ask applicants of an advert about. The forms are on the application. */
 export default class InterviewKitsController {
-  async edit({ inertia, params, company }: HttpContext) {
-    const job = await findJob(company.id, params.id)
+  async edit({ inertia, params, company, membership }: HttpContext) {
+    const job = await findAdvert({ company, membership }, params.id)
     const kit = await InterviewKit.findBy('jobId', job.id)
     const guide = await InterviewGuide.findBy('jobId', job.id)
     return inertia.render('employer/jobs/interview_kit', {
@@ -23,7 +23,7 @@ export default class InterviewKitsController {
 
   async update(ctx: HttpContext) {
     const { request, response, params, company, session } = ctx
-    const job = await findJob(company.id, params.id)
+    const job = await findAdvert(ctx, params.id)
     const page = `/employer/jobs/${job.id}/interview-kit`
     // Checked by hand: the default puts the whole form into the session,
     // which is a cookie and too small for it. The page keeps what was typed.
@@ -57,11 +57,4 @@ export default class InterviewKitsController {
     session.flash('success', 'Kit saved. Forms that were begun before keep the topics they had.')
     return response.redirect().toPath(page)
   }
-}
-
-function findJob(companyId: number, id: unknown) {
-  return Job.query()
-    .where('company_id', companyId)
-    .where('id', Number(id) || 0)
-    .firstOrFail()
 }

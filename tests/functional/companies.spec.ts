@@ -63,7 +63,7 @@ test.group('Invitations', (group) => {
 
     await client
       .post('/employer/company/invitations')
-      .form({ email: 'New.Hire@example.com', role: 'member' })
+      .form({ email: 'New.Hire@example.com', role: 'recruiter' })
       .withCsrfToken()
       .loginAs(owner)
       .redirects(0)
@@ -118,7 +118,7 @@ test.group('Invitations', (group) => {
     await CompanyInvitation.create({
       companyId: company.id,
       email: 'solo@example.com',
-      role: 'member',
+      role: 'recruiter',
       tokenHash,
       expiresAt: DateTime.now().plus({ days: 1 }),
     })
@@ -138,7 +138,7 @@ test.group('Invitations', (group) => {
     const invitation = await CompanyInvitation.create({
       companyId: second.company.id,
       email: 'someone@example.com',
-      role: 'member',
+      role: 'recruiter',
       tokenHash,
       expiresAt: DateTime.now().plus({ days: 1 }),
     })
@@ -166,7 +166,7 @@ test.group('Roles and leaving', (group) => {
 
     await client
       .put(`/employer/company/members/${membership.id}/role`)
-      .form({ role: 'member' })
+      .form({ role: 'recruiter' })
       .withCsrfToken()
       .loginAs(owner)
     await membership.refresh()

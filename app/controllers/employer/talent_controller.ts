@@ -1,12 +1,18 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import ContactRequest from '#models/contact_request'
+import type ContactRequest from '#models/contact_request'
 import InterviewGuide from '#models/interview_guide'
-import { askProblem, contactStatus, isInvitation } from '#domain/contact_requests'
+import { contactStatus, isInvitation } from '#domain/contact_requests'
 import { publicCandidate, talentCard } from '#domain/talent'
 import { parseTalentSearch } from '#domain/talent_search'
 import { audit } from '#services/audit'
 import { countSearch } from '#services/billing/allowance'
-import { ContactRefused, askToTalk, openAdverts } from '#services/contact_request_service'
+import {
+  ContactRefused,
+  askToTalk,
+  openAdvertsFor,
+  problemsWith,
+  requestsOf,
+} from '#services/contact_request_service'
 import { llmAvailable } from '#services/llm/index'
 import { skillSuggestions } from '#services/profile_service'
 import { spaceInUse } from '#services/meaning/spaces'
@@ -19,9 +25,10 @@ import { askValidator } from '#validators/talent'
  * company is a 404 like an id that never was.
  */
 export default class TalentController {
-  async index({ inertia, request, company }: HttpContext) {
+  async index({ inertia, request, company, membership }: HttpContext) {
+    const team = { company, membership }
     const search = parseTalentSearch(request.qs())
-    if (!(await openAdverts(company.id).first())) {
+    if (!(await openAdvertsFor(team).first())) {
       return inertia.render('employer/talent/index', { allowed: false as const, search })
     }
 
@@ -42,8 +49,7 @@ export default class TalentController {
     const { result, meaning } = await searchTalent(company, search)
     const rows = result.all()
     const sources = await loadTalentSources(rows)
-    const asked = await ContactRequest.query()
-      .where('company_id', company.id)
+    const asked = await requestsOf(team)
       .whereIn(
         'candidate_id',
         rows.map((row) => row.userId)
@@ -74,26 +80,14 @@ export default class TalentController {
 
   async show(ctx: HttpContext) {
     const { inertia, params, request, response, company } = ctx
-    const adverts = await openAdverts(company.id)
+    const adverts = await openAdvertsFor(ctx)
     if (!adverts.length) return response.redirect('/employer/talent')
 
     const row = await visibleTo(company).where('public_id', params.id).firstOrFail()
     const [source] = await loadTalentSources([row])
-    const earlier = await ContactRequest.query()
-      .where('candidate_id', row.userId)
-      .where('company_id', company.id)
     const now = new Date()
-    const problemFor = (jobId: number | null) =>
-      askProblem(
-        earlier.map((other) => ({
-          jobId: other.jobId,
-          status: other.status,
-          expiresAt: other.expiresAt.toJSDate(),
-          answeredAt: other.answeredAt?.toJSDate() ?? null,
-        })),
-        jobId,
-        now
-      )
+    const problemWith = await problemsWith(ctx, row.userId)
+    const problemFor = (jobId: number | null) => problemWith(jobId, now)
 
     // The id is the public one, so the log does not say who it was.
     await audit(ctx, 'talent.view', { companyId: company.id, meta: { profile: row.publicId } })
@@ -126,7 +120,7 @@ export default class TalentController {
     const data = await request.validateUsing(askValidator)
     let created: ContactRequest | null
     try {
-      created = await askToTalk(company, auth.user!, params.id, data)
+      created = await askToTalk(ctx, auth.user!, params.id, data)
     } catch (error) {
       if (!(error instanceof ContactRefused)) throw error
       if (error.field) session.flashErrors({ [error.field]: error.message })

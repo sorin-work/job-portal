@@ -353,7 +353,7 @@ test.group('Drafting what to tell somebody', (group) => {
     await job.merge({ description: 'Bread and PostgreSQL. You report to Berta Bernstein.' }).save()
     await application.merge({ candidatePhone: '+49 170 1234567' }).save()
     const colleague = await createUser({ role: 'employer', fullName: 'Berta Bernstein' })
-    await CompanyMember.create({ companyId: company.id, userId: colleague.id, role: 'member' })
+    await CompanyMember.create({ companyId: company.id, userId: colleague.id, role: 'recruiter' })
     const former = await createUser({ role: 'employer', fullName: 'Quentin Quast' })
     const add = (author: User, body: string) =>
       ApplicationNote.create({ applicationId: application.id, authorId: author.id, body })
@@ -528,7 +528,7 @@ test.group('Drafting what to tell somebody', (group) => {
     fakeLlm()
     assert.equal(await by(owner), 'site')
     const unconfirmed = await createUser({ role: 'employer', verified: false })
-    await CompanyMember.create({ companyId: company.id, userId: unconfirmed.id, role: 'member' })
+    await CompanyMember.create({ companyId: company.id, userId: unconfirmed.id, role: 'recruiter' })
     assert.isNull(await by(unconfirmed))
     const early = await askDraft(client, application, unconfirmed, { notes: [useful.id] })
     early.assertStatus(403)

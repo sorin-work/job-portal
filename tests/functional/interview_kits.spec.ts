@@ -525,6 +525,7 @@ test.group('Interview kits: hidden until sent', (group) => {
       'unread',
       'companyNotice',
       'workingFor',
+      'rights',
       'flash',
       'application',
       'standing',
