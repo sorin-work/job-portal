@@ -46,6 +46,7 @@ answers that arrive after a timeout are only on the provider's bill.
 | Interview, trial run, scorecard             | The one with the advert  |
 | Drafting and checking an advert             | The one of the member    |
 | Drafting what to tell a rejected applicant  | The one of the member    |
+| Answering a question about an advert        | The one with the advert  |
 | Reading a CV                                | None                     |
 | Practice interview                          | None                     |
 | "Say hello" to one of the site's models     | None                     |
@@ -80,6 +81,9 @@ is used up:
 - **Scorecards** wait and are made by the scheduler afterwards. One that has
   begun is finished.
 - **Drafts, checks and trial runs** answer with the reason.
+- **Questions about adverts** go to the team. Visitors get no more than a
+  quarter of the budget, so they stop earlier, see
+  [advert-questions.md](advert-questions.md#what-it-can-cost).
 
 ### How far a budget can be exceeded
 
@@ -106,7 +110,8 @@ Not in the sum at all: calls of unknown cost, see above.
 ## A company's own model
 
 Owners with a confirmed email address connect one on `/employer/usage`. It then
-answers for interviews, scorecards, drafts and checks of that company
+answers for interviews, scorecards, drafts and checks of that company, and for
+questions about its adverts
 (`OWN_MODEL_PURPOSES`), is counted separately and does not touch the budget.
 
 - When it fails, the site's model does not step in, for the same reason as

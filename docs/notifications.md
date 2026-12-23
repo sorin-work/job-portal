@@ -49,11 +49,12 @@ In `app/domain/notification_kinds.ts`. The names are stored, so they stay.
 | `requests`     | candidates | Companies from the talent pool                                  |
 | `places`       | candidates | Places in projects                                              |
 | `own_work`     | candidates | Terms, decided hours and reminders of a contractor              |
+| `questions`    | candidates | Answers to what they asked about an advert                      |
 | `applications` | teams      | New and withdrawn applications, answers to offers, and so on    |
 | `interviews`   | teams      | Interviews, exercises and video questions that ended            |
 | `contacts`     | teams      | Somebody said yes to a request                                  |
 | `work`         | teams      | Hours that wait for approval                                    |
-| `adverts`      | teams      | Adverts that end soon                                           |
+| `adverts`      | teams      | Adverts that end soon, and questions about them                 |
 | `talks`        | both       | Booked, moved, cancelled, and the reminder the day before       |
 
 The five for teams are the topics in `TEAM_MAIL`. `talks` has no summary: it would
