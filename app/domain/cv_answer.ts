@@ -78,7 +78,7 @@ const NOTHING =
   /^(n\/?a|none|null|undefined|unknown|unspecified|not (specified|stated|provided|available|given|mentioned)|nicht angegeben|-+|–|—|\?)\.?$/i
 
 /** One line of clean text, or several with `lines`. Empty when it is no text. */
-function asText(value: unknown, max: number, options: { lines?: boolean } = {}): string {
+export function asText(value: unknown, max: number, options: { lines?: boolean } = {}): string {
   if (Array.isArray(value)) {
     const parts = value.map((item) => asText(item, max, options)).filter(Boolean)
     return cut(parts.join(options.lines ? '\n' : ', '), max)

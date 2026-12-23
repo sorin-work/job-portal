@@ -8,6 +8,7 @@ import type { StructuredProfile } from '@domain/profile'
 import { WorkPreferencesForm } from '~/components/work_preferences'
 import type { PreferenceAnswers } from '@domain/availability'
 import { GeneralInterviewsLink } from '~/components/general_attachments'
+import ProfileSourcesCard, { type Sources } from '~/components/profile_sources'
 import SkillTestsCard, { type SkillTestInfo } from '~/components/skill_tests_card'
 import IdentityCard, { type Identity } from '~/components/identity_card'
 
@@ -22,6 +23,7 @@ type Props = {
   inTalentPool: boolean
   generalInterviews: { valid: string[]; running: boolean } | null
   skillTests: SkillTestInfo[]
+  sources: Sources
 }
 
 function CvImportBox({ available, status }: Props['cvImport']) {
@@ -187,6 +189,7 @@ export default function ProfilePage(props: Props) {
         </form>
       </Card>
       <CvCard cv={props.cv} cvImport={props.cvImport} />
+      <ProfileSourcesCard sources={props.sources} links={props.structured.links ?? []} />
       <ProfileSections profile={props.structured} suggestions={props.skillSuggestions} />
       <SkillTestsCard tests={props.skillTests} />
       <WorkPreferencesForm preferences={props.preferences} />

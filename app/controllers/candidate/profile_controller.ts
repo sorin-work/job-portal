@@ -14,6 +14,7 @@ import { currentCvImport, discardCvImport } from '#services/cv_import_service'
 import { llmAvailable } from '#services/llm/index'
 import { generalSummary } from '#presenters/general_interview_presenter'
 import { refreshTalentProfile, talentSettings } from '#services/talent_service'
+import { profileSources } from '#services/profile_sources'
 import { testsFor } from '#presenters/skill_test_presenter'
 
 export default class ProfileController {
@@ -49,6 +50,7 @@ export default class ProfileController {
       inTalentPool: visibleSince !== null,
       generalInterviews: await generalSummary(user.id),
       skillTests: await testsFor(user.id),
+      sources: await profileSources(user.id),
     })
   }
 

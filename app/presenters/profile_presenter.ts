@@ -34,5 +34,6 @@ export function serializeProfileCopy(application: Application) {
       startYear,
       endYear,
     })),
+    links: (copy.links ?? []).map(({ url, confirmed }) => ({ url, confirmed: confirmed ?? null })),
   }
 }

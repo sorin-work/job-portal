@@ -185,8 +185,8 @@ export default function Apply(props: Props) {
 
         <p className="text-xs text-slate-500">
           {job.company} sees your name, email, phone, headline, CV, cover letter, answers, the
-          preferences above, and the skills, experience and education from your profile as they are
-          now, with the skill tests you show. You can withdraw the application later.
+          preferences above, and the skills, experience, education and links from your profile as
+          they are now, with the skill tests you show. You can withdraw the application later.
           {identity
             ? ' They also see if your identity is verified, but not if a check failed.'
             : null}

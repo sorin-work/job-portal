@@ -7,6 +7,7 @@ import {
   type ProfileExperience,
   type ProfileSkill,
 } from '@domain/profile'
+import ProfileLinks, { type ShownLink } from '~/components/profile_links'
 import TestPassed, { TestPassedNote } from '~/components/skill_test_badge'
 
 export type ProfileCopyData = {
@@ -14,6 +15,7 @@ export type ProfileCopyData = {
   skills: Array<Pick<ProfileSkill, 'name' | 'level' | 'years' | 'testPassed'>>
   experiences: Array<Omit<ProfileExperience, 'id' | 'source'>>
   educations: Array<Omit<ProfileEducation, 'id' | 'source'>>
+  links: ShownLink[]
 }
 
 type Job = ProfileCopyData['experiences'][number]
@@ -102,6 +104,7 @@ export default function ProfileCopy({ profile }: { profile: ProfileCopyData }) {
           </ul>
         </section>
       ) : null}
+      <ProfileLinks links={profile.links} />
     </div>
   )
 }

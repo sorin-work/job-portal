@@ -110,4 +110,16 @@ export default await Env.create(new URL('../', import.meta.url), {
   */
   CODE_RUNNER: Env.schema.string.optional(),
   CODE_RUNNER_SOCKET: Env.schema.string.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Suggestions for a profile from GitHub: off without the id and
+  | the secret of an OAuth app. See docs/profile-sources.md
+  |----------------------------------------------------------
+  */
+  GITHUB_CLIENT_ID: Env.schema.string.optional(),
+  GITHUB_CLIENT_SECRET: Env.schema.string.optional(),
+  // Only for a GitHub Enterprise Server, or a stand-in.
+  GITHUB_URL: Env.schema.string.optional(),
+  GITHUB_API_URL: Env.schema.string.optional(),
 })

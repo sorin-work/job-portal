@@ -72,6 +72,11 @@ services:
       PERSONA_COMPLETED_IS_VERIFIED: ${PERSONA_COMPLETED_IS_VERIFIED:-false}
       # Coding exercises, off unless set: see docs/coding-exercises.md.
       CODE_RUNNER: ${CODE_RUNNER:-}
+      # Suggestions from GitHub, off unless set: see docs/profile-sources.md.
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GITHUB_URL: ${GITHUB_URL:-}
+      GITHUB_API_URL: ${GITHUB_API_URL:-}
       # Creates demo companies, adverts and accounts on first start.
       SEED_DEMO: ${SEED_DEMO:-true}
     volumes:
@@ -139,6 +144,11 @@ services:
       PERSONA_COMPLETED_IS_VERIFIED: ${PERSONA_COMPLETED_IS_VERIFIED:-false}
       # Coding exercises, off unless set: see docs/coding-exercises.md.
       CODE_RUNNER: ${CODE_RUNNER:-}
+      # Suggestions from GitHub, off unless set: see docs/profile-sources.md.
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GITHUB_URL: ${GITHUB_URL:-}
+      GITHUB_API_URL: ${GITHUB_API_URL:-}
       RUN_MIGRATIONS: 'false'
     volumes:
       - code-runner:/run/code-runner:ro
