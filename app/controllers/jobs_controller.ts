@@ -9,6 +9,7 @@ import { searchJobs } from '#services/job_search_service'
 import { identityProvider } from '#services/identity/registry'
 import Tag from '#models/tag'
 import { matchCandidate } from '#services/match_service'
+import { askedOnAdvert } from '#services/asked_skills'
 import db from '@adonisjs/lucid/services/db'
 import { mayOpenAdvert } from '#services/company_people'
 import { referralOnAdvert } from '#presenters/referral_presenter'
@@ -74,6 +75,8 @@ export default class JobsController {
           .first()
       : null
 
+    const match = viewer && job.isOpen ? await matchCandidate(job, viewer.id) : null
+
     // A few open adverts sharing a tag or the seniority, from other
     // companies first. Cheap enough without a recommender.
     const tagIds = job.tags.map((tag) => tag.id)
@@ -113,7 +116,11 @@ export default class JobsController {
           saved,
           applicationId: application?.id ?? null,
           skills: job.skills,
-          match: viewer && job.isOpen ? await matchCandidate(job, viewer.id) : null,
+          match,
+          // Not after applying: the company has a copy of the profile by then,
+          // and nothing on this list could be changed for it any more.
+          asked:
+            viewer && match && !application ? await askedOnAdvert(job, match, viewer.id) : null,
           similar: similar.map(serializeJobCard),
           company: {
             name: job.company.name,

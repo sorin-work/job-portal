@@ -9,11 +9,21 @@ function yearsText(years: number) {
   return years === 0 ? 'less than a year' : `${years} ${years === 1 ? 'year' : 'years'}`
 }
 
-function reasonText(reason: MatchReason) {
+/**
+ * Both read the same reasons. To candidates a skill is "not in your profile":
+ * whether they have it is not for this page to say.
+ */
+type Reader = 'candidate' | 'company'
+
+function reasonText(reason: MatchReason, reader: Reader) {
   switch (reason.type) {
     case 'skills': {
       const count = `${reason.matched} of ${reason.total} ${GROUPS[reason.group]}`
-      return reason.missing.length ? `${count}, missing ${reason.missing.join(', ')}` : count
+      if (!reason.missing.length) return count
+      const names = reason.missing.join(', ')
+      return reader === 'candidate'
+        ? `${count}, not in your profile: ${names}`
+        : `${count}, missing ${names}`
     }
     case 'skill_years':
       return `${reason.skill}: ${
@@ -38,25 +48,40 @@ function reasonText(reason: MatchReason) {
 }
 
 /** The score and its reasons in one line, for lists. */
-export function MatchLine({ match }: { match: Match }) {
+export function MatchLine(props: { match: Match; reader?: Reader }) {
+  const { match, reader = 'company' } = props
   if (!match.known) return null
   return (
     <span className="block text-sm break-words text-slate-600">
       <span className="font-medium text-slate-900">Match {match.score} of 100</span>
-      {match.coverage === 'partial' ? ' (rough, some years are missing)' : ''}:{' '}
-      {match.reasons.map(reasonText).join(' · ')}
+      {match.coverage === 'partial' ? ' (rough, some years are not given)' : ''}:{' '}
+      {match.reasons.map((reason) => reasonText(reason, reader)).join(' · ')}
     </span>
   )
 }
 
-function MatchDetail({ match }: { match: Extract<Match, { known: true }> }) {
+/** Which skills, on a page that lists them one by one next to this. */
+const isAboutOneSkill = (reason: MatchReason) =>
+  reason.type === 'skill_years' || reason.type === 'tests'
+
+function MatchDetail(props: {
+  match: Extract<Match, { known: true }>
+  reader: Reader
+  skillsAbove?: boolean
+}) {
+  const { match, reader, skillsAbove } = props
+  const reasons = skillsAbove
+    ? match.reasons
+        .filter((reason) => !isAboutOneSkill(reason))
+        .map((reason) => (reason.type === 'skills' ? { ...reason, missing: [] } : reason))
+    : match.reasons
   return (
     <>
       <p className="font-medium">Match {match.score} of 100</p>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
-        {match.reasons.map((reason, index) => (
+        {reasons.map((reason, index) => (
           <li key={index} className="break-words first-letter:uppercase">
-            {reasonText(reason)}
+            {reasonText(reason, reader)}
           </li>
         ))}
       </ul>
@@ -81,7 +106,7 @@ export function ApplicantMatch({ match }: { match: Match }) {
     <>
       <h2 className="mb-2 font-semibold">Match with the advert</h2>
       {match.known ? (
-        <MatchDetail match={match} />
+        <MatchDetail match={match} reader="company" />
       ) : (
         <p className="text-sm text-slate-700">
           Not enough information. {UNKNOWN_FOR_EMPLOYER[match.why]}
@@ -96,20 +121,29 @@ export function ApplicantMatch({ match }: { match: Match }) {
 }
 
 /** On an advert, for the candidate looking at it. */
-export function YourMatch({ match }: { match: Match }) {
+export function YourMatch(props: {
+  match: Match
+  /** The skills stand one by one in a card above this one. */
+  skillsAbove: boolean
+  applied: boolean
+  profileHref: string
+}) {
+  const { match } = props
   return (
     <>
       <h2 className="mb-2 font-semibold">How you fit</h2>
       {match.known ? (
-        <MatchDetail match={match} />
+        <MatchDetail match={match} reader="candidate" skillsAbove={props.skillsAbove} />
       ) : (
         <p className="text-sm text-slate-700">
-          Not enough information: your profile has no skills yet.
+          Your profile has no skills yet. Add three or four, and you see here which of the skills
+          this job asks for are in it.
         </p>
       )}
       <p className="mt-3 text-xs text-slate-500">
-        From your profile as it is today. Only you see this.{' '}
-        <Link href="/profile" className="text-brand-700 underline">
+        From your profile as it is today
+        {props.applied ? '; your application keeps the copy you sent' : ''}. Only you see this.{' '}
+        <Link href={props.profileHref} className="text-brand-700 underline">
           {match.known ? 'Edit your profile' : 'Add your skills'}
         </Link>
       </p>

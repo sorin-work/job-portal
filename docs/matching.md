@@ -73,6 +73,8 @@ without `requirements` leaves the marks of the tags it keeps alone.
   a part of their own after the others, with a link to it at the top.
 - **One application**: the score with its reasons.
 - **An advert**: candidates see their own fit, from today's profile.
+  Next to it the same reasons skill by skill, without a number; see
+  [missing-skills.md](missing-skills.md).
 - **The shortlist of an advert**: applicants and people from the talent pool
   in one list. Of the pool only what a company can read anyway counts, so
   full years and no withheld skills; see

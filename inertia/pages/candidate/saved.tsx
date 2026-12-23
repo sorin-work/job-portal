@@ -1,9 +1,13 @@
 import { Link, router } from '@inertiajs/react'
 import AppLayout from '~/layouts/app_layout'
 import JobCard, { type JobCardData } from '~/components/job_card'
+import { OftenAskedCard, type OftenAskedSkills } from '~/components/asked_skills'
 import { Button, Card } from '~/components/ui'
 
-export default function SavedJobs(props: { jobs: Array<JobCardData & { isOpen: boolean }> }) {
+export default function SavedJobs(props: {
+  jobs: Array<JobCardData & { isOpen: boolean }>
+  often: OftenAskedSkills
+}) {
   return (
     <AppLayout title="Saved jobs">
       <h1 className="mb-6 text-2xl font-semibold">Saved jobs</h1>
@@ -18,6 +22,7 @@ export default function SavedJobs(props: { jobs: Array<JobCardData & { isOpen: b
         </Card>
       ) : (
         <div className="space-y-4">
+          <OftenAskedCard often={props.often} />
           {props.jobs.map((job) => (
             <div key={job.id} className={job.isOpen ? '' : 'opacity-60'}>
               <JobCard job={job} />
