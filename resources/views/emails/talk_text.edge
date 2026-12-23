@@ -1,0 +1,17 @@
+Hello {{{ name }}},
+@each(line in lines)
+
+{{{ line }}}
+@end
+@if(facts.length)
+
+@each(fact in facts)
+{{{ fact.label }}}: {{{ fact.value }}}
+@end
+@end
+@each(line in after)
+
+{{{ line }}}
+@end
+
+{{{ action.label }}}: {{{ action.url }}}

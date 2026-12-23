@@ -39,6 +39,11 @@ export type MailName =
   | 'moderation'
   | 'new_application'
   | 'password_reset'
+  | 'talk_booked'
+  | 'talk_cancelled'
+  | 'talk_invitation'
+  | 'talk_reminder'
+  | 'talk_times_wanted'
   | 'verify_email'
   | 'video_answers_sent'
   | 'video_invitation'
@@ -60,6 +65,11 @@ const MAILS: Record<MailName, () => Promise<QueueableMail>> = {
   moderation: () => import('#mails/moderation_notification'),
   new_application: () => import('#mails/new_application_notification'),
   password_reset: () => import('#mails/password_reset_notification'),
+  talk_booked: () => import('#mails/talk_booked_notification'),
+  talk_cancelled: () => import('#mails/talk_cancelled_notification'),
+  talk_invitation: () => import('#mails/talk_invitation_notification'),
+  talk_reminder: () => import('#mails/talk_reminder_notification'),
+  talk_times_wanted: () => import('#mails/talk_times_wanted_notification'),
   verify_email: () => import('#mails/verify_email_notification'),
   video_answers_sent: () => import('#mails/video_answers_sent_notification'),
   video_invitation: () => import('#mails/video_invitation_notification'),
