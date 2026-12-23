@@ -1,5 +1,6 @@
 import { API_REQUESTS_PER_MINUTE, PAGE_SIZE, type ApiScope } from '#domain/public_api'
 import { JOB_STATUSES } from '#domain/job_options'
+import { WHAT_A_PIECE_HOLDS, WORK_LIMITS } from '#domain/work_checks'
 import {
   EMPLOYMENT,
   JOB_STATES,
@@ -195,6 +196,41 @@ const operation = (
   },
 })
 
+/** What a program sends. Here not every field has to be there. */
+const newPiece: Schema = {
+  type: 'object',
+  properties: {
+    id: said(
+      'What you call it, the same whenever you send it. A piece that is here already is not stored twice.',
+      { type: 'string', minLength: 1, maxLength: WORK_LIMITS.id }
+    ),
+    place_id: said(
+      'Whose work it is: the number of their place, from the page about checking the work.',
+      id
+    ),
+    application_id: said(
+      'Instead of place_id: the application they got the place through. One of the two is needed.',
+      id
+    ),
+    title: said('Or a number, in one line.', {
+      type: 'string',
+      minLength: 1,
+      maxLength: WORK_LIMITS.title,
+    }),
+    text: said('Plain text. A piece needs a text or a url, or both.', {
+      type: ['string', 'null'],
+      maxLength: WORK_LIMITS.text,
+    }),
+    url: said('Where the work is. It is never fetched; the reviewer opens it.', {
+      type: ['string', 'null'],
+      format: 'uri',
+      maxLength: WORK_LIMITS.url,
+    }),
+  },
+  required: ['id', 'title'],
+  additionalProperties: false,
+}
+
 export function openApi() {
   const error = (description: string) => ({
     description,
@@ -207,7 +243,7 @@ export function openApi() {
       title: 'job-portal API',
       version: '1',
       description:
-        'Read access to the adverts and applications of one company. Fields and values may be added; those that are here stay. The API does not write.',
+        'Read access to the adverts and applications of one company. Fields and values may be added; those that are here stay. The API writes one thing: work of a project, to be checked.',
     },
     servers: [{ url: absoluteUrl('/api/v1') }],
     paths: {
@@ -277,6 +313,58 @@ export function openApi() {
           { 404: problem('not_found'), 410: problem('erased') }
         ),
       },
+      '/projects/{id}/pieces': {
+        post: {
+          ...operation(
+            'work:write',
+            {
+              operationId: 'sendPieces',
+              summary: 'Send in work of a project, to be checked',
+              parameters: [idInPath],
+            },
+            'All of them are here now. Whether one was drawn for a review is not said',
+            object({
+              data: object({
+                pieces: list(
+                  object({
+                    id: said('As you sent it, in the same order.', text),
+                    result: said('"unchanged" if it was here already.', {
+                      enum: ['created', 'unchanged'],
+                    }),
+                  })
+                ),
+              }),
+            }),
+            {
+              404: problem('not_found'),
+              409: problem('not_possible_now'),
+              413: problem('too_large'),
+            }
+          ),
+          description: `Needs the scope \`work:write\`. All pieces of a request are stored or none, and sending the same ones again changes nothing. ${WHAT_A_PIECE_HOLDS}`,
+          requestBody: {
+            required: true,
+            description: 'Not more than 1 MB.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    pieces: {
+                      type: 'array',
+                      items: ref('NewPiece'),
+                      minItems: 1,
+                      maxItems: WORK_LIMITS.request,
+                    },
+                  },
+                  required: ['pieces'],
+                  additionalProperties: false,
+                },
+              },
+            },
+          },
+        },
+      },
       '/openapi.json': {
         get: {
           operationId: 'getDescription',
@@ -301,6 +389,7 @@ export function openApi() {
         }),
         ApplicationSummary: object(applicationSummary),
         Application: object({ ...applicationSummary, ...applicationDetail }),
+        NewPiece: newPiece,
         Error: object({
           error: {
             type: 'object',
@@ -327,7 +416,13 @@ export function openApi() {
         not_allowed: error('The token does not have the scope, or the company is suspended'),
         not_found: error('There is no such record in this company'),
         erased: error('The candidate deleted their account'),
-        rate_limited: error('Too many requests. Wait as many seconds as "retry-after" says'),
+        not_possible_now: error(
+          'The project has no criteria yet, was over too long ago, or has a piece with this id and other content'
+        ),
+        too_large: error('The body is larger than 1 MB'),
+        rate_limited: error(
+          'Too many requests, or too many pieces in a day. Wait as many seconds as "retry-after" says'
+        ),
       },
     },
   }

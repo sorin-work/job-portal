@@ -175,8 +175,9 @@ function Tokens({ tokens, canAdd }: Pick<Props, 'tokens' | 'canAdd'>) {
     <Card className="space-y-4">
       <h2 className="text-lg font-semibold">Tokens</h2>
       <p className="text-sm text-slate-600">
-        With a token a program of yours reads adverts and applications from this site. It works for
-        as long as the person who made it is an owner of the company.
+        With a token a program of yours reads adverts and applications from this site, and can send
+        in work of a project to be checked. It works for as long as the person who made it is an
+        owner of the company.
       </p>
       {made ? <ShownOnce label="The new token" value={made} onDone={() => setMade(null)} /> : null}
       {tokens.length ? (
@@ -323,8 +324,9 @@ export default function Integrations(props: Props) {
       <h1 className="text-2xl font-semibold">API and webhooks</h1>
       <div className="mt-1 mb-6 max-w-3xl space-y-2 text-sm text-slate-600">
         <p>
-          For bringing applications into your own HR system. The API only reads; moving an applicant
-          is done here. What it offers is described at{' '}
+          For bringing applications into your own HR system, and for sending in work of a project to
+          be checked. That is all it writes: moving an applicant is done here. What it offers is
+          described at{' '}
           <a href="/api/v1/openapi.json" className="text-brand-700 underline">
             /api/v1/openapi.json
           </a>

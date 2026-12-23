@@ -10,6 +10,7 @@ export const API_SCOPES = {
   'jobs:read': 'Read adverts',
   'applications:read': 'Read applications, with contact details and answers',
   'cvs:read': 'Download CVs',
+  'work:write': 'Send in work of a project, to be checked. This one writes, the others only read',
 } as const
 export type ApiScope = keyof typeof API_SCOPES
 export const API_SCOPE_KEYS = Object.keys(API_SCOPES) as ApiScope[]
