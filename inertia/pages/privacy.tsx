@@ -1,5 +1,6 @@
 import AppLayout from '~/layouts/app_layout'
 import { HOUSE_MARK } from '@domain/house'
+import { KEEP_QUESTIONS_DAYS } from '@domain/advert_questions'
 import { KEEP_ITEMS_DAYS } from '@domain/notification_kinds'
 
 export default function Privacy() {
@@ -419,6 +420,32 @@ export default function Privacy() {
             provider confirms.
           </li>
         </ul>
+        <h2 className="pt-2 text-lg font-semibold">If you ask about an advert</h2>
+        <ul className="list-disc space-y-1 pl-6">
+          <li>
+            Anybody can ask on the page of an advert, also without an account. If an AI model
+            answers there, your question goes to the one this site is set up with or that the
+            company has chosen, which may be run by another company, together with the text of the
+            advert and of the company&apos;s page. If you are signed in, we take out your name and
+            phone number, and email addresses always, as far as we recognise them. We store the
+            answer with a code made from the question, so that the next person with the same
+            question gets it at once, and neither the question nor who asked. To keep one visitor
+            from using it all up, we count questions per network address for a day and delete the
+            count soon after.
+          </li>
+          <li>
+            A question to the team needs an account, because the answer comes by email. The team
+            reads the question without your name and contact details, as far as we recognise them,
+            with the day it was asked. It is not told who you are, also not when you apply. If you
+            write something that only you can know, they may still guess. They can put the question
+            on the advert in their own words, without you, and that stays when you go.
+          </li>
+          <li>
+            Your questions and the answers to them are deleted {KEEP_QUESTIONS_DAYS} days after the
+            answer, or when you delete them or your account. Whoever runs this site can see in the
+            database whose question it was.
+          </li>
+        </ul>
         <h2 className="pt-2 text-lg font-semibold">If you refer somebody</h2>
         <ul className="list-disc space-y-1 pl-6">
           <li>
@@ -500,6 +527,13 @@ export default function Privacy() {
             the software recognises them. The draft is not stored; what you send is.
           </li>
           <li>
+            If this site has an AI model set up, it answers questions of visitors on your adverts.
+            For that the text of the advert, of your company&apos;s page and of the answers you put
+            on the advert goes to that model. You can switch it off for each advert. When you answer
+            a question, whoever asked gets the answer from your company and not your name; your
+            colleagues and the activity log see that it was you.
+          </li>
+          <li>
             If this site matches by meaning, the text of your open adverts goes to the AI model that
             it uses for this, and so do the words you search the talent pool with, except words in
             quotes. Email addresses, phone numbers and links are taken out as far as the software
@@ -566,7 +600,8 @@ export default function Privacy() {
           the advert. There are no advertising cookies and none that follow you around. While you
           write an answer in an interview or tick answers in a skill test, what is not sent yet is
           kept in your browser until it is sent. The same goes for the code of a coding exercise,
-          until the exercise is over and you have seen its page.
+          until the exercise is over and you have seen its page. A question that you type on an
+          advert is kept there until you send it to the team or close the tab.
         </p>
       </article>
     </AppLayout>
