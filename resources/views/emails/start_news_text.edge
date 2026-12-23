@@ -1,0 +1,9 @@
+Hello {{{ name }}},
+
+@if(step)
+{{{ company }}} has looked at the document you handed in for the project {{{ project }}} ("{{{ step }}}") and cannot accept it. The reason is on the page. Your file is deleted. Please hand in another one there.
+@else
+{{{ company }}} asks you to do something before you start in the project {{{ project }}} on {{{ startsOn }}}. What it is stands on the page of the project.
+@end
+
+{{{ step ? 'See the reason' : 'Open the list' }}}: {{{ url }}}

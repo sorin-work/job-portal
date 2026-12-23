@@ -8,6 +8,7 @@ import type User from '#models/user'
 import { cleanClient } from '#domain/house'
 import type { JobSkill } from '#domain/matching'
 import { ProjectRefused, countsOf, lockProject, tellPeople } from '#services/project_places'
+import { copySteps, hasAgreements } from '#services/start_steps'
 
 /** The projects of a company themselves. Who is in them: project_places.ts. */
 
@@ -143,6 +144,7 @@ export async function copyProject(project: Project, actor: User) {
       project.adverts.map((job) => job.id),
       trx
     )
+    await copySteps(project.id, copy.id, actor, trx)
     return copy
   })
 }
@@ -154,6 +156,9 @@ export async function deleteProject(id: number) {
     const person = await ProjectPerson.query({ client: trx }).where('project_id', id).first()
     if (person) {
       throw new ProjectRefused('Somebody was offered a place, so it stays. Close it instead.')
+    }
+    if (await hasAgreements(id, trx)) {
+      throw new ProjectRefused('Somebody has signed a text for it, so it stays. Close it instead.')
     }
     await project.delete()
   })

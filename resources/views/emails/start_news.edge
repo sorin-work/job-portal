@@ -1,0 +1,23 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  @if(step)
+    <p>
+      {{ company }}
+      has looked at the document you handed in for the project
+      <strong>{{ project }}</strong>
+      ("{{ step }}") and cannot accept it. The reason is on the page. Your file is deleted. Please hand in another one there.
+    </p>
+  @else
+    <p>
+      {{ company }}
+      asks you to do something before you start in the project
+      <strong>{{ project }}</strong>
+      on
+      {{ startsOn }}. What it is stands on the page of the project.
+    </p>
+  @end
+
+  <p>
+    <a href="{{ url }}" style="color:#1f5fbf;">{{ step ? 'See the reason' : 'Open the list' }}</a>
+  </p>
+@end

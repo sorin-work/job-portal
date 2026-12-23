@@ -28,6 +28,7 @@ import {
   type Known,
   type Selection,
 } from '#services/project_people'
+import { endStartOf, forgetStartOf } from '#services/start_leftovers'
 
 /**
  * Places in a project: offering them, the answers, the waiting list, and
@@ -135,6 +136,7 @@ async function setStatus(
   note: { actor?: User; reason?: string } = {}
 ) {
   person.useTransaction(trx)
+  if (person.status === 'placed' && status !== 'placed') await endStartOf(person, trx)
   person.status = status
   if (status !== 'offered' && status !== 'waiting') person.position = null
   await person.save()
@@ -696,6 +698,7 @@ export async function forgetPlacesOf(userId: number, trx: TransactionClientContr
     const project = await lockProject(projectId, trx)
     const person = await mine().where('project_id', projectId).firstOrFail()
     const had = person.status
+    await forgetStartOf(person, trx)
     await person.delete()
     if (had !== 'placed') continue
     await ProjectEvent.create({ projectId, kind: 'deleted' }, { client: trx })
