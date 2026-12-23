@@ -1,5 +1,6 @@
 import AppLayout from '~/layouts/app_layout'
 import { HOUSE_MARK } from '@domain/house'
+import { KEEP_ITEMS_DAYS } from '@domain/notification_kinds'
 
 export default function Privacy() {
   return (
@@ -419,6 +420,17 @@ export default function Privacy() {
           which GitHub lets us read once, are kept in it encrypted. What an entry says is deleted
           when it is done, and after two weeks if it keeps failing; that it was done is kept for a
           day. Entries for your account are deleted with it.
+        </p>
+        <h2 className="pt-2 text-lg font-semibold">Notifications</h2>
+        <p>
+          For the bell at the top we store what kind of news you got, for which record, by number,
+          where it leads, when it came and when you read it. We do not store the text or anybody's
+          name: the line you see is written when you look, so it disappears with what it was about.
+          Nobody else sees what you have read. All of it is deleted after {KEEP_ITEMS_DAYS} days,
+          and at once with your account. If you choose which emails you get, we keep that choice,
+          the time zone of your browser at that moment, so that the daily summary comes in the
+          morning, and when the last one was sent. The links in emails that turn one kind off work
+          without signing in, for whoever has the email.
         </p>
         <h2 className="pt-2 text-lg font-semibold">Cookies</h2>
         <p>
