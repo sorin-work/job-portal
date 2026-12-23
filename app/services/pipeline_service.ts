@@ -7,6 +7,7 @@ import type User from '#models/user'
 import type Company from '#models/company'
 import ApplicationStatusNotification from '#mails/application_status_notification'
 import { canMove, notifiesCandidate } from '#domain/pipeline'
+import { recordApplicationEvent } from '#services/webhook_service'
 
 export class MoveRefused extends Error {}
 
@@ -42,6 +43,7 @@ export async function moveApplication(
       { applicationId: application.id, fromStatus: current, toStatus: to, changedById: actor.id },
       { client: trx }
     )
+    await recordApplicationEvent('application.moved', application.id, trx)
     // Together with the move: nobody is rejected without being told.
     if (notifiesCandidate(current, to) && application.candidateEmail && !application.anonymisedAt) {
       await mail.sendLater(new ApplicationStatusNotification(application, company, to), {

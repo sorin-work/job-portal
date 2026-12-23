@@ -11,6 +11,7 @@ import { forgetOwnConnection } from '#services/llm/company_connection'
 import { queueRedactions, sendRedactions } from '#services/identity/redaction_service'
 import { deleteFiles, recordingFilesOf } from '#services/recording_service'
 import { removeVideoRequests } from '#services/video_answer_service'
+import { recordApplicationEvent } from '#services/webhook_service'
 
 export class DeletionRefused extends Error {}
 
@@ -28,7 +29,8 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * tags that only their skills used, the entry in the talent pool, every contact
  * request with the details a company got through one, and the identity checks,
  * which the provider is asked to delete as well. Emails and other work still
- * waiting for the account go too.
+ * waiting for the account go too. Webhooks of the companies are told, so that
+ * copies fetched through the API can be deleted there.
  * Notes and ratings the company wrote are kept; they are the company's records
  * (see the roadmap).
  *
@@ -36,7 +38,7 @@ export const ANONYMOUS_NAME = 'Deleted candidate'
  * company with other members has to hand over first. If nobody is left,
  * published adverts are closed so they stop taking applications, and the key
  * of the company's own AI model is deleted. Neither is so for the house
- * company: its admins are always there.
+ * company: its admins are always there. API tokens that they made stop.
  */
 export async function deleteAccount(user: User) {
   if (user.isAdmin) {
@@ -84,6 +86,8 @@ export async function deleteAccount(user: User) {
           anonymised_at: DateTime.now().toJSDate(),
           updated_at: DateTime.now().toJSDate(),
         })
+        // Their systems may hold copies, which have to go as well.
+        await recordApplicationEvent('application.erased', ids, trx)
       }
 
       // With the scores, and every company's corrections of them.
