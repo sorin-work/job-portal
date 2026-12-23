@@ -13,6 +13,7 @@ import { GeneralInterviewsLink } from '~/components/general_attachments'
 import ProfileSourcesCard, { type Sources } from '~/components/profile_sources'
 import PracticeLink from '~/components/practice_link'
 import SkillTestsCard, { type SkillTestInfo } from '~/components/skill_tests_card'
+import SharedProfileLink from '~/components/shared_profile_link'
 import IdentityCard, { type Identity } from '~/components/identity_card'
 
 type Props = {
@@ -202,6 +203,7 @@ export default function ProfilePage(props: Props) {
       <PracticeLink offered={props.practice} />
       <TimeChoiceCard standing={props.timeChoice} />
       <IdentityCard identity={props.identity} />
+      <SharedProfileLink />
     </AppLayout>
   )
 }

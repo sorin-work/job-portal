@@ -20,6 +20,21 @@ const NOT_A_SITE = new Set(['socket.io', 'draw.io', 'asp.net', 'ado.net', 'ml.ne
 const HANDLE = /(?<![\p{L}\p{N}_@/])@[\w.-]{2,}(?![\w.-]*\/)/gu
 const DIGITS = /(?<![\p{L}\p{N}])(?:\+ ?)?\(?\d[\d ().\/-]{5,}\d(?![\p{L}\p{N}])/gu
 
+/**
+ * Whether a text sends its reader to a website. An email address does not
+ * count. Capitals do not hide one here, other than in `maskPersonal`: this is
+ * for refusing a short text, whose writer can put it differently.
+ */
+export function hasWebAddress(text: string) {
+  const rest = text
+    .normalize('NFKC')
+    .replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, '')
+    .toLowerCase()
+    .replace(EMAIL, ' ')
+  if (/[a-z][a-z0-9+.-]*:\/\/|\bwww\./.test(rest)) return true
+  return (rest.match(DOMAIN) ?? []).some((site) => !NOT_A_SITE.has(site))
+}
+
 const digitsOf = (text: string) => text.replace(/\D/g, '')
 
 function looksLikePhone(text: string, ownPhone: string) {

@@ -38,6 +38,7 @@ server.use([
  * those routes.
  */
 router.use([
+  () => import('#middleware/shared_profile_middleware'),
   () => import('@adonisjs/core/bodyparser_middleware'),
   notOnApi(() => import('@adonisjs/session/session_middleware')),
   notOnApi(() => import('@adonisjs/shield/shield_middleware')),

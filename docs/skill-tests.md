@@ -31,6 +31,8 @@ a test; `tests/functional/skill_tests.spec.ts` compares them.
 - The pages for admins have no results, not even counts: with few candidates a
   count gives away a single one. Nothing is logged, mailed or audited either.
   Whoever can read the database can read the results.
+- A candidate can put a shown result on a [page to share](shared-profile.md), with
+  a tick of its own. What is not shown to companies cannot be put there.
 - A shown result says only that the test was passed, not how many were right.
 - An application keeps the copy it was sent with, also when the candidate
   stops showing the result or it runs out.
