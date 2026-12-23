@@ -120,9 +120,10 @@ who reads it, and deleting it when the candidate or the law asks for that.
 
 These never leave the site: interviews and what was said in them, scores,
 recordings, videos, code, how answers were written, notes and ratings of the
-team, whether an identity was checked, passed skill tests, and a minimum pay,
-even one that was shared with you. Candidates were told that people of your
-company read these here, or that they are private.
+team, what an applicant was told with a rejection, whether an identity was
+checked, passed skill tests, and a minimum pay, even one that was shared with
+you. Candidates were told that people of your company read these here, or that
+they are private.
 
 ### Errors
 
