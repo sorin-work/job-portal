@@ -103,13 +103,13 @@ export default class extends BaseSchema {
     })
 
     this.schema.raw(`
-      CREATE FUNCTION refuse_change() RETURNS trigger AS $$
+      CREATE OR REPLACE FUNCTION refuse_change() RETURNS trigger AS $$
       BEGIN
         RAISE EXCEPTION '% on % is not allowed: rows are only ever added', TG_OP, TG_TABLE_NAME;
       END;
       $$ LANGUAGE plpgsql`)
     this.schema.raw(`
-      CREATE FUNCTION keep_invoice_as_issued() RETURNS trigger AS $$
+      CREATE OR REPLACE FUNCTION keep_invoice_as_issued() RETURNS trigger AS $$
       DECLARE
         before invoices := OLD;
       BEGIN

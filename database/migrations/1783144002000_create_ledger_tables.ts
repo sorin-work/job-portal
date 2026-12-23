@@ -40,7 +40,7 @@ export default class extends BaseSchema {
 
     // Looked at when everything is written, right before the commit.
     this.schema.raw(`
-      CREATE FUNCTION ledger_adds_up() RETURNS trigger AS $$
+      CREATE OR REPLACE FUNCTION ledger_adds_up() RETURNS trigger AS $$
       DECLARE
         which integer;
         entries integer;
