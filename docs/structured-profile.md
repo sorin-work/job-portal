@@ -7,8 +7,8 @@ then gets a copy. Candidates who switch on the
 
 ## Tables
 
-All three have `user_id` (deleted with the account), `source` (`manual` or
-`cv`) and timestamps.
+All three have `user_id` (deleted with the account), `source` (`manual`,
+`cv`, `github` or `linkedin`) and timestamps.
 
 | Table                   | Columns                                                                   | At most |
 | ----------------------- | ------------------------------------------------------------------------- | ------- |
@@ -20,6 +20,7 @@ All three have `user_id` (deleted with the account), `source` (`manual` or
   Level and years may be unknown (null); 0 years means less than one.
 - Months are dates on the first of the month in the database and text like
   `2021-03` in the code. An `end_month` of null means "still there".
+- Links are in `candidate_links`, see [profile-sources.md](profile-sources.md).
 - Finding candidates by skill uses the index on `tag_id` and `years`.
 
 ## Code
@@ -30,7 +31,7 @@ All three have `user_id` (deleted with the account), `source` (`manual` or
 - `app/services/profile_service.ts`: `loadStructuredProfile` and functions
   to add, update and remove an entry. They take an optional transaction,
   check limits, dates and duplicates, and throw `ProfileRefused` with the
-  field and a message. An entry is `manual` unless the caller says `cv`; one
+  field and a message. An entry is `manual` unless the caller says otherwise; one
   that the candidate edits becomes `manual`.
 - `app/validators/profile.ts`: lengths and types of what a form sends.
 

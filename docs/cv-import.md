@@ -80,7 +80,9 @@ missing. An empty end of a job counts as something the candidate said.
 
 ## What is kept
 
-One row per candidate in `cv_imports`, for the candidate only: `status`
+One row per candidate and source in `cv_imports`, for the candidate only:
+`source` (`cv`, or `github` and `linkedin`, see
+[profile-sources.md](profile-sources.md)), `status`
 (`reading`, `asking`, `ready`, `failed`), `error`, `suggestions` and `cut`
 (the CV was longer than what is read). The text of the CV is not stored. The
 row goes when the suggestions are saved or thrown away, with the CV, with the
