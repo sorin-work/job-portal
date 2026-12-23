@@ -1,0 +1,18 @@
+@component('components/email_layout')
+  <p>Hello {{ name }},</p>
+  @if(news === 'to_review')
+    <p>
+      In the project
+      <strong>{{ project }}</strong>
+      work of others waits for your review. You do not see whose it is, and they do not learn who reviewed it.
+    </p>
+    <p>Reviewing is work, so enter the hours for it like any others.</p>
+  @else
+    <p>
+      Somebody has looked at work of yours in the project
+      <strong>{{ project }}</strong>. You can read what they say about it and answer.
+    </p>
+  @end
+
+  <p><a href="{{ url }}" style="color:#1f5fbf;">Open the page</a></p>
+@end
