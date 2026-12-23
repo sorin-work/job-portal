@@ -48,6 +48,14 @@ file are not listed there; the bigger overlaps are mentioned in the items.
 | 77  | Starting on a project                            | Soon  | work         | M    | 42, 46     |
 | 78  | Checking the work of a project                   | Soon  | work         | L    | 43, 46     |
 | 79  | A file for the auditor                           | Soon  | trust        | M    | 26, 38     |
+| 91  | Interview guides to use again                    | Soon  | ai           | M    | 22, 60     |
+| 92  | Applicants next to each other                    | Soon  | applicants   | S    | 26, 60     |
+| 93  | People who applied before                        | Soon  | matching     | M    | 27, 72     |
+| 94  | Things to do, with a name and a date             | Soon  | applicants   | S    | 54, 71     |
+| 95  | Skill names that mean the same                   | Soon  | matching     | M    | 23, 27     |
+| 96  | Work for a customer                              | Soon  | work         | L    | 43, 44, 46 |
+| 97  | Milestones and expenses                          | Soon  | work         | M    | 43, 44     |
+| 98  | Trying a model before using it                   | Soon  | ai           | M    | 21, 38     |
 | 2   | One scheduler at a time, alerts in batches       | Next  | ops          | S    | -          |
 | 3   | Download my data                                 | Next  | privacy      | M    | -          |
 | 4   | Notes, ratings and the audit log after deletion  | Next  | privacy      | S    | -          |
@@ -62,6 +70,14 @@ file are not listed there; the bigger overlaps are mentioned in the items.
 | 83  | Numbers about the site itself                    | Next  | ops          | S    | -          |
 | 84  | Adverts that look like fraud                     | Next  | moderation   | M    | -          |
 | 85  | Signing in without a password                    | Next  | accounts     | M    | -          |
+| 99  | When a model does not answer                     | Next  | ai           | S    | 21         |
+| 100 | Stages of the company's own                      | Next  | applicants   | L    | 71         |
+| 101 | A day with several people                        | Next  | applicants   | M    | 41, 60     |
+| 102 | Applicants from elsewhere                        | Next  | applicants   | M    | 24, 71     |
+| 103 | Moving in with open adverts                      | Next  | integrations | M    | 30         |
+| 104 | Signing in with the company's own login          | Next  | security     | L    | 71         |
+| 105 | Asking from an AI assistant                      | Next  | integrations | S    | 47         |
+| 106 | Applying with less typing                        | Next  | candidates   | M    | 23         |
 | 10  | Database sessions and signing out everywhere     | Later | security     | M    | -          |
 | 11  | Two-step sign-in                                 | Later | security     | M    | 10         |
 | 12  | More than one company per account                | Later | companies    | L    | -          |
@@ -85,6 +101,10 @@ file are not listed there; the bigger overlaps are mentioned in the items.
 | 88  | A second pair of eyes                            | Later | companies    | M    | 42, 71     |
 | 89  | Tax forms of contractors                         | Later | work         | L    | 44         |
 | 90  | On the phone                                     | Later | ui           | M    | 54         |
+| 107 | A conversation out loud                          | Later | ai           | L    | 33         |
+| 108 | Paying where Stripe does not                     | Later | work         | L    | 44         |
+| 109 | The privacy notice of the company                | Later | privacy      | S    | 5          |
+| 110 | How much it can take                             | Later | ops          | M    | 2          |
 | 18  | Messages between employer and candidate          | Maybe | applicants   | L    | 1          |
 | 19  | Scanning uploads and reading CV text             | Maybe | files        | L    | 1          |
 | 20  | Feeds for other job sites                        | Maybe | seo          | M    | -          |
@@ -270,6 +290,123 @@ place.
 - Depends on 26 and 38.
 - Tests: no personal data in the export, a score without a decision, a model
   that was replaced.
+
+### 91. Interview guides to use again
+
+A company that hires ten support people a year writes the same interview
+topics ten times, and each time a little worse.
+
+- A library per company: interview topics, kits for people and questions, saved
+  from an advert and put into another one as a copy.
+- A few starting sets per field that the operator keeps, like the guides of
+  the general interviews.
+- Says where a guide is in use. Changing the one in the library changes no advert.
+- Depends on 22 and 60.
+- Tests: a copy stays as it is, another company's library, a hiring manager
+  sees the library and not the adverts it came from.
+
+### 92. Applicants next to each other
+
+Whoever has to choose between three good people opens three tabs.
+
+- Two to four applicants of one advert in columns: requirements, topics of the
+  interview with quotes, forms of colleagues, start date, pay if they shared it.
+- In the order they were ticked, without a sum, a winner or a colour that makes
+  one.
+- Depends on 26 and 60, and hides what the reader has not earned yet: forms of
+  others before one's own is sent.
+- Tests: hidden applicants, somebody without an interview, a form not sent yet.
+
+### 93. People who applied before
+
+The best person for the new opening came second in spring, and nobody
+remembers.
+
+- For a new advert: earlier applicants of the same company whose skills fit,
+  with the reasons of item 27 and what became of the application.
+- Only for those who said on the form that the company may come back to them,
+  and for as long as the form said. The question is new, so nobody from before
+  is in it.
+- Contacting them is the invitation of item 31, with a yes or no.
+- Fits with item 5: who is anonymised is gone here as well.
+- Depends on 27 and 72.
+- Tests: no answer counts as no, the time runs out, a rejected person can be
+  asked again but is not shown as rejected to a colleague who may not see it.
+
+### 94. Things to do, with a name and a date
+
+"Can you look at the video until Thursday" is said in the hallway.
+
+- A to-do on an applicant or an advert, for one colleague, with a date.
+- At the bell and in the daily summary of item 54, and as a list on the
+  dashboard: mine, and those I gave away.
+- Only for colleagues who may see the applicant; losing the applicant takes
+  the to-do along.
+- No automatic ones in the first version: whoever gets twenty a day reads none.
+- Depends on 54 and 71.
+- Tests: a colleague who leaves, an anonymised applicant, the reminder once.
+
+### 95. Skill names that mean the same
+
+"Postgres" and "PostgreSQL" are two tags, so the match misses what everybody
+can see.
+
+- A list of names that mean the same, kept by admins, with suggestions from
+  the ones that appear together. Merging is a click by a person.
+- An advert or a profile keeps the word that was typed. Only the comparison
+  changes.
+- Broader and narrower ("React" is a kind of "JavaScript") is another question:
+  shown as a hint, never counted.
+- An open list such as ESCO could be a start; its licence and size have to be
+  looked at.
+- Depends on 23 and 27.
+- Tests: the reasons name the word of the profile, undoing a merge, two adverts
+  with both names.
+
+### 96. Work for a customer
+
+An agency pays a contractor 40 an hour and bills its customer 60. The board
+knows only the first number.
+
+- A customer of the company on a project, with a rate per role that only the
+  company sees.
+- An invoice to the customer from the same approved hours, with its own
+  numbers, as a file. Getting paid stays outside at first.
+- The difference per project, for roles that may see money.
+- The contractor reads that they work for a customer, and which. Whether they
+  should read the other rate is a question I would put to the company in the
+  form, with "yes" ticked.
+- Depends on 43, 44 and 46. Lending out workers needs a licence in many
+  countries; the form says so.
+- Tests: rounding, a corrected week, a hiring manager without the numbers.
+
+### 97. Milestones and expenses
+
+Not all work is paid by the hour, and a train ticket is not work.
+
+- A fixed sum for a described result: handed in, accepted or sent back with a
+  reason, then on an invoice like an approved week.
+- Expenses with a date, a sum and a picture of the receipt, approved one by one.
+- Both in the ledger and on the invoice as lines of their own.
+- Depends on 43 and 44.
+- Tests: accepting twice, a receipt after the account is deleted, two
+  currencies in one engagement refused.
+
+### 98. Trying a model before using it
+
+Changing the model on `/admin/llm` changes every score from the next interview
+on, and nobody knows how.
+
+- Pick a second model for a purpose and run it over a fixed set of made-up
+  cases, and with a yes from the admin over the last twenty finished interviews
+  of the board's own company.
+- Next to each other: how often both agree with each other and with people's
+  corrections, answers that could not be read, seconds and cost.
+- Stores the numbers and not the texts. Nobody is scored again.
+- The same for a changed instruction, before it goes out.
+- Depends on 21 and 38.
+- Tests: a model that answers nonsense, the budget, no result ever reaches an
+  application.
 
 ## Next
 
@@ -518,6 +655,118 @@ Candidates come back every few months, and by then the password is gone.
 - Tricky: mail scanners open links, so the link shows a button and does not
   sign in by itself.
 - Tests: a link used twice, another browser, removing the last passkey.
+
+### 99. When a model does not answer
+
+A purpose has one model. If its server is down in the middle of an interview,
+the candidate waits.
+
+- A second connection per purpose, used only after the first one failed three
+  times in a row, and shown on `/admin/llm` while it is.
+- Today a purpose stops on purpose when its model is switched off, because
+  another one means other costs and another company that reads the texts. So it
+  is chosen by an admin and named on the consent page, never assumed.
+- Scoring does not switch: it waits, because two models do not score alike.
+- Depends on 21.
+- Tests: back to the first one, a budget that only holds for one of them, what
+  the candidate was told.
+
+### 100. Stages of the company's own
+
+Everybody has new, reviewing, interview, offer, hired. A hospital has a trial
+day.
+
+- Steps between "reviewing" and "offer" that a company names and orders, per
+  company and with a choice per advert.
+- The fixed stages stay below them, so that numbers, the API and what the
+  candidate reads go on working.
+- Taking a step away asks where its applicants go.
+- `app/domain/pipeline.ts` is read in many places; that is most of the work.
+- Tests: moves, the numbers of item 50 with own steps, an advert that changes
+  its steps while people are in them.
+
+### 101. A day with several people
+
+Three talks on one afternoon are three separate bookings today, with a gap of
+two hours in the middle.
+
+- One invitation with a row of talks: who, how long, breaks between. The
+  candidate picks one start for all of them.
+- Looks for times when everybody is free, in the time zones of all.
+- Moving one talk shows what it does to the others.
+- Depends on 41 and 60; with item 80 the times come from the calendars.
+- Tests: a colleague who drops out, a change to summer time, the break.
+
+### 102. Applicants from elsewhere
+
+Some send their CV by mail, others come from a fair. They are not on the
+board, so the team keeps a second list.
+
+- A person of the team adds somebody by name, address and CV, or thirty with a
+  CSV file and a ZIP of PDFs.
+- The person gets a mail at once: who added them, what is stored, one click to
+  delete it, and one to take the application over with an account.
+- Without an answer the entry is deleted after a time the company chooses, a
+  month at most.
+- No model reads such a CV before the person has agreed.
+- Depends on 24 and 71. What the law wants when data does not come from the
+  person themself (GDPR, article 14) has to be read first.
+- Tests: the same address twice, somebody who has an account, the deletion.
+
+### 103. Moving in with open adverts
+
+A new company has twelve adverts on its own site and types them in again.
+
+- An address of a careers page or a feed: reads schema.org `JobPosting`, and
+  XML in the usual shape, and shows drafts to go through. Nothing is published
+  by itself.
+- Once more every night if wanted: changed and vanished adverts are named, and
+  a person decides.
+- Through `safeFetch`, with a proof that the site belongs to the company, or
+  anybody could copy the adverts of others.
+- Tests: a feed that lies, five hundred adverts, one that was edited here.
+
+### 104. Signing in with the company's own login
+
+Larger companies want people to lose access here on the day they leave there.
+
+- OpenID Connect per company, set up by an owner for a domain they have proven.
+- Who comes in that way gets a role chosen beforehand, never owner.
+- Can be made the only way in, with one owner left who has a password, for the
+  day the other login is down.
+- SCIM (switching people off from there) and SAML come after it.
+- Depends on 71; fits with items 10 and 85.
+- Tests: with a stand-in: a wrong domain, two companies with one domain,
+  somebody who was a candidate before.
+
+### 105. Asking from an AI assistant
+
+People work in an assistant and would like to ask it "who applied since
+Friday" instead of writing a program for the API.
+
+- A server for the Model Context Protocol on top of the public API: the same
+  tokens, scopes and limits, only reading.
+- The same allow-list of fields. Scores, notes and interviews are not in it.
+- The page where a token is made says plainly that names go to the maker of
+  the assistant.
+- Depends on 47.
+- Tests: the scopes, text in an application that gives the assistant orders is
+  marked as text from a stranger, a revoked token.
+
+### 106. Applying with less typing
+
+On a phone the form is long, and a lost connection takes the cover letter
+along.
+
+- What was typed is kept as a draft, on the server for people with an account,
+  and is there on the next device.
+- "Use my last application": answers to questions that were asked before are
+  suggested, never sent unseen.
+- Shows at the top how many questions there are and which can be skipped.
+- Drafts are nobody's business but the candidate's: the company learns
+  nothing, and they are deleted after thirty days.
+- Depends on 23.
+- Tests: a question that changed, two devices, an advert that closes.
 
 ## Later
 
@@ -853,6 +1102,63 @@ Most candidates open the mail on a phone. The pages fit, but nothing more.
 - Depends on 54.
 - Tests: a browser that was removed, no message after signing out, an answer
   sent after an hour without a connection.
+
+### 107. A conversation out loud
+
+Item 33 speaks in turns: listen, record, send, wait. A talk has no "send".
+
+- The interviewer speaks and listens in real time, with a model made for it.
+  Written and recorded answers stay, and nobody is asked why.
+- The same topics, limits and rules as today, checked outside of the model,
+  because it can be talked into things faster than one that writes.
+- The transcript decides what is scored, and the candidate can correct it
+  first. Accent, pauses and tone are not looked at.
+- Costs many times as much, so it gets a budget of its own.
+- Depends on 33. Wants a trial with real people before anything counts.
+- Tests: with a stand-in: a lost connection, silence, being interrupted, the
+  end of the time.
+
+### 108. Paying where Stripe does not
+
+Stripe Connect does not reach every country people work from.
+
+- A second provider next to `PAYMENTS_PROVIDER`, chosen per contractor by the
+  country, with fees and days shown before they choose.
+- One ledger for both: providers move the money, item 44 says who is owed what.
+- Rates are fixed when the invoice is issued, and shown with their source.
+- Lists of people and countries that must not be paid are the provider's work;
+  the app has to act on its "no".
+- Depends on 44.
+- Tests: a payout that comes back after a week, two providers in one invoice
+  run, a changed country.
+
+### 109. The privacy notice of the company
+
+Companies are responsible for the applicants they get here, and many have to
+show a text of their own.
+
+- A text and a contact per company, linked on the form and kept with the
+  application in the version that was shown.
+- How long applications are kept, within the limits of item 5, in the same
+  place.
+- The privacy page of the site stays the one for the site, and the two must not
+  contradict each other: the form checks the time against the setting.
+- Depends on 5.
+- Tests: a changed text, an old application, a company without one.
+
+### 110. How much it can take
+
+Nobody has tried what happens with a hundred thousand candidates and a hundred
+interviews at once.
+
+- A script that fills a database with made-up people and adverts, and one that
+  uses the site like people do, both runnable by anybody.
+- Limits written down: pages per second on a small server, interviews at the
+  same time per worker, how large the tables get.
+- The slowest ten queries, fixed or explained. A test that counts queries on
+  the busiest pages, so that they stay fixed.
+- Depends on 2.
+- Tests: the counting of queries is itself the test.
 
 ## Maybe
 
