@@ -1,10 +1,13 @@
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import { getActiveTest } from '@japa/runner'
 import User, { type UserRole } from '#models/user'
 import Company from '#models/company'
 import CompanyMember, { type MemberRole } from '#models/company_member'
 import Job from '#models/job'
 import Application from '#models/application'
+import AuditLog from '#models/audit_log'
+import Tag from '#models/tag'
 import { renderMarkdown } from '#domain/markdown'
 import { slugify } from '#domain/slug'
 import { LLM_PURPOSE_KEYS, type LlmMessage, type LlmPurpose } from '#domain/llm'
@@ -204,4 +207,30 @@ export async function scoreFinishedInterviews() {
   await queueFinishedInterviews()
   const results = await drainJobs()
   return results.filter(({ result }) => result === 'scored').length
+}
+
+/**
+ * For tests that need connections of their own and so cannot be rolled back:
+ * deletes what they committed. The log and the tags do not go with a company,
+ * and other tests count them.
+ */
+export async function removeCommitted(companies: Company[], users: User[]) {
+  const companyIds = companies.splice(0).map((company) => company.id)
+  const userIds = users.splice(0).map((user) => user.id)
+  await db.transaction(async (trx) => {
+    const tags = [
+      ...(await trx
+        .from('job_tags')
+        .whereIn('job_id', trx.from('jobs').whereIn('company_id', companyIds).select('id'))
+        .select('tag_id')),
+      ...(await trx.from('candidate_skills').whereIn('user_id', userIds).select('tag_id')),
+    ]
+    await AuditLog.query({ client: trx }).whereIn('company_id', companyIds).delete()
+    await trx.from('companies').whereIn('id', companyIds).delete()
+    await trx.from('users').whereIn('id', userIds).delete()
+    await Tag.deleteUnused(
+      tags.map((row) => row.tag_id),
+      trx
+    )
+  })
 }

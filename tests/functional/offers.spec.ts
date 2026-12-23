@@ -39,6 +39,7 @@ import {
   createJob,
   createUser,
   drainJobs,
+  removeCommitted,
 } from '#tests/helpers'
 
 const day = (days: number) => addDays(calendarDate(), days)
@@ -908,10 +909,7 @@ test.group('Offers: at the same time', (group) => {
     return async () => {
       mail.restore()
       for (const { company, owner, candidate } of sets.splice(0)) {
-        await AuditLog.query().where('company_id', company.id).delete()
-        await company.delete()
-        await owner.delete()
-        await User.query().where('id', candidate.id).delete()
+        await removeCommitted([company], [owner, candidate])
       }
     }
   })

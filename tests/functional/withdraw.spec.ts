@@ -4,7 +4,13 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import ApplicationStatusChange from '#models/application_status_change'
 import mail from '@adonisjs/mail/services/main'
 import ApplicationWithdrawnNotification from '#mails/application_withdrawn_notification'
-import { createApplication, createCompany, createJob, createUser } from '#tests/helpers'
+import {
+  createApplication,
+  createCompany,
+  createJob,
+  createUser,
+  removeCommitted,
+} from '#tests/helpers'
 
 test.group('Candidate application page', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
@@ -81,9 +87,7 @@ test.group('Withdrawing: at the same time', () => {
     const application = await createApplication(job, candidate, 'offer')
     cleanup(async () => {
       mail.restore()
-      await company.delete()
-      await owner.delete()
-      await candidate.delete()
+      await removeCommitted([company], [owner, candidate])
     })
 
     const hire = await db.transaction()

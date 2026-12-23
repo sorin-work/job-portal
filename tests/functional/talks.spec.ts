@@ -34,6 +34,7 @@ import {
   createJob,
   createUser,
   drainJobs,
+  removeCommitted,
 } from '#tests/helpers'
 
 const LINK = 'https://meet.example/room?a=1,2;b'
@@ -1125,8 +1126,7 @@ test.group('Talks: at the same time', (group) => {
     mail.fake()
     return async () => {
       mail.restore()
-      for (const company of companies.splice(0)) await company.delete()
-      for (const user of users.splice(0)) await user.delete()
+      await removeCommitted(companies, users)
     }
   })
 
