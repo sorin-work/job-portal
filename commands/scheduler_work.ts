@@ -9,7 +9,7 @@ import type { CommandOptions } from '@adonisjs/core/types/ace'
 export default class SchedulerWork extends BaseCommand {
   static commandName = 'scheduler:work'
   static description =
-    'Run the periodic tasks (expire adverts and contact requests, remind of ending adverts, close unfinished interviews, send job alerts, settle identity checks, forget old CV suggestions, score interviews) in a loop'
+    'Run the periodic tasks (expire adverts and contact requests, remind of ending adverts, close unfinished interviews, send job alerts, settle identity checks, forget old CV suggestions, score interviews, keep the vectors for matching by meaning up to date) in a loop'
 
   static options: CommandOptions = {
     startApp: true,
@@ -73,6 +73,8 @@ export default class SchedulerWork extends BaseCommand {
       const { queueFinishedInterviews } = await import('#services/scorecard_service')
       const scoring = await queueFinishedInterviews()
       if (scoring) this.logger.info(`${scoring} interviews queued for scoring`)
+      const { tendVectors } = await import('#services/meaning/tracking')
+      if (await tendVectors()) this.logger.info('vectors queued for matching by meaning')
       const { isStuck } = await import('#services/background/queue')
       if (await isStuck()) {
         this.logger.error('no worker sends emails: start `node ace background:work`')

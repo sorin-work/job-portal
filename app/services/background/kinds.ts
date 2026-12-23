@@ -1,7 +1,7 @@
 import type { JobDefinition } from '#services/background/queue'
 
 /** Every kind of job there is. The name is stored, so it stays once it is used. */
-export type JobKind = 'mail' | 'cv_import' | 'scoring' | 'scoring_own'
+export type JobKind = 'mail' | 'cv_import' | 'scoring' | 'scoring_own' | 'vectors'
 
 /**
  * Where the kinds are defined. Loaded by the worker and not at the top, because
@@ -11,6 +11,7 @@ const KINDS: Record<JobKind, () => Promise<JobDefinition>> = {
   mail: () => import('#services/mail_queue').then((file) => file.mailJob),
   cv_import: () => import('#services/cv_import_service').then((file) => file.cvImportJob),
   scoring: () => import('#services/scorecard_service').then((file) => file.scoringJob),
+  vectors: () => import('#services/meaning/builder').then((file) => file.vectorsJob),
   scoring_own: () => import('#services/scorecard_service').then((file) => file.ownScoringJob),
 }
 

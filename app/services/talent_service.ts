@@ -22,6 +22,8 @@ import {
 import type { TalentSearch } from '#domain/talent_search'
 import { validFieldsOf } from '#services/general_interview_service'
 import { PER_PAGE } from '#services/job_search_service'
+import { closeToSearch, joinSearch, meaningOfSearch } from '#services/meaning/search'
+import { profileChanged } from '#services/meaning/tracking'
 import { loadStructuredProfile, loadStructuredProfiles } from '#services/profile_service'
 
 /**
@@ -66,14 +68,22 @@ export function visibleTo(
   return query
 }
 
+/**
+ * The filters hold for everybody. The words find those who have them, and if the
+ * app matches by meaning also people who say the same in other words. These
+ * have `$extras.by_meaning` and come last, so nobody loses a place to them.
+ */
 export async function searchTalent(company: Company, search: TalentSearch) {
   const query = visibleTo(company)
+  const { state, meaning } = await meaningOfSearch(company, search.q)
+  const close = meaning && closeToSearch(meaning)
+  const hasWords = "talent_profiles.search_vector @@ websearch_to_tsquery('english', ?)"
 
   // As in the job search: words that all mean nothing are ignored.
   if (search.q) {
     query.whereRaw(
-      "(numnode(websearch_to_tsquery('english', ?)) = 0 OR talent_profiles.search_vector @@ websearch_to_tsquery('english', ?))",
-      [search.q, search.q]
+      `(numnode(websearch_to_tsquery('english', ?)) = 0 OR ${hasWords}${close ? ` OR ${close.sql} >= ?` : ''})`,
+      [search.q, search.q, ...(close ? [...close.bindings, close.floor] : [])]
     )
   }
   for (const skill of search.skills) {
@@ -89,16 +99,30 @@ export async function searchTalent(company: Company, search: TalentSearch) {
   }
   if (search.country) query.where('talent_profiles.country', search.country)
 
+  if (meaning && close) {
+    joinSearch(query, meaning)
+    query
+      .select('talent_profiles.*')
+      .select(db.raw(`NOT (${hasWords}) AS by_meaning`, [search.q]))
+      .orderByRaw(`(${hasWords}) desc`, [search.q])
+      // Only among those: whoever has the words is ordered as always, also
+      // people who did not agree to this and have no vector.
+      .orderByRaw(`CASE WHEN NOT (${hasWords}) THEN ${close.sql} END desc nulls last`, [
+        search.q,
+        ...close.bindings,
+      ])
+  }
   if (search.q) {
     query.orderByRaw(
       "ts_rank(talent_profiles.search_vector, websearch_to_tsquery('english', ?)) desc",
       [search.q]
     )
   }
-  return query
+  const result = await query
     .orderBy('talent_profiles.visible_since', 'desc')
     .orderBy('talent_profiles.user_id', 'desc')
     .paginate(search.page, PER_PAGE)
+  return { result, meaning: state }
 }
 
 /** What publicCandidate needs to know about each of these people. */
@@ -131,10 +155,12 @@ export async function loadTalentSources(
 /**
  * Works out again what the search looks at and who the candidate hides
  * from. Call it after every change to anything on the profile; it does
- * nothing for people who are not in the pool.
+ * nothing for people who are not in the pool. The vector of the profile, which
+ * others may have as well, is told from here too.
  */
 export async function refreshTalentProfile(userId: number, trx?: TransactionClientContract) {
   return change(userId, trx, async (client) => {
+    await profileChanged(userId, client)
     const row = await TalentProfile.query({ client }).where('user_id', userId).first()
     if (!row?.visibleSince) return
 
